@@ -1,0 +1,30 @@
+kind	class	var	object
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.ArithmeticException: void <init>()>]@<java.lang.ArithmeticException: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[l0]@<java.lang.ArithmeticException: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.ClassCastException: void <init>()>]@<java.lang.ClassCastException: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[l0]@<java.lang.ClassCastException: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[l0]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[l0]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new qilin.microben.core.exception.ExceptionChain]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	under-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new qilin.microben.core.exception.ExceptionChain]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+missing	under-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[Parm THIS_NODE to <java.lang.ArithmeticException: void <init>()>]@<java.lang.ArithmeticException: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[l0]@<java.lang.ArithmeticException: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[Parm THIS_NODE to <java.lang.ClassCastException: void <init>()>]@<java.lang.ClassCastException: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[l0]@<java.lang.ClassCastException: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[l0]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[l0]@<java.lang.Exception: void <init>()>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	ondemand-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new qilin.microben.core.exception.ExceptionChain]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+missing	ondemand-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	ondemand-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	ondemand-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new qilin.microben.core.exception.ExceptionChain]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+missing	ondemand-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+missing	-	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>	alloc[ROOT]@-

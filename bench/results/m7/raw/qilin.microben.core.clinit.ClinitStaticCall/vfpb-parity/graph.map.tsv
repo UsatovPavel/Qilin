@@ -1,0 +1,111 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	var	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>
+7	var	var[l0]@<java.lang.Exception: void <init>()>
+8	var	var[Parm THIS_NODE to <java.lang.NullPointerException: void <init>()>]@<java.lang.NullPointerException: void <init>()>
+9	var	var[l0]@<java.lang.NullPointerException: void <init>()>
+10	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+11	var	var[l0]@<java.lang.Object: void <init>()>
+12	var	var[Parm THIS_NODE to <java.lang.RuntimeException: void <init>()>]@<java.lang.RuntimeException: void <init>()>
+13	var	var[l0]@<java.lang.RuntimeException: void <init>()>
+14	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+15	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+16	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+17	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+18	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+19	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+20	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+21	var	var[$stack0]@<java.lang.String: void <clinit>()>
+22	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+23	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+24	var	var[$stack1]@<java.lang.String: void <clinit>()>
+25	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+26	alloc	alloc[new java.lang.NullPointerException]@<java.lang.System: java.io.InputStream nullInputStream()>
+27	var	var[$stack2]@<java.lang.System: java.io.InputStream nullInputStream()>
+28	var	global[<FakeMain: java.lang.Exception globalThrow>]
+29	alloc	alloc[new java.lang.NullPointerException]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+30	var	var[$stack2]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+31	var	var[$stack0]@<java.lang.System: void <clinit>()>
+32	var	global[<java.lang.System: java.io.InputStream in>]
+33	var	var[$stack1]@<java.lang.System: void <clinit>()>
+34	var	global[<java.lang.System: java.io.PrintStream out>]
+35	var	global[<java.lang.System: java.io.PrintStream err>]
+36	var	var[Parm THIS_NODE to <java.lang.Throwable: void <init>()>]@<java.lang.Throwable: void <init>()>
+37	var	var[l0]@<java.lang.Throwable: void <init>()>
+38	alloc	alloc[new java.lang.Object]@<qilin.microben.core.clinit.ClinitStaticCall$A: void <clinit>()>
+39	var	var[$stack0]@<qilin.microben.core.clinit.ClinitStaticCall$A: void <clinit>()>
+40	var	global[<qilin.microben.core.clinit.ClinitStaticCall$A: java.lang.Object a>]
+41	var	var[$stack1]@<qilin.microben.core.clinit.ClinitStaticCall$A: void <clinit>()>
+42	var	var[$stack3]@<qilin.microben.core.clinit.ClinitStaticCall$A: void <clinit>()>
+43	alloc	alloc["STRING_NODE"]@-
+44	var	global["hello"]
+45	var	var[<<qilin.microben.core.clinit.ClinitStaticCall$A: void <clinit>()>, "hello">]@<qilin.microben.core.clinit.ClinitStaticCall$A: void <clinit>()>
+46	var	var[Parm 0 to <qilin.microben.core.clinit.ClinitStaticCall: void main(java.lang.String[])>]@<qilin.microben.core.clinit.ClinitStaticCall: void main(java.lang.String[])>
+47	var	var[args]@<qilin.microben.core.clinit.ClinitStaticCall: void main(java.lang.String[])>
+48	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+49	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+50	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+51	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+52	var	var[Parm RETURN to <java.lang.System: java.io.PrintStream nullPrintStream()>]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+53	var	var[Parm THIS_NODE to <java.lang.Throwable: java.lang.Throwable fillInStackTrace()>]@<java.lang.Throwable: java.lang.Throwable fillInStackTrace()>
+54	var	var[Parm RETURN to <java.lang.System: java.io.InputStream nullInputStream()>]@<java.lang.System: java.io.InputStream nullInputStream()>
+55	src	0
+56	src	2
+57	src	4
+58	src	20
+59	src	23
+60	src	26
+61	src	29
+62	src	38
+63	src	43
+64	sink	1
+65	sink	3
+66	sink	5
+67	sink	6
+68	sink	7
+69	sink	8
+70	sink	9
+71	sink	10
+72	sink	11
+73	sink	12
+74	sink	13
+75	sink	14
+76	sink	15
+77	sink	16
+78	sink	17
+79	sink	18
+80	sink	19
+81	sink	21
+82	sink	22
+83	sink	24
+84	sink	25
+85	sink	27
+86	sink	28
+87	sink	30
+88	sink	31
+89	sink	32
+90	sink	33
+91	sink	34
+92	sink	35
+93	sink	36
+94	sink	37
+95	sink	39
+96	sink	40
+97	sink	41
+98	sink	42
+99	sink	44
+100	sink	45
+101	sink	46
+102	sink	47
+103	sink	48
+104	sink	49
+105	sink	50
+106	sink	51
+107	sink	52
+108	sink	53
+109	sink	54

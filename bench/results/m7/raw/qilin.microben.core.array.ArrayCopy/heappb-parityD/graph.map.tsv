@@ -1,0 +1,124 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	var	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>
+7	var	var[l0]@<java.lang.Exception: void <init>()>
+8	var	var[Parm THIS_NODE to <java.lang.NullPointerException: void <init>()>]@<java.lang.NullPointerException: void <init>()>
+9	var	var[l0]@<java.lang.NullPointerException: void <init>()>
+10	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+11	var	var[l0]@<java.lang.Object: void <init>()>
+12	var	var[Parm THIS_NODE to <java.lang.RuntimeException: void <init>()>]@<java.lang.RuntimeException: void <init>()>
+13	var	var[l0]@<java.lang.RuntimeException: void <init>()>
+14	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+15	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+16	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+17	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+18	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+19	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+20	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+21	var	var[$stack0]@<java.lang.String: void <clinit>()>
+22	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+23	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+24	var	var[$stack1]@<java.lang.String: void <clinit>()>
+25	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+26	alloc	alloc[new java.lang.NullPointerException]@<java.lang.System: java.io.InputStream nullInputStream()>
+27	var	var[$stack2]@<java.lang.System: java.io.InputStream nullInputStream()>
+28	var	global[<FakeMain: java.lang.Exception globalThrow>]
+29	alloc	alloc[new java.lang.NullPointerException]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+30	var	var[$stack2]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+31	var	var[$stack0]@<java.lang.System: void <clinit>()>
+32	var	global[<java.lang.System: java.io.InputStream in>]
+33	var	var[$stack1]@<java.lang.System: void <clinit>()>
+34	var	global[<java.lang.System: java.io.PrintStream out>]
+35	var	global[<java.lang.System: java.io.PrintStream err>]
+36	var	var[Parm THIS_NODE to <java.lang.Throwable: void <init>()>]@<java.lang.Throwable: void <init>()>
+37	var	var[l0]@<java.lang.Throwable: void <init>()>
+38	var	var[Parm 0 to <qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+39	var	var[ps]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+40	alloc	alloc[newarray (java.lang.Object)[5]]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+41	var	var[xs]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+42	alloc	alloc[new java.lang.Object]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+43	var	var[o1]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+44	alloc	alloc[new java.lang.Object]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+45	var	var[o2]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+46	alloc	alloc[newarray (java.lang.Object)[5]]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+47	var	var[ys]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+48	var	var[nativeArrayCopy6]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+49	var	var[$stack7]@<qilin.microben.core.array.ArrayCopy: void main(java.lang.String[])>
+50	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+51	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+52	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+53	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+54	var	var[Parm RETURN to <java.lang.System: java.io.InputStream nullInputStream()>]@<java.lang.System: java.io.InputStream nullInputStream()>
+55	var	var[Parm RETURN to <java.lang.System: java.io.PrintStream nullPrintStream()>]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+56	var	var[Parm THIS_NODE to <java.lang.Throwable: java.lang.Throwable fillInStackTrace()>]@<java.lang.Throwable: java.lang.Throwable fillInStackTrace()>
+57	var	var[Parm 0 to <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>]@<java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>
+58	var	var[Parm 2 to <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>]@<java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>
+59	heap	4
+60	heap	26
+61	heap	29
+62	heap	40
+63	heap	46
+64	src	0
+65	src	2
+66	src	4
+67	src	20
+68	src	23
+69	src	26
+70	src	29
+71	src	40
+72	src	42
+73	src	44
+74	src	46
+75	sink	1
+76	sink	3
+77	sink	5
+78	sink	6
+79	sink	7
+80	sink	8
+81	sink	9
+82	sink	10
+83	sink	11
+84	sink	12
+85	sink	13
+86	sink	14
+87	sink	15
+88	sink	16
+89	sink	17
+90	sink	18
+91	sink	19
+92	sink	21
+93	sink	22
+94	sink	24
+95	sink	25
+96	sink	27
+97	sink	28
+98	sink	30
+99	sink	31
+100	sink	32
+101	sink	33
+102	sink	34
+103	sink	35
+104	sink	36
+105	sink	37
+106	sink	38
+107	sink	39
+108	sink	41
+109	sink	43
+110	sink	45
+111	sink	47
+112	sink	48
+113	sink	49
+114	sink	50
+115	sink	51
+116	sink	52
+117	sink	53
+118	sink	54
+119	sink	55
+120	sink	56
+121	sink	57
+122	sink	58

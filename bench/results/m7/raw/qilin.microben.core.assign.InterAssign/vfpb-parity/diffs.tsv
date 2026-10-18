@@ -1,0 +1,3 @@
+kind	class	var	object
+missing	under-vs-spark	var[$stack3]@<qilin.microben.core.assign.InterAssign: void alloc(qilin.microben.core.assign.InterAssign$A,qilin.microben.core.assign.InterAssign$A)>	alloc[new java.lang.Object]@<qilin.microben.core.assign.InterAssign: void main(java.lang.String[])>
+missing	-	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>	alloc[ROOT]@-

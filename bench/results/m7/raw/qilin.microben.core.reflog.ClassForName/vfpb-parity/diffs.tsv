@@ -1,0 +1,32 @@
+kind	class	var	object
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	-	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>	alloc[ROOT]@-

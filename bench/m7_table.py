@@ -46,8 +46,8 @@ for prog in sorted(os.listdir(raw)):
         if "parity" in st and "parityD" in st:
             a, b = pts(os.path.join(raw, prog, f"{enc}-parityD")), pts(os.path.join(raw, prog, f"{enc}-parity"))
             checks.append(("ondemand⊆over", a is not None and b is not None and a <= b))
-        if enc == "heappb" and "parity" in st:
-            checks.append(("heappb under⊆Andersen", st["parity"].get("idrUnderSubAndersen") == "true"))
+        if enc in ("heappb", "heapcipb") and "parity" in st:
+            checks.append((f"{enc} under⊆Andersen", st["parity"].get("idrUnderSubAndersen") == "true"))
         r["checks"] = ";".join(f"{n}={'ok' if ok else 'FAIL'}" for n, ok in checks)
         bad += [(prog, enc, n) for n, ok in checks if not ok]
         rows.append(r)

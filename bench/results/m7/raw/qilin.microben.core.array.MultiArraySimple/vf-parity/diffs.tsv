@@ -1,0 +1,22 @@
+kind	class	var	object
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.Object]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>
+missing	under-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.Object]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	under-vs-spark	var[Parm 0 to <qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+missing	under-vs-spark	var[ps]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+missing	over-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	over-vs-spark	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>	alloc[new java.lang.Object]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>
+missing	over-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	over-vs-spark	var[l0]@<java.lang.Object: void <init>()>	alloc[new java.lang.Object]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>
+missing	over-vs-spark	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	over-vs-spark	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	over-vs-spark	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	over-vs-spark	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+missing	over-vs-spark	var[Parm 0 to <qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+missing	over-vs-spark	var[ps]@<qilin.microben.core.array.MultiArraySimple: void main(java.lang.String[])>	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+missing	-	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>	alloc[ROOT]@-
