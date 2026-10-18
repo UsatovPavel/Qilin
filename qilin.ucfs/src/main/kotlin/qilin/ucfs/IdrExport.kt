@@ -46,6 +46,8 @@ class IdrExport private constructor(
     /** extra vertices (ids from pag.nodes.size): kind and base CiPag vertex (object for heap/src, variable for sink) */
     val extraKind: List<String>,
     val extraBase: IntArray,
+    /** call-site id -> call statement (for checks and reports) */
+    val siteStmts: List<SootUnit>,
 ) {
     enum class Encoding { VF, VFPB, HEAPPB, HEAPCIPB }
 
@@ -167,7 +169,7 @@ class IdrExport private constructor(
                     for (c in returning) out.add(IdrEdge(h, h, "op--$c"))  // allow returns after it
                 }
             }
-            return IdrExport(out.toList(), siteIds.size, pag, encoding, extraKind, extraBase.toIntArray())
+            return IdrExport(out.toList(), siteIds.size, pag, encoding, extraKind, extraBase.toIntArray(), siteIds.keys.toList())
         }
     }
 }
