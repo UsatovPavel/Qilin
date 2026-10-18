@@ -55,6 +55,7 @@ for p in $PROGS; do
       *) flags="--solver=$m --check-spark --metrics" ;;
     esac
     echo "$(date +%T) $p $m" >&2
+    cat "$(dirname "$BIN")/../VERSION" > $d/version.txt 2>/dev/null; echo "JAVA_OPTS=$JAVA_OPTS TIMEOUT=$TIMEOUT" >> $d/version.txt
     /usr/bin/time -v timeout $TIMEOUT $BIN $flags --out=$d -- $(qargs $p) > $d/log.full 2> $d/time.txt
     echo "exit=$?" >> $d/time.txt
     grep -E "^(PHASE|GRAPH)" $d/log.full > $d/phases.txt
