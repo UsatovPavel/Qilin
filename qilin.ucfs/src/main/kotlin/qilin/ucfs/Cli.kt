@@ -211,18 +211,29 @@ fun main(args: Array<String>) {
                 if (metrics) for ((name, m) in sets) { PtsImport.inject(pta, pag, m); metricsBefore[name] = PtsImport.qilinMetrics(pta) }
                 val pta2 = phase("csOracle") { QilinSession.runPattern(pat) }
                 val cs = HashMap<Int, Set<Int>>()
-                var unmapped = 0
+                // a variable of our graph without a node in the 2c PAG, or a 2c object without a counterpart in our graph,
+                // makes the 2c verdict unknown for that variable (never "absent in 2c")
+                val unknownVars = HashSet<Int>()
+                var unmappedVars = 0; var unmappedObjs = 0
                 for (v in g.varIds()) {
                     val n = pag.nodes[v] as? qilin.core.pag.VarNode ?: continue
-                    val n2 = pta2.pag.findValNode(n.variable) ?: run { unmapped++; null } ?: continue
-                    cs[v] = pta2.reachingObjects(n2).toCIPointsToSet().toCollection().mapNotNull { a -> byNew[a.newExpr] ?: run { unmapped++; null } }.toSet()
+                    val n2 = pta2.pag.findValNode(n.variable)
+                    if (n2 == null) { unmappedVars++; unknownVars.add(v); continue }
+                    val objs = HashSet<Int>()
+                    for (a in pta2.reachingObjects(n2).toCIPointsToSet().toCollection()) {
+                        val o = byNew[a.newExpr]
+                        if (o == null) { unmappedObjs++; unknownVars.add(v) } else objs.add(o)
+                    }
+                    cs[v] = objs
                 }
-                stats["csOracle"] = pat; stats["csOracleUnmapped"] = unmapped
-                stats.putAll(SparkCompare.compare(spark, cs.mapValues { it.value - root }, setOf(root)).stats("cs_vsSpark_"))
+                stats["csOracle"] = pat; stats["csUnmappedVars"] = unmappedVars; stats["csUnmappedObjs"] = unmappedObjs
+                stats["csUnknownVars"] = unknownVars.size
+                stats.putAll(SparkCompare.compare(spark.filterKeys { it !in unknownVars }, cs.mapValues { it.value - root }, setOf(root)).stats("cs_vsSpark_"))
                 for ((name, m) in sets) {
-                    var missAlsoCs = 0; var missNotCs = 0; var extraInCs = 0; var extraNotCs = 0
+                    var missAlsoCs = 0; var missNotCs = 0; var extraInCs = 0; var extraNotCs = 0; var missUnknown = 0; var extraUnknown = 0
                     for (v in g.varIds()) {
                         val sp = spark[v] ?: emptySet(); val mine = (m[v] ?: emptySet()) - root; val c = cs[v] ?: emptySet()
+                        if (v in unknownVars) { missUnknown += (sp - mine).size; extraUnknown += (mine - sp).size; continue }
                         for (o in sp - mine) {
                             if (o in c) { missNotCs++; if (missNotCs <= 5) diffLines.add("missing-but-in-$pat\t$name\t${describe(pag.nodes[v])}\t${describe(pag.nodes[o])}") }
                             else { missAlsoCs++; if (missAlsoCs <= 5) diffLines.add("missing-also-in-$pat\t$name\t${describe(pag.nodes[v])}\t${describe(pag.nodes[o])}") }
@@ -231,7 +242,8 @@ fun main(args: Array<String>) {
                     }
                     stats["${name}_missingAlsoMissingInCs"] = missAlsoCs; stats["${name}_missingButInCs"] = missNotCs
                     stats["${name}_extraInCs"] = extraInCs; stats["${name}_extraNotInCs"] = extraNotCs
-                    stats["${name}_vsCs_varsEqual"] = g.varIds().count { v -> ((m[v] ?: emptySet<Int>()) - root) == (cs[v] ?: emptySet<Int>()) }
+                    stats["${name}_missingCsUnknown"] = missUnknown; stats["${name}_extraCsUnknown"] = extraUnknown
+                    stats["${name}_vsCs_varsEqual"] = g.varIds().count { v -> v !in unknownVars && ((m[v] ?: emptySet<Int>()) - root) == (cs[v] ?: emptySet<Int>()) }
                 }
                 for ((name, mm) in metricsBefore) for ((k, v) in mm) stats["$name " + k.trimEnd(':')] = v
             }
