@@ -120,3 +120,29 @@ class ReachOnlyTest {
         }
     }
 }
+
+/** D12 admits exactly one difference: the fake ROOT object, and only in FakeMain's variables. */
+class RootOnlyInFakeMainTest {
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun setUp() = CorePagTest.setUp()
+    }
+
+    @Test
+    fun rootReachesOnlyFakeMainVariables() {
+        for (mc in TypedSparkTest.PROGRAMS) {
+            val pta = QilinSession.runSpark(mc)
+            val pag = CiPag.build(pta)
+            val root = SparkCompare.rootId(pta, pag)
+            val typed = TypedPointsTo.solve(TypedGraph.build(pta, pag)).pointsTo
+            val holders = typed.filterValues { root in it }.keys
+            assertTrue(holders.isNotEmpty(), "$mc: ROOT reaches FakeMain.this")
+            val fakeMain = qilin.core.PTAScene.v().fakeMainMethod
+            for (v in holders) {
+                val n = pag.nodes[v]
+                assertTrue(n is qilin.core.pag.LocalVarNode && n.method == fakeMain, "$mc: ROOT only in FakeMain variables, found at ${describe(n)}")
+            }
+        }
+    }
+}
