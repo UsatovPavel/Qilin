@@ -15,6 +15,7 @@ import kotlin.system.exitProcess
  *  - ref      : worklist Andersen without type filter (reference for plain)
  *  - classify : plain + typed with each single Spark filter switched off; classifies plain's extra pairs
  *  - none     : Spark and export only
+ *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
  *
@@ -30,15 +31,21 @@ fun main(args: Array<String>) {
     val out = own.firstOrNull { it.startsWith("--out=") }?.substringAfter("=")?.let { File(it) }
     val checkSpark = "--check-spark" in own || solver == "classify"
     val metrics = "--metrics" in own
+    // --off=ALLOC,DISPATCH,... : typed solver with these Spark filters switched off (ablation in its own process)
+    val off = own.firstOrNull { it.startsWith("--off=") }?.substringAfter("=")?.split(",")?.filter { it.isNotBlank() }
+        ?.map { TypedGraph.Filter.valueOf(it) }?.toSet() ?: emptySet()
 
     val stats = LinkedHashMap<String, Any>()
     val diffLines = ArrayList<String>()
     stats["solver"] = solver
+    stats["off"] = off.sorted().joinToString("+")
     stats["qilinArgs"] = qilinArgs.joinToString(" ")
     fun <T> phase(name: String, body: () -> T): T {
         val t0 = System.nanoTime()
         val r = body()
         stats["${name}Ms"] = (System.nanoTime() - t0) / 1_000_000
+        println("PHASE ${name}Ms=${stats["${name}Ms"]}") // printed at once: survives a later OOM
+        System.out.flush()
         return r
     }
     fun emit() {
@@ -67,6 +74,8 @@ fun main(args: Array<String>) {
     for (k in EdgeKind.values()) stats["edges_$k"] = g.count(k)
     stats["reachableMethods"] = pta.nakedReachableMethods.size
     stats["ciCallEdges"] = pta.callGraph.size()
+    println("GRAPH " + stats.filterKeys { it != "qilinArgs" }) // printed before solving: survives a later OOM
+    System.out.flush()
     val sparkMetrics = if (metrics) phase("sparkMetrics") { PtsImport.qilinMetrics(pta) } else emptyMap()
     for ((k, v) in sparkMetrics) stats["spark " + k.trimEnd(':')] = v
 
@@ -86,16 +95,16 @@ fun main(args: Array<String>) {
         return r.pointsTo
     }
     fun plain(): Map<Int, Set<Int>> {
-        val r = UcfsPointsTo.solve(g)
-        stats["ucfsGraphMs"] = r.graphMillis
-        stats["ucfsSolveMs"] = r.solveMillis
-        stats["sppfRoots"] = r.roots.size
-        return r.pointsTo
+        val gr = PointsToGrammar(g.fieldCount)
+        val input = phase("ucfsGraph") { UcfsPointsTo.inputGraph(g, gr, g.varIds()) }
+        val roots = phase("ucfsSolve") { org.ucfs.parser.Gll.gll(gr.startState, input).parse() }
+        stats["sppfRoots"] = roots.size
+        return UcfsPointsTo.pairsOf(roots, g)
     }
 
     val pts: Map<Int, Set<Int>>? = when (solver) {
         "plain", "classify" -> plain()
-        "typed", "typed-subset" -> typed(emptySet(), "")
+        "typed", "typed-subset" -> typed(off, "")
         "ref" -> phase("refSolve") { ReferenceAndersenSolver.solve(g) }
         "none" -> null
         else -> error("unknown solver $solver")
