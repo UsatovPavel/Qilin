@@ -71,7 +71,7 @@ class TypedGraph private constructor(
 
     /** Allocation edges dropped because Spark's filter at the target rejects the object. */
     var droppedAllocs = 0
-        private set
+        internal set
 
     companion object {
         fun build(pta: PTA, pag: CiPag, off: Set<Filter> = emptySet()): TypedGraph {
@@ -211,4 +211,79 @@ class TypedGraph private constructor(
 
     @Suppress("unused")
     private val objectType: Type get() = RefType.v("java.lang.Object")
+
+    /**
+     * Exact graph reduction (offline variable substitution, cf. Rountev & Chandra / Hardekopf & Lin):
+     *  (1) every strongly connected component of plain ASSIGN edges collapses to one vertex (equal sets);
+     *  (2) a variable whose only incoming value-flow edge is a plain ASSIGN `u -> v` gets pts(v) = pts(u)
+     *      (plain means type(u) <: type(v): Spark's filter at v passes everything) and is merged into u.
+     * Edge labels are kept (a label depends on the original endpoints' types and on the call site, and stays
+     * exact because merged vertices have equal sets). Returns the reduced graph (same vertex ids; merged
+     * vertices become isolated) and rep[v] = representative of v.
+     */
+    fun reduced(): Pair<TypedGraph, IntArray> {
+        val n = vertexCount
+        val rep = IntArray(n) { it }
+        fun find(x: Int): Int { var r = x; while (rep[r] != r) r = rep[r]; var y = x; while (rep[y] != r) { val nx = rep[y]; rep[y] = r; y = nx }; return r }
+        fun isVar(v: Int) = !isAlloc(v)
+        // (1) SCCs of plain ASSIGN edges (iterative Tarjan)
+        val succ = Array(n) { IntArrayList() }
+        for (e in edges) if (e.kind == L.ASSIGN && e.src != e.dst) succ[e.src].add(e.dst)
+        val index = IntArray(n) { -1 }; val low = IntArray(n); val onStack = BooleanArray(n)
+        val stack = IntArrayList(); var counter = 0
+        val callV = IntArrayList(); val callI = IntArrayList()
+        for (s0 in 0 until n) {
+            if (index[s0] >= 0) continue
+            callV.add(s0); callI.add(0); index[s0] = counter; low[s0] = counter; counter++; stack.add(s0); onStack[s0] = true
+            while (callV.size > 0) {
+                val v = callV.last(); val i = callI.last()
+                if (i < succ[v].size) {
+                    callI.setLast(i + 1)
+                    val w = succ[v][i]
+                    if (index[w] < 0) {
+                        index[w] = counter; low[w] = counter; counter++; stack.add(w); onStack[w] = true
+                        callV.add(w); callI.add(0)
+                    } else if (onStack[w]) low[v] = minOf(low[v], index[w])
+                } else {
+                    callV.removeLast(); callI.removeLast()
+                    if (callV.size > 0) { val p = callV.last(); low[p] = minOf(low[p], low[v]) }
+                    if (low[v] == index[v]) {
+                        while (true) { val w = stack.removeLast(); onStack[w] = false; rep[w] = v; if (w == v) break }
+                    }
+                }
+            }
+        }
+        // (2) single plain-ASSIGN predecessor, on the SCC-condensed graph
+        val inCount = IntArray(n); val inPlain = IntArray(n) { -1 }
+        for (e in edges) {
+            val src = find(e.src); val dst = find(e.dst)
+            when (e.kind) {
+                L.STORE -> {} // y -> b.f: no value flows into the base b
+                L.ASSIGN -> if (src != dst) { inCount[dst]++; inPlain[dst] = src }
+                else -> { inCount[dst] += 2 } // ALLOC, LOAD, GATE into dst: not substitutable
+            }
+        }
+        for (v in 0 until n) if (find(v) == v && isVar(v) && inCount[v] == 1 && inPlain[v] >= 0) rep[v] = inPlain[v]
+        for (v in 0 until n) find(v)
+        // rewrite edges
+        val out = LinkedHashSet<TEdge>()
+        for (e in edges) {
+            val s = rep[e.src]; val d = rep[e.dst]
+            if ((e.kind == L.ASSIGN || e.kind == L.GATE) && s == d) continue // pts(s) ⊇ pts(s) ∩ P
+            out.add(TEdge(e.kind, s, d, e.arg))
+        }
+        val g = TypedGraph(base, vertexCount, tagOf, tagTypes, tagEmptyArray, gates, gateKinds, out.toList(), fieldCount)
+        g.droppedAllocs = droppedAllocs
+        return g to rep
+    }
+
+    /** Minimal growable int list (avoids boxing in the reduction). */
+    private class IntArrayList {
+        private var a = IntArray(4); var size = 0; private set
+        fun add(x: Int) { if (size == a.size) a = a.copyOf(size * 2); a[size++] = x }
+        operator fun get(i: Int) = a[i]
+        fun last() = a[size - 1]
+        fun setLast(x: Int) { a[size - 1] = x }
+        fun removeLast(): Int = a[--size]
+    }
 }

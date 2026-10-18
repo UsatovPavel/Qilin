@@ -130,16 +130,32 @@ class TypedPointsToGrammar(tg: TypedGraph, maxConstraintStates: Int = 200_000) {
 }
 
 object TypedPointsTo {
-    class Result(val pointsTo: Map<Int, Set<Int>>, val graphMillis: Long, val solveMillis: Long, val constraintStates: Int, val roots: Int)
+    class Result(val pointsTo: Map<Int, Set<Int>>, val graphMillis: Long, val solveMillis: Long, val constraintStates: Int, val roots: Int) {
+        /** with reduce = true: number of distinct representative start vertices and edges of the reduced graph */
+        var reducedStarts = -1
+        var reducedEdges = -1
+    }
 
     /** SHARED: [TypedPointsToShared] (default, v2); SUBSET: [TypedPointsToGrammar] (v1, one PT state per tag subset). */
     enum class Variant { SHARED, SUBSET }
 
-    fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds(), variant: Variant = Variant.SHARED): Result =
-        when (variant) {
+    fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds(), variant: Variant = Variant.SHARED,
+              reduce: Boolean = false): Result {
+        if (reduce) {
+            val (g2, rep) = tg.reduced()
+            val r = solve(g2, startVars.map { rep[it] }.distinct(), variant, reduce = false)
+            val expanded = HashMap<Int, Set<Int>>()
+            for (v in startVars) r.pointsTo[rep[v]]?.let { expanded[v] = it }
+            return Result(expanded, r.graphMillis, r.solveMillis, r.constraintStates, r.roots).also {
+                it.reducedStarts = startVars.map { rep[it] }.distinct().size
+                it.reducedEdges = g2.edges.size
+            }
+        }
+        return when (variant) {
             Variant.SHARED -> TypedPointsToShared.solve(tg, startVars)
             Variant.SUBSET -> solveSubset(tg, startVars)
         }
+    }
 
     private fun solveSubset(tg: TypedGraph, startVars: Collection<Int>): Result {
         val t0 = System.nanoTime()

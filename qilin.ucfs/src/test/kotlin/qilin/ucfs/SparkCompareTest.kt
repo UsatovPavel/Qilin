@@ -74,3 +74,28 @@ class TypedVariantsTest {
         }
     }
 }
+
+class ReductionTest {
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun setUp() = CorePagTest.setUp()
+    }
+
+    @Test
+    fun reducedGraphGivesTheSameSetsAlsoUnderAblation() {
+        var merged = 0
+        for (mc in TypedSparkTest.PROGRAMS) {
+            val pta = QilinSession.runSpark(mc)
+            val pag = CiPag.build(pta)
+            for (off in listOf(emptySet<TypedGraph.Filter>()) + TypedGraph.Filter.values().map { setOf(it) } + listOf(TypedGraph.Filter.values().toSet())) {
+                val tg = TypedGraph.build(pta, pag, off)
+                val full = TypedPointsTo.solve(tg).pointsTo
+                val red = TypedPointsTo.solve(tg, reduce = true)
+                assertEquals(full, red.pointsTo, "$mc off=$off: reduction is exact")
+                merged += pag.graph.varIds().size - red.reducedStarts
+            }
+        }
+        assertTrue(merged > 0, "the reduction merges some variables")
+    }
+}
