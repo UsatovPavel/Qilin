@@ -5,7 +5,7 @@
 # on the same CI graph, "var<TAB>alloc"), <g>.out (cfl-idr with -under-paths), <g>.time, stats.json (export), check.json.
 # Checks (exit 1 if violated): R_under ⊆ R_over (parity, se), R_under ⊆ on-demand ⊆ R_over(parity) (parityD).
 # Observation (D6.4, not a check): (alloc, var) pairs of R_under / R_over vs Andersen.
-# Limits: -Xmx16g, 1 h per run (GOAL §1).
+# BASELINE=none skips the Andersen baseline (JRE-scale programs, where it does not fit, D3.5). Limits: -Xmx16g, 1 h (GOAL §1).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); Q=$(dirname "$HERE")
 QBIN=$(cd "${1:?qilin.ucfs install}" && pwd)/bin/qilin.ucfs; CBIN=$(cd "${2:?cfl-idr bin}" && pwd); PROGS=${3:?programs}; shift 3
@@ -18,7 +18,7 @@ for p in $(echo $PROGS | tr ',' ' '); do
   d=$HERE/results/m6/qilin/$p; mkdir -p $d
   { cat $(dirname $QBIN)/../VERSION; cat $CBIN/VERSION; } > $d/version.txt 2>/dev/null
   if [[ ! -f $d/graph.dot ]]; then
-    /usr/bin/time -f "%e s %M KB" timeout 3600 $QBIN --solver=ref --export-idr=$d/graph.dot --dump-pts=$d/andersen.tsv --out=$d -- \
+    /usr/bin/time -f "%e s %M KB" timeout 3600 $QBIN --solver=${BASELINE:-ref} --export-idr=$d/graph.dot --dump-pts=$d/andersen.tsv --out=$d -- \
       -apppath $MB -mainclass $p -se -jre=$JRE -clinit=ONFLY > $d/export.log 2> $d/export.time || { echo "export failed: $p"; rc=1; continue; }
     grep -E "^(PHASE|GRAPH)" $d/export.log > $d/phases.txt; rm -f $d/export.log
   fi
@@ -68,12 +68,15 @@ for g in ["parity", "se", "parityD"]:
     kinds = {}
     for line in open(os.path.join(d, "graph.map.tsv")).read().splitlines()[1:]:
         i, k, _ = line.split("\t", 2); kinds[int(i)] = k
-    and_pairs = {(int(o), int(v)) for v, o in (l.split("\t") for l in open(os.path.join(d, "andersen.tsv")).read().splitlines() if l)}
+    af = os.path.join(d, "andersen.tsv")
+    and_pairs = {(int(o), int(v)) for v, o in (l.split("\t") for l in open(af).read().splitlines() if l)} if os.path.exists(af) and os.path.getsize(af) else None
     def ov(s): return {(a, b) for (a, b) in s if kinds.get(a) == "alloc" and kinds.get(b) == "var"}
-    ua = ov(under); r["under_allocVar"] = len(ua); r["under_allocVar_sub_andersen"] = ua <= and_pairs
-    if over is not None:
-        oa = ov(over); r["over_allocVar"] = len(oa); r["over_allocVar_sub_andersen"] = oa <= and_pairs
-    r["andersen_pairs"] = len(and_pairs)
+    ua = ov(under); r["under_allocVar"] = len(ua)
+    if over is not None: oa = ov(over); r["over_allocVar"] = len(oa)
+    if and_pairs is not None:
+        r["under_allocVar_sub_andersen"] = ua <= and_pairs
+        if over is not None: r["over_allocVar_sub_andersen"] = oa <= and_pairs
+        r["andersen_pairs"] = len(and_pairs)
     r["time"] = open(os.path.join(d, f"{g}.time")).read().strip().splitlines()[-1]
     res[g] = r
 res["ok"] = bool(ok)
