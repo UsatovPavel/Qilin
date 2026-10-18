@@ -47,12 +47,14 @@ for prog in sorted(os.listdir(raw)):
             s = json.load(open(os.path.join(d, "stats.json")))
             m = re.search(r"Maximum resident set size \(kbytes\): (\d+)", t)
             s["wallS"] = wall(t); s["peakRssMb"] = int(m.group(1)) / 1024 if m else None
-            s["ucfsTotalMs"] = sum(s.get(k, 0) for k in ["exportMs", "typedExportMs", "ucfsGraphMs", "ucfsSolveMs", "injectMs"])
-            s["idrTotalMs"] = sum(s.get(k, 0) for k in ["idrExportMs", "idrSolveMs", "injectMs"])
+            if "ucfsSolveMs" in s:
+                s["ucfsTotalMs"] = sum(s.get(k, 0) for k in ["exportMs", "typedExportMs", "ucfsGraphMs", "ucfsSolveMs", "injectMs"])
+            if "idrSolveMs" in s:
+                s["idrTotalMs"] = sum(s.get(k, 0) for k in ["exportMs", "idrExportMs", "idrSolveMs", "injectMs"])
             meas.append(s)
         row = {"program": prog, "config": cfg, "outcome": outcome, "reps": len(meas)}
         for k in ["wallS", "peakRssMb"] + PH + ["ucfsTotalMs", "idrTotalMs"]:
-            xs = [s[k] for s in meas if s.get(k) is not None and (k in s or k.endswith("TotalMs"))]
+            xs = [s[k] for s in meas if s.get(k) is not None]
             if xs and any(x for x in xs):
                 row[f"{k}_median"] = round(statistics.median(xs), 3)
                 row[f"{k}_iqr"] = round(q(xs, 0.75) - q(xs, 0.25), 3)
