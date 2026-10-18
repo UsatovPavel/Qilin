@@ -24,7 +24,18 @@ object IdrRun {
         if (!p.waitFor(timeoutSec, TimeUnit.SECONDS)) { p.destroyForcibly(); error("cfl-idr timeout after $timeoutSec s") }
         val ms = (System.nanoTime() - t0) / 1_000_000
         check(p.exitValue() == 0) { "cfl-idr exit ${p.exitValue()}: " + File(dir, "$grammar.log").readText().takeLast(2000) }
+        checkMap(idr, File(dir, "graph.map.tsv"))
         return parse(out.readText(), ms)
+    }
+
+    /** The map written with the graph must describe the same CI vertices (guards against an id mix-up). */
+    fun checkMap(idr: IdrExport, map: File) {
+        val lines = map.readLines().drop(1)
+        check(lines.size == idr.vertexCount) { "map has ${lines.size} vertices, export ${idr.vertexCount}" }
+        for ((i, n) in idr.pag.nodes.withIndex()) {
+            val desc = lines[i].split("\t", limit = 3)[2]
+            check(desc == describe(n).replace('\t', ' ').replace('\n', ' ')) { "map line $i: '$desc' vs ${describe(n)}" }
+        }
     }
 
     fun parse(text: String, millis: Long = -1): Output {
