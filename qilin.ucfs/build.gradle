@@ -1,5 +1,10 @@
 plugins {
     id 'org.jetbrains.kotlin.jvm' version '2.1.21'
+    id 'application'
+}
+
+application {
+    mainClass = 'qilin.ucfs.CliKt'   // installDist -> build/install/qilin.ucfs/bin/qilin.ucfs
 }
 
 repositories {
