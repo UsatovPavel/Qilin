@@ -23,7 +23,9 @@ import java.io.File
  * edges are recomputed from the call graph exactly like [CiPag] does, but per call site (CiPag merges equal edges
  * of different call sites, which is right for CI points-to but loses the parenthesis).
  */
-class IdrExport private constructor(val edges: List<IdrEdge>, val callSites: Int, val pag: CiPag) {
+class IdrExport private constructor(val edges: List<IdrEdge>, val callSites: Int, val pag: CiPag,
+                                    /** call-site id -> call statement (for checks and reports) */
+                                    val siteStmts: List<SootUnit>) {
     data class IdrEdge(val src: Int, val dst: Int, val label: String)
 
     fun count(prefix: String) = edges.count { it.label.startsWith(prefix) }
@@ -84,7 +86,7 @@ class IdrExport private constructor(val edges: List<IdrEdge>, val callSites: Int
                     if (r >= 0 && t >= 0) out.add(IdrEdge(r, t, "op--$c"))
                 }
             }
-            return IdrExport(out.toList(), siteIds.size, pag)
+            return IdrExport(out.toList(), siteIds.size, pag, siteIds.keys.toList())
         }
     }
 }
