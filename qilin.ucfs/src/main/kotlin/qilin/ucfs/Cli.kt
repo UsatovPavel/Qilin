@@ -28,6 +28,8 @@ fun main(args: Array<String>) {
         val t0 = System.nanoTime()
         val r = body()
         stats["${name}Ms"] = (System.nanoTime() - t0) / 1_000_000
+        println("PHASE ${name}Ms=${stats["${name}Ms"]}") // printed at once: survives a later OOM
+        System.out.flush()
         return r
     }
 
@@ -43,14 +45,16 @@ fun main(args: Array<String>) {
     for (k in EdgeKind.values()) stats["edges_$k"] = g.count(k)
     stats["reachableMethods"] = pta.nakedReachableMethods.size
     stats["ciCallEdges"] = pta.callGraph.size()
+    println("GRAPH " + stats.filterKeys { it != "qilinArgs" }) // printed before solving: survives a later OOM
+    System.out.flush()
 
     val pts: Map<Int, Set<Int>>? = when (solver) {
         "ucfs" -> {
-            val r = UcfsPointsTo.solve(g)
-            stats["ucfsGraphMs"] = r.graphMillis
-            stats["ucfsSolveMs"] = r.solveMillis
-            stats["sppfRoots"] = r.roots.size
-            r.pointsTo
+            val gr = PointsToGrammar(g.fieldCount)
+            val input = phase("ucfsGraph") { UcfsPointsTo.inputGraph(g, gr, g.varIds()) }
+            val roots = phase("ucfsSolve") { org.ucfs.parser.Gll.gll(gr.startState, input).parse() }
+            stats["sppfRoots"] = roots.size
+            UcfsPointsTo.pairsOf(roots, g)
         }
         "ref" -> phase("refSolve") { ReferenceAndersenSolver.solve(g) }
         "none" -> null
