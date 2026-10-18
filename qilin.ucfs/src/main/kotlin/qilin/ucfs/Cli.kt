@@ -21,6 +21,7 @@ import kotlin.system.exitProcess
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
  *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=vf|vfpb|heappb] [--idr-grammar=parity|se|parityD|...]
  *               [--idr-set=under|over|ondemand] [--idr-xmx=16g] [--idr-andersen] : cfl-idr-with-gll on the exported graph (M7)
+ *  --cs-oracle=<pattern> : (idr) also run Qilin's own analysis <pattern> (e.g. 2c) and classify the IDR pairs missing vs Spark
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
@@ -37,6 +38,8 @@ fun main(args: Array<String>) {
     val out = own.firstOrNull { it.startsWith("--out=") }?.substringAfter("=")?.let { File(it) }
     val checkSpark = "--check-spark" in own || solver == "classify"
     val metrics = "--metrics" in own
+    // --cs-oracle=<pattern> resets Qilin's scene to run a second analysis: everything that reads Spark's state runs before it
+    val csOracle = own.any { it.startsWith("--cs-oracle=") }
     val reachOnly = "--reach-only" in own // UCFS keeps only SPPF range nodes (same results, less memory)
     val reduce = "--reduce" in own // exact offline variable substitution before UCFS-typed (TypedGraph.reduced)
     // --off=ALLOC,DISPATCH,... : typed solver with these Spark filters switched off (ablation in its own process)
@@ -197,7 +200,42 @@ fun main(args: Array<String>) {
                     }
                 }
             }
-            if (metrics) for ((name, m) in sets) {
+            // --cs-oracle=<pattern>: Qilin's own context-sensitive analysis (CI-projected) as a second oracle; every pair
+            // that the IDR set misses w.r.t. Spark is classified by whether that analysis misses it too
+            own.firstOrNull { it.startsWith("--cs-oracle=") }?.substringAfter("=")?.let { pat ->
+                val spark = SparkCompare.sparkSets(pta, pag)
+                val root = SparkCompare.rootId(pta, pag)
+                val byNew = HashMap<Any, Int>()
+                for (o in g.allocIds()) (pag.nodes[o] as? qilin.core.pag.AllocNode)?.newExpr?.let { byNew[it] = o }
+                val metricsBefore = LinkedHashMap<String, Map<String, String>>()
+                if (metrics) for ((name, m) in sets) { PtsImport.inject(pta, pag, m); metricsBefore[name] = PtsImport.qilinMetrics(pta) }
+                val pta2 = phase("csOracle") { QilinSession.runPattern(pat) }
+                val cs = HashMap<Int, Set<Int>>()
+                var unmapped = 0
+                for (v in g.varIds()) {
+                    val n = pag.nodes[v] as? qilin.core.pag.VarNode ?: continue
+                    val n2 = pta2.pag.findValNode(n.variable) ?: run { unmapped++; null } ?: continue
+                    cs[v] = pta2.reachingObjects(n2).toCIPointsToSet().toCollection().mapNotNull { a -> byNew[a.newExpr] ?: run { unmapped++; null } }.toSet()
+                }
+                stats["csOracle"] = pat; stats["csOracleUnmapped"] = unmapped
+                stats.putAll(SparkCompare.compare(spark, cs.mapValues { it.value - root }, setOf(root)).stats("cs_vsSpark_"))
+                for ((name, m) in sets) {
+                    var missAlsoCs = 0; var missNotCs = 0; var extraInCs = 0; var extraNotCs = 0
+                    for (v in g.varIds()) {
+                        val sp = spark[v] ?: emptySet(); val mine = (m[v] ?: emptySet()) - root; val c = cs[v] ?: emptySet()
+                        for (o in sp - mine) {
+                            if (o in c) { missNotCs++; if (missNotCs <= 5) diffLines.add("missing-but-in-$pat\t$name\t${describe(pag.nodes[v])}\t${describe(pag.nodes[o])}") }
+                            else { missAlsoCs++; if (missAlsoCs <= 5) diffLines.add("missing-also-in-$pat\t$name\t${describe(pag.nodes[v])}\t${describe(pag.nodes[o])}") }
+                        }
+                        for (o in mine - sp) { if (o in c) extraInCs++ else extraNotCs++ }
+                    }
+                    stats["${name}_missingAlsoMissingInCs"] = missAlsoCs; stats["${name}_missingButInCs"] = missNotCs
+                    stats["${name}_extraInCs"] = extraInCs; stats["${name}_extraNotInCs"] = extraNotCs
+                    stats["${name}_vsCs_varsEqual"] = g.varIds().count { v -> ((m[v] ?: emptySet<Int>()) - root) == (cs[v] ?: emptySet<Int>()) }
+                }
+                for ((name, mm) in metricsBefore) for ((k, v) in mm) stats["$name " + k.trimEnd(':')] = v
+            }
+            if (metrics && !csOracle) for ((name, m) in sets) {
                 PtsImport.inject(pta, pag, m)
                 for ((k, v) in PtsImport.qilinMetrics(pta)) stats["$name " + k.trimEnd(':')] = v
             }
@@ -216,7 +254,7 @@ fun main(args: Array<String>) {
         fun norm(m: Map<Int, Set<Int>>) = m.mapValues { it.value - root }.filterValues { it.isNotEmpty() }
         stats["allOffEqualsPlain"] = norm(pts) == norm(andersen!!)
     }
-    if (checkSpark && pts != null) phase("compare") {
+    if (checkSpark && pts != null && !csOracle) phase("compare") {
         val spark = SparkCompare.sparkSets(pta, pag)
         val c = SparkCompare.compare(spark, pts, ignore)
         stats.putAll(c.stats("oracle_"))
