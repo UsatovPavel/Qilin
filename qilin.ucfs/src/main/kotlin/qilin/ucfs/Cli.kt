@@ -7,14 +7,14 @@ import kotlin.system.exitProcess
 /**
  * Command-line runner: Qilin Spark -> CI constraint graph -> UCFS points-to, with per-phase timings.
  *
- *   qilin.ucfs [--solver=ucfs|ref|none] [--out=<dir>] [--check-spark] -- <Qilin options...>
+ *   qilin.ucfs [--solver=ucfs|typed|ref|none] [--out=<dir>] [--check-spark] -- <Qilin options...>
  *
  * Prints one `STATS {json}` line to stdout (and writes `<out>/stats.json` if --out is given).
  * Times are wall-clock milliseconds of this JVM; peak RSS is measured outside (`/usr/bin/time -v`).
  */
 fun main(args: Array<String>) {
     val sep = args.indexOf("--")
-    require(sep >= 0) { "usage: qilin.ucfs [--solver=ucfs|ref|none] [--out=<dir>] [--check-spark] -- <Qilin options>" }
+    require(sep >= 0) { "usage: qilin.ucfs [--solver=ucfs|typed|ref|none] [--out=<dir>] [--check-spark] -- <Qilin options>" }
     val own = args.take(sep)
     val qilinArgs = args.drop(sep + 1)
     val solver = own.firstOrNull { it.startsWith("--solver=") }?.substringAfter("=") ?: "ucfs"
@@ -53,6 +53,20 @@ fun main(args: Array<String>) {
             r.pointsTo
         }
         "ref" -> phase("refSolve") { ReferenceAndersenSolver.solve(g) }
+        "typed" -> {
+            val tg = phase("typedExport") { TypedGraph.build(pta, pag) }
+            stats["typedVertices"] = tg.vertexCount
+            stats["typedEdges"] = tg.edges.size
+            stats["tags"] = tg.tagCount
+            stats["gates"] = tg.gates.size
+            stats["droppedAllocs"] = tg.droppedAllocs
+            val r = TypedPointsTo.solve(tg)
+            stats["constraintStates"] = r.constraintStates
+            stats["ucfsGraphMs"] = r.graphMillis
+            stats["ucfsSolveMs"] = r.solveMillis
+            stats["sppfRoots"] = r.roots
+            r.pointsTo
+        }
         "none" -> null
         else -> error("unknown solver $solver")
     }
