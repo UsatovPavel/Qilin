@@ -115,12 +115,12 @@ class TypedPointsToShared(tg: TypedGraph) {
     }
 
     companion object {
-        fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds()): TypedPointsTo.Result {
+        fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds(), reachOnly: Boolean = false): TypedPointsTo.Result {
             val t0 = System.nanoTime()
             val gr = TypedPointsToShared(tg)
             val input = gr.inputGraph(tg, startVars)
             val t1 = System.nanoTime()
-            val roots = Gll.gll(gr.startState, input).parse()
+            val roots = Gll.gll(gr.startState, input, reachabilityOnly = reachOnly).parse()
             val t2 = System.nanoTime()
             val res = HashMap<Int, MutableSet<Int>>()
             for (r in roots) {

@@ -17,6 +17,7 @@ import kotlin.system.exitProcess
  *  - none     : Spark and export only
  *  --export-idr=<f.dot> : also write the interleaved-Dyck graph for cfl-idr-with-gll ([IdrExport]) and <f>.map.tsv
  *  --dump-pts=<file>    : write the solver's pairs as "var<TAB>alloc" vertex ids
+ *  --reach-only  : UCFS reachability-only mode (only SPPF range nodes; same pairs, less memory)
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
@@ -34,6 +35,7 @@ fun main(args: Array<String>) {
     val out = own.firstOrNull { it.startsWith("--out=") }?.substringAfter("=")?.let { File(it) }
     val checkSpark = "--check-spark" in own || solver == "classify"
     val metrics = "--metrics" in own
+    val reachOnly = "--reach-only" in own // UCFS keeps only SPPF range nodes (same results, less memory)
     val reduce = "--reduce" in own // exact offline variable substitution before UCFS-typed (TypedGraph.reduced)
     // --off=ALLOC,DISPATCH,... : typed solver with these Spark filters switched off (ablation in its own process)
     val off = own.firstOrNull { it.startsWith("--off=") }?.substringAfter("=")?.split(",")?.filter { it.isNotBlank() }
@@ -44,6 +46,7 @@ fun main(args: Array<String>) {
     stats["solver"] = solver
     stats["off"] = off.sorted().joinToString("+")
     stats["reduce"] = reduce.toString()
+    stats["reachOnly"] = reachOnly.toString()
     stats["qilinArgs"] = qilinArgs.joinToString(" ")
     fun <T> phase(name: String, body: () -> T): T {
         val t0 = System.nanoTime()
@@ -99,7 +102,7 @@ fun main(args: Array<String>) {
         stats["${prefix}tags"] = tg.tagCount
         stats["${prefix}gates"] = tg.gates.size
         stats["${prefix}droppedAllocs"] = tg.droppedAllocs
-        val r = TypedPointsTo.solve(tg, variant = variant, reduce = reduce)
+        val r = TypedPointsTo.solve(tg, variant = variant, reduce = reduce, reachOnly = reachOnly)
         if (reduce) { stats["${prefix}reducedStarts"] = r.reducedStarts; stats["${prefix}reducedEdges"] = r.reducedEdges }
         stats["${prefix}rsmStates"] = r.constraintStates
         stats["${prefix}ucfsGraphMs"] = r.graphMillis
@@ -110,7 +113,7 @@ fun main(args: Array<String>) {
     fun plain(): Map<Int, Set<Int>> {
         val gr = PointsToGrammar(g.fieldCount)
         val input = phase("ucfsGraph") { UcfsPointsTo.inputGraph(g, gr, g.varIds()) }
-        val roots = phase("ucfsSolve") { org.ucfs.parser.Gll.gll(gr.startState, input).parse() }
+        val roots = phase("ucfsSolve") { org.ucfs.parser.Gll.gll(gr.startState, input, reachabilityOnly = reachOnly).parse() }
         stats["sppfRoots"] = roots.size
         return UcfsPointsTo.pairsOf(roots, g)
     }

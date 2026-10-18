@@ -140,10 +140,10 @@ object TypedPointsTo {
     enum class Variant { SHARED, SUBSET }
 
     fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds(), variant: Variant = Variant.SHARED,
-              reduce: Boolean = false): Result {
+              reduce: Boolean = false, reachOnly: Boolean = false): Result {
         if (reduce) {
             val (g2, rep) = tg.reduced()
-            val r = solve(g2, startVars.map { rep[it] }.distinct(), variant, reduce = false)
+            val r = solve(g2, startVars.map { rep[it] }.distinct(), variant, reduce = false, reachOnly = reachOnly)
             val expanded = HashMap<Int, Set<Int>>()
             for (v in startVars) r.pointsTo[rep[v]]?.let { expanded[v] = it }
             return Result(expanded, r.graphMillis, r.solveMillis, r.constraintStates, r.roots).also {
@@ -152,7 +152,7 @@ object TypedPointsTo {
             }
         }
         return when (variant) {
-            Variant.SHARED -> TypedPointsToShared.solve(tg, startVars)
+            Variant.SHARED -> TypedPointsToShared.solve(tg, startVars, reachOnly)
             Variant.SUBSET -> solveSubset(tg, startVars)
         }
     }
