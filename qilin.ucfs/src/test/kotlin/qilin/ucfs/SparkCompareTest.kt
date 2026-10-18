@@ -99,3 +99,24 @@ class ReductionTest {
         assertTrue(merged > 0, "the reduction merges some variables")
     }
 }
+
+class ReachOnlyTest {
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun setUp() = CorePagTest.setUp()
+    }
+
+    @Test
+    fun reachabilityOnlyModeGivesTheSameSets() {
+        for (mc in TypedSparkTest.PROGRAMS) {
+            val pta = QilinSession.runSpark(mc)
+            val pag = CiPag.build(pta)
+            for (off in listOf(emptySet<TypedGraph.Filter>(), TypedGraph.Filter.values().toSet())) {
+                val tg = TypedGraph.build(pta, pag, off)
+                assertEquals(TypedPointsTo.solve(tg).pointsTo, TypedPointsTo.solve(tg, reachOnly = true).pointsTo, "$mc off=$off")
+                assertEquals(TypedPointsTo.solve(tg, reduce = true).pointsTo, TypedPointsTo.solve(tg, reduce = true, reachOnly = true).pointsTo, "$mc off=$off reduce")
+            }
+        }
+    }
+}
