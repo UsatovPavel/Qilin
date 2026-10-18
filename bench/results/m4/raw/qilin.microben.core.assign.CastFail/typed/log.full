@@ -1,9 +1,0 @@
-13:43:58.534 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
-PHASE sootSetupMs=1134
-Context-Insensitive ...
-#EntrySize:2
-PHASE sparkMs=9796
-PHASE exportMs=253
-GRAPH {solver=typed, off=, reduce=false, sootSetupMs=1134, sparkMs=9796, exportMs=253, vertices=51579, vars=45178, allocs=6401, fields=1356, edges=93486, edges_ALLOC=9801, edges_ASSIGN=76476, edges_STORE=3001, edges_LOAD=4208, reachableMethods=6721, ciCallEdges=38997}
-PHASE sparkMetricsMs=731
-PHASE typedExportMs=766
