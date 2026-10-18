@@ -12,19 +12,6 @@
   "andersen_pairs": 57,
   "time": "0.54 s 70612 KB"
  },
- "se": {
-  "counts": {
-   "under": 28,
-   "over": 28
-  },
-  "under_sub_over": true,
-  "under_allocVar": 9,
-  "over_allocVar": 9,
-  "under_allocVar_sub_andersen": true,
-  "over_allocVar_sub_andersen": true,
-  "andersen_pairs": 57,
-  "time": "0.63 s 78712 KB"
- },
  "parityD": {
   "counts": {
    "under": 28,
@@ -37,6 +24,19 @@
   "under_allocVar_sub_andersen": true,
   "andersen_pairs": 57,
   "time": "0.50 s 70924 KB"
+ },
+ "se": {
+  "counts": {
+   "under": 28,
+   "over": 28
+  },
+  "under_sub_over": true,
+  "under_allocVar": 9,
+  "over_allocVar": 9,
+  "under_allocVar_sub_andersen": true,
+  "over_allocVar_sub_andersen": true,
+  "andersen_pairs": 57,
+  "time": "0.63 s 78712 KB"
  },
  "ok": true
 }
