@@ -52,3 +52,25 @@ class SparkCompareTest {
         assertEquals(listOf(2, 1, 1, 1), listOf(c.equal, c.superset, c.subset, c.incomparable))
     }
 }
+
+class TypedVariantsTest {
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun setUp() = CorePagTest.setUp()
+    }
+
+    @Test
+    fun sharedAndSubsetGrammarsAgreeAlsoUnderAblation() {
+        for (mc in TypedSparkTest.PROGRAMS) {
+            val pta = QilinSession.runSpark(mc)
+            val pag = CiPag.build(pta)
+            for (off in listOf(emptySet<TypedGraph.Filter>()) + TypedGraph.Filter.values().map { setOf(it) }) {
+                val tg = TypedGraph.build(pta, pag, off)
+                val a = TypedPointsTo.solve(tg, variant = TypedPointsTo.Variant.SHARED).pointsTo
+                val b = TypedPointsTo.solve(tg, variant = TypedPointsTo.Variant.SUBSET).pointsTo
+                assertEquals(b, a, "$mc off=$off: grammar v2 = grammar v1")
+            }
+        }
+    }
+}

@@ -132,7 +132,16 @@ class TypedPointsToGrammar(tg: TypedGraph, maxConstraintStates: Int = 200_000) {
 object TypedPointsTo {
     class Result(val pointsTo: Map<Int, Set<Int>>, val graphMillis: Long, val solveMillis: Long, val constraintStates: Int, val roots: Int)
 
-    fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds()): Result {
+    /** SHARED: [TypedPointsToShared] (default, v2); SUBSET: [TypedPointsToGrammar] (v1, one PT state per tag subset). */
+    enum class Variant { SHARED, SUBSET }
+
+    fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds(), variant: Variant = Variant.SHARED): Result =
+        when (variant) {
+            Variant.SHARED -> TypedPointsToShared.solve(tg, startVars)
+            Variant.SUBSET -> solveSubset(tg, startVars)
+        }
+
+    private fun solveSubset(tg: TypedGraph, startVars: Collection<Int>): Result {
         val t0 = System.nanoTime()
         val gr = TypedPointsToGrammar(tg)
         val input = gr.inputGraph(tg, startVars)

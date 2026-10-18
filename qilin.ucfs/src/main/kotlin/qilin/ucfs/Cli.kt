@@ -7,10 +7,11 @@ import kotlin.system.exitProcess
 /**
  * Command-line runner: Qilin Spark -> CI constraint graph -> UCFS points-to, with per-phase timings.
  *
- *   qilin.ucfs [--solver=plain|typed|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options...>
+ *   qilin.ucfs [--solver=plain|typed|typed-subset|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options...>
  *
  *  - plain    : UCFS, untyped field-sensitive points-to grammar (M3); `ucfs` is an alias
- *  - typed    : UCFS over the typed graph (Spark's filters as gates, M4)
+ *  - typed    : UCFS over the typed graph (Spark's filters as gates, M4), grammar v2 [TypedPointsToShared]
+ *  - typed-subset : the same with grammar v1 [TypedPointsToGrammar] (one PT state per set of admitted tags)
  *  - ref      : worklist Andersen without type filter (reference for plain)
  *  - classify : plain + typed with each single Spark filter switched off; classifies plain's extra pairs
  *  - none     : Spark and export only
@@ -22,7 +23,7 @@ import kotlin.system.exitProcess
  */
 fun main(args: Array<String>) {
     val sep = args.indexOf("--")
-    require(sep >= 0) { "usage: qilin.ucfs [--solver=plain|typed|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options>" }
+    require(sep >= 0) { "usage: qilin.ucfs [--solver=plain|typed|typed-subset|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options>" }
     val own = args.take(sep)
     val qilinArgs = args.drop(sep + 1)
     val solver = (own.firstOrNull { it.startsWith("--solver=") }?.substringAfter("=") ?: "plain").let { if (it == "ucfs") "plain" else it }
@@ -69,6 +70,7 @@ fun main(args: Array<String>) {
     val sparkMetrics = if (metrics) phase("sparkMetrics") { PtsImport.qilinMetrics(pta) } else emptyMap()
     for ((k, v) in sparkMetrics) stats["spark " + k.trimEnd(':')] = v
 
+    val variant = if (solver == "typed-subset") TypedPointsTo.Variant.SUBSET else TypedPointsTo.Variant.SHARED
     fun typed(off: Set<TypedGraph.Filter>, prefix: String): Map<Int, Set<Int>> {
         val tg = phase("${prefix}typedExport") { TypedGraph.build(pta, pag, off) }
         stats["${prefix}typedVertices"] = tg.vertexCount
@@ -76,8 +78,8 @@ fun main(args: Array<String>) {
         stats["${prefix}tags"] = tg.tagCount
         stats["${prefix}gates"] = tg.gates.size
         stats["${prefix}droppedAllocs"] = tg.droppedAllocs
-        val r = TypedPointsTo.solve(tg)
-        stats["${prefix}constraintStates"] = r.constraintStates
+        val r = TypedPointsTo.solve(tg, variant = variant)
+        stats["${prefix}rsmStates"] = r.constraintStates
         stats["${prefix}ucfsGraphMs"] = r.graphMillis
         stats["${prefix}ucfsSolveMs"] = r.solveMillis
         stats["${prefix}sppfRoots"] = r.roots
@@ -93,7 +95,7 @@ fun main(args: Array<String>) {
 
     val pts: Map<Int, Set<Int>>? = when (solver) {
         "plain", "classify" -> plain()
-        "typed" -> typed(emptySet(), "")
+        "typed", "typed-subset" -> typed(emptySet(), "")
         "ref" -> phase("refSolve") { ReferenceAndersenSolver.solve(g) }
         "none" -> null
         else -> error("unknown solver $solver")
