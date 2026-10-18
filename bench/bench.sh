@@ -7,6 +7,7 @@
 #   typed            UCFS-typed v2                (+ export, typed export, UCFS graph, solve, inject)
 #   typed-reduce     UCFS-typed v2 + exact reduction (D17)
 #   typed-subset     UCFS-typed v1 (D15)
+#   typed-ro, typed-reduce-ro  the same with the UCFS reachability-only storage (D22)
 #   plain            UCFS-plain (M3 grammar)
 #   idr-<enc>-<g>    cfl-idr, encoding vf|vfpb|heappb, grammar parity|se|parityD (M8)
 # Env: REPS (default 5), TIMEOUT (default 3600 s), JAVA_OPTS (default -Xmx16g).
@@ -31,6 +32,8 @@ flags() {
     typed) echo "--solver=typed --inject" ;;
     typed-reduce) echo "--solver=typed --reduce --inject" ;;
     typed-subset) echo "--solver=typed-subset --inject" ;;
+    typed-ro) echo "--solver=typed --reach-only --inject" ;;
+    typed-reduce-ro) echo "--solver=typed --reduce --reach-only --inject" ;;
     plain) echo "--solver=plain --inject" ;;
     idr-*) local r=${1#idr-}; local enc=${r%-*}; local g=${r##*-}
            echo "--solver=idr --idr-jar=$CBIN/cfl-idr-with-gll-all.jar --idr-encoding=$enc --idr-grammar=$g --idr-set=$([[ $g == parityD ]] && echo ondemand || echo under) --inject" ;;

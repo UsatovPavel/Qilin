@@ -1,0 +1,11 @@
+# M5 plan (draft; fixed in PLAN.md before the runs). "<program> <config>", see bench/bench.sh.
+# small (JVM-dominated, for completeness)
+qilin.microben.core.field.FieldSensitivity1 spark
+qilin.microben.core.field.FieldSensitivity1 typed
+qilin.microben.core.field.FieldSensitivity1 plain
+# JRE-scale representative (6.7k methods, 52k vertices)
+qilin.microben.core.assign.CastFail spark
+qilin.microben.core.assign.CastFail typed
+qilin.microben.core.assign.CastFail typed-reduce
+qilin.microben.core.assign.CastFail typed-subset
+# DaCapo (configs that fit in M4 are added here)
