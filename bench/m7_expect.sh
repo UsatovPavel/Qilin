@@ -1,6 +1,7 @@
 #!/bin/bash
 # M7 D7.1 acceptance: known facts of the three IDR encodings on micro-benchmarks (R_under, grammar parity).
 #   bench/m7_expect.sh <qilin.ucfs install dir> <cfl-idr bin dir>
+# heapcipb (D25) must keep every heappb fact here.
 # ReturnValue1: main.b ∋ O1 (via parameter and return)            -> vf yes, vfpb yes, heappb yes
 # ReturnValue3: main.b ∋ new Object@id (returned from the callee)  -> vf no,  vfpb yes, heappb yes
 #               main.x = a.f ∋ new Object@id (stored in id via alias) -> vf no, vfpb no,  heappb yes
@@ -12,7 +13,7 @@ export JAVA_OPTS="${JAVA_OPTS:--Xmx4g}"
 JRE=$Q/artifact/benchmarks/JREs/jre1.6.0_45; MB=$Q/qilin.microben/build/classes/java/main
 OUT=$HERE/results/m7/expect; rm -rf $OUT; mkdir -p $OUT
 for p in ReturnValue1 ReturnValue3; do
-  for enc in vf vfpb heappb; do
+  for enc in vf vfpb heappb heapcipb; do
     d=$OUT/$p-$enc
     $QBIN --solver=idr --idr-jar=$CBIN/cfl-idr-with-gll-all.jar --idr-encoding=$enc --idr-grammar=parity --idr-set=under \
       --dump-pts=$d.pts.tsv --out=$d -- -apppath $MB -mainclass qilin.microben.core.assign.$p -se -jre=$JRE -clinit=ONFLY \
@@ -34,9 +35,9 @@ main1 = f"<{M}ReturnValue1: void main(java.lang.String[])>"
 main3 = f"<{M}ReturnValue3: void main(java.lang.String[])>"
 id3 = f"<{M}ReturnValue3: java.lang.Object id({M}ReturnValue3$A)>"
 cases = [
-    ("ReturnValue1", f"var[b]@{main1}", f"alloc[new java.lang.Object]@{main1}", {"vf": True, "vfpb": True, "heappb": True}),
-    ("ReturnValue3", f"var[b]@{main3}", f"alloc[new java.lang.Object]@{id3}", {"vf": False, "vfpb": True, "heappb": True}),
-    ("ReturnValue3", f"var[x]@{main3}", f"alloc[new java.lang.Object]@{id3}", {"vf": False, "vfpb": False, "heappb": True}),
+    ("ReturnValue1", f"var[b]@{main1}", f"alloc[new java.lang.Object]@{main1}", {"vf": True, "vfpb": True, "heappb": True, "heapcipb": True}),
+    ("ReturnValue3", f"var[b]@{main3}", f"alloc[new java.lang.Object]@{id3}", {"vf": False, "vfpb": True, "heappb": True, "heapcipb": True}),
+    ("ReturnValue3", f"var[x]@{main3}", f"alloc[new java.lang.Object]@{id3}", {"vf": False, "vfpb": False, "heappb": True, "heapcipb": True}),
 ]
 bad = 0
 for p, var, obj, exp in cases:
