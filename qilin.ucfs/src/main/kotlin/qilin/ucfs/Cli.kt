@@ -97,6 +97,9 @@ fun main(args: Array<String>) {
     println("GRAPH " + stats.filterKeys { it != "qilinArgs" }) // printed before solving: survives a later OOM
     System.out.flush()
     val sparkMetrics = if (metrics) phase("sparkMetrics") { PtsImport.qilinMetrics(pta) } else emptyMap()
+    // Spark's sets are read once, before anything is imported into Qilin's PAG: every later comparison uses this snapshot
+    // (reading reachingObjects after an import would compare a result with itself)
+    val sparkSnap: Map<Int, Set<Int>> = if (checkSpark || csOracle) SparkCompare.sparkSets(pta, pag) else emptyMap()
     for ((k, v) in sparkMetrics) stats["spark " + k.trimEnd(':')] = v
 
     val variant = if (solver == "typed-subset") TypedPointsTo.Variant.SUBSET else TypedPointsTo.Variant.SHARED
@@ -129,7 +132,7 @@ fun main(args: Array<String>) {
     if (solver == "classify") phase("classify") {
         // 1) typed with each single Spark filter off and with every filter off (= Andersen, grammar v2): these are
         //    cheap thanks to GSS sharing; their stats are written before the M3-grammar plain solve, which may OOM
-        val spark = SparkCompare.sparkSets(pta, pag)
+        val spark = sparkSnap
         val ablated = LinkedHashMap<TypedGraph.Filter, Map<Int, Set<Int>>>()
         for (f in TypedGraph.Filter.values()) ablated[f] = typed(setOf(f), "no${f}_")
         val allOff = typed(TypedGraph.Filter.values().toSet(), "allOff_")
@@ -185,7 +188,7 @@ fun main(args: Array<String>) {
                 stats["andersenPts"] = n(and)
             }
             if (checkSpark) {
-                val spark = SparkCompare.sparkSets(pta, pag)
+                val spark = sparkSnap
                 val root = SparkCompare.rootId(pta, pag)
                 for ((name, m) in sets) {
                     val c = SparkCompare.compare(spark, m, setOf(root))
@@ -203,7 +206,7 @@ fun main(args: Array<String>) {
             // --cs-oracle=<pattern>: Qilin's own context-sensitive analysis (CI-projected) as a second oracle; every pair
             // that the IDR set misses w.r.t. Spark is classified by whether that analysis misses it too
             own.firstOrNull { it.startsWith("--cs-oracle=") }?.substringAfter("=")?.let { pat ->
-                val spark = SparkCompare.sparkSets(pta, pag)
+                val spark = sparkSnap
                 val root = SparkCompare.rootId(pta, pag)
                 val byNew = HashMap<Any, Int>()
                 for (o in g.allocIds()) (pag.nodes[o] as? qilin.core.pag.AllocNode)?.newExpr?.let { byNew[it] = o }
@@ -267,7 +270,7 @@ fun main(args: Array<String>) {
         stats["allOffEqualsPlain"] = norm(pts) == norm(andersen!!)
     }
     if (checkSpark && pts != null && !csOracle) phase("compare") {
-        val spark = SparkCompare.sparkSets(pta, pag)
+        val spark = sparkSnap
         val c = SparkCompare.compare(spark, pts, ignore)
         stats.putAll(c.stats("oracle_"))
         // examples: up to 20 differing variables with their differing objects
