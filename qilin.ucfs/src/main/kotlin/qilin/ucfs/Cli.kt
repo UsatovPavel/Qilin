@@ -18,6 +18,8 @@ import kotlin.system.exitProcess
  *  --export-idr=<f.dot> : also write the interleaved-Dyck graph for cfl-idr-with-gll ([IdrExport]) and <f>.map.tsv
  *  --dump-pts=<file>    : write the solver's pairs as "var<TAB>alloc" vertex ids
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
+ *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=vf|vfpb|heappb] [--idr-grammar=parity|se|parityD|...]
+ *               [--idr-set=under|over|ondemand] [--idr-xmx=16g] [--idr-andersen] : cfl-idr-with-gll on the exported graph (M7)
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
@@ -145,6 +147,38 @@ fun main(args: Array<String>) {
         "plain" -> plain()
         "classify" -> if ("--skip-m3plain" in own) null else plain().also { stats["plainM3"] = "done" }
         "typed", "typed-subset" -> typed(off, "")
+        "idr" -> {
+            // export -> cfl-idr-with-gll (separate JVM) -> pairs -> points-to sets (M7)
+            fun opt(k: String, d: String? = null) = own.firstOrNull { it.startsWith("--$k=") }?.substringAfter("=") ?: d ?: error("--$k required")
+            val enc = IdrExport.Encoding.valueOf(opt("idr-encoding", "vf").uppercase())
+            val grammar = opt("idr-grammar", "parity")
+            val set = opt("idr-set", "under")
+            val dir = out ?: kotlin.io.path.createTempDirectory("idr").toFile()
+            val idr = phase("idrExport") { IdrExport.build(pta, pag, enc) }
+            stats["idrEncoding"] = enc.name; stats["idrGrammar"] = grammar; stats["idrSet"] = set
+            stats["idrVertices"] = idr.vertexCount; stats["idrEdges"] = idr.edges.size; stats["idrCallSites"] = idr.callSites
+            stats["idrAlphaKinds"] = idr.edges.filter { it.label[1] == 'p' }.map { it.label }.toSet().size
+            stats["idrBetaKinds"] = idr.edges.filter { it.label[1] == 'b' }.map { it.label }.toSet().size
+            println("GRAPH-IDR " + stats.filterKeys { it.startsWith("idr") }); System.out.flush()
+            val r = phase("idrSolve") { IdrRun.run(idr, File(opt("idr-jar")), grammar, dir, opt("idr-xmx", "16g")) }
+            val under = IdrRun.pointsTo(idr, r.under)
+            val over = r.over?.let { IdrRun.pointsTo(idr, it) }
+            val od = r.onDemand?.let { IdrRun.pointsTo(idr, it) }
+            fun n(m: Map<Int, Set<Int>>?) = m?.values?.sumOf { it.size } ?: -1
+            stats["idrUnderPairs"] = r.underCount; stats["idrOverPairs"] = r.overCount; stats["idrOnDemandPairs"] = r.onDemand?.size ?: -1
+            stats["idrUnderPts"] = n(under); stats["idrOverPts"] = n(over); stats["idrOnDemandPts"] = n(od)
+            stats["idrUnderSubOver"] = r.over?.let { r.under.all { p -> p in it } }?.toString() ?: "-"
+            stats["idrUnderSubOnDemand"] = r.onDemand?.let { r.under.all { p -> p in it } }?.toString() ?: "-"
+            if ("--idr-andersen" in own) {
+                val and = phase("refSolve") { ReferenceAndersenSolver.solve(g) }
+                fun sub(m: Map<Int, Set<Int>>) = m.all { (v, os) -> (and[v] ?: emptySet()).containsAll(os) }
+                stats["idrUnderSubAndersen"] = sub(under).toString()
+                over?.let { stats["idrOverSubAndersen"] = sub(it).toString() }
+                od?.let { stats["idrOnDemandSubAndersen"] = sub(it).toString() }
+                stats["andersenPts"] = n(and)
+            }
+            when (set) { "under" -> under; "over" -> over ?: error("no over list for $grammar"); "ondemand" -> od ?: error("ondemand needs parityD"); else -> error("--idr-set") }
+        }
         "ref" -> phase("refSolve") { ReferenceAndersenSolver.solve(g) }
         "none" -> null
         else -> error("unknown solver $solver")
