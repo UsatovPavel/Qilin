@@ -44,10 +44,16 @@ class IdrExportTest {
             assertEquals(pairs(pag, setOf(EdgeKind.LOAD), EdgeOrigin.values().toSet()), sel { it.startsWith("cb--") }, "$mc: cb = load b -> x")
             assertEquals(pairs(pag, setOf(EdgeKind.ASSIGN), setOf(EdgeOrigin.CALL_ARG, EdgeOrigin.RECV_THIS)), sel { it.startsWith("op--") }, "$mc: op = arg/receiver passing")
             assertEquals(pairs(pag, setOf(EdgeKind.ASSIGN), setOf(EdgeOrigin.CALL_RET)), sel { it.startsWith("cp--") }, "$mc: cp = return")
-            // every call-site id that closes also opens (the same numbering)
-            val opens = idr.edges.filter { it.label.startsWith("op--") }.map { it.label.substringAfter("--") }.toSet()
-            val closes = idr.edges.filter { it.label.startsWith("cp--") }.map { it.label.substringAfter("--") }.toSet()
-            assertTrue(opens.containsAll(closes), "$mc: every returning call site also passes arguments or a receiver")
+            // one numbering of call sites for op and cp: ids in range, and all edges of one id belong to one caller
+            // (op: the source is the caller's argument/receiver; cp: the target is the caller's destination)
+            val callerOf = HashMap<Int, MutableSet<String>>()
+            for (e in idr.edges.filter { it.label[1] == 'p' }) {
+                val c = e.label.substringAfter("--").toInt()
+                assertTrue(c in 0 until idr.callSites, "$mc: call-site id $c in range")
+                val callerVar = pag.nodes[if (e.label[0] == 'o') e.src else e.dst]
+                if (callerVar is LocalVarNode) callerOf.getOrPut(c) { HashSet() }.add(callerVar.method.signature)
+            }
+            assertTrue(callerOf.values.all { it.size == 1 }, "$mc: each call-site id belongs to one caller: $callerOf")
             // store/load ids are field ids of the constraint graph
             assertTrue(idr.edges.filter { it.label[1] == 'b' }.all { it.label.substringAfter("--").toInt() in 0 until pag.graph.fieldCount })
         }
