@@ -22,6 +22,7 @@ import kotlin.system.exitProcess
  *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=vf|vfpb|heappb] [--idr-grammar=parity|se|parityD|...]
  *               [--idr-set=under|over|ondemand] [--idr-xmx=16g] [--idr-andersen] : cfl-idr-with-gll on the exported graph (M7)
  *  --cs-oracle=<pattern> : (idr) also run Qilin's own analysis <pattern> (e.g. 2c) and classify the IDR pairs missing vs Spark
+ *  --inject      : import the result into Qilin's PAG (timed phase `injectMs`, no metrics)
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
@@ -269,7 +270,9 @@ fun main(args: Array<String>) {
         stats["cg_sparkPoly"] = cg.sparkPoly; stats["cg_derivedPoly"] = cg.derivedPoly
 
     }
-    if (metrics && pts != null) phase("import") {
+    // --inject: import the result into Qilin's PAG without computing metrics (timed phase for benchmarks, M5)
+    if ("--inject" in own && pts != null && !csOracle) phase("inject") { PtsImport.inject(pta, pag, pts) }
+    if (metrics && pts != null && !csOracle) phase("import") { // after --cs-oracle the scene is reset: metrics were taken before
         PtsImport.inject(pta, pag, pts)
         for ((k, v) in PtsImport.qilinMetrics(pta)) stats["$solver " + k.trimEnd(':')] = v
     }
