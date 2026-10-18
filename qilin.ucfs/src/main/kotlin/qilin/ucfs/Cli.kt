@@ -269,7 +269,7 @@ fun main(args: Array<String>) {
         stats["cg_sparkPoly"] = cg.sparkPoly; stats["cg_derivedPoly"] = cg.derivedPoly
 
     }
-    if (metrics && pts != null) phase("import") {
+    if (metrics && pts != null && !csOracle) phase("import") { // after --cs-oracle the scene is reset: metrics were taken before
         PtsImport.inject(pta, pag, pts)
         for ((k, v) in PtsImport.qilinMetrics(pta)) stats["$solver " + k.trimEnd(':')] = v
     }

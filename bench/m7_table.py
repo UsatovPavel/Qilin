@@ -35,6 +35,7 @@ for prog in sorted(os.listdir(raw)):
                 s = json.load(open(sf)); s.pop("qilinArgs", None); st[g] = s
                 r[f"{g}_outcome"] = "ok"
                 for k, v in s.items():
+                    if k.startswith("idr #"): continue  # computed after the --cs-oracle scene reset in the 9dab883 runs: invalid
                     if k.startswith(("idr", "under", "over", "ondemand", "andersen", "reachable", "vars", "allocs", "spark #", "cs")) or k.endswith("Ms"):
                         r[f"{g}:{k}"] = v
             else:
