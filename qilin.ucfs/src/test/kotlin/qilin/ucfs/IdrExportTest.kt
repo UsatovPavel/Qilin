@@ -63,6 +63,29 @@ class IdrExportTest {
                 if (callee is LocalVarNode) assertTrue(cgEdges.any { it.tgt() == callee.method }, "$mc: callee of $e is a target of statement $c")
             }
             assertEquals(idr.siteStmts.size, idr.siteStmts.toSet().size, "$mc: one id per statement")
+            // operands (D24): the expected parenthesis edges computed from Spark's call graph and the statements' operands
+            val siteOf = idr.siteStmts.withIndex().associate { (i, st) -> st to i }
+            val expected = HashSet<Triple<Int, Int, String>>()
+            for (cg in pta.callGraph) {
+                val st = cg.srcStmt(); val c = siteOf.getValue(st)
+                val srcnf = pta.pag.getMethodPAG(cg.src()).nodeFactory(); val tnf = pta.pag.getMethodPAG(cg.tgt()).nodeFactory()
+                val ie = st.invokeExpr
+                for (i in 0 until ie.argCount) {
+                    val a = ie.getArg(i)
+                    if (a.type !is soot.RefLikeType || a is soot.jimple.NullConstant || cg.tgt().getParameterType(i) !is soot.RefLikeType) continue
+                    expected.add(Triple(pag.idOf(srcnf.getNode(a)), pag.idOf(tnf.caseParm(i)), "op--$c"))
+                }
+                if (ie is soot.jimple.InstanceInvokeExpr) expected.add(Triple(pag.idOf(srcnf.getNode(ie.base)), pag.idOf(tnf.caseThis()), "op--$c"))
+                if (st is soot.jimple.AssignStmt && st.leftOp.type is soot.RefLikeType && cg.tgt().returnType is soot.RefLikeType)
+                    expected.add(Triple(pag.idOf(tnf.caseRet()), pag.idOf(srcnf.getNode(st.leftOp)), "cp--$c"))
+            }
+            val actual = idr.edges.filter { it.label[1] == 'p' }.map { Triple(it.src, it.dst, it.label) }
+            assertEquals(expected, actual.toSet(), "$mc: every op/cp edge is an operand of its call statement, and all are exported")
+            // counts per kind: no duplicates, one exported edge per constraint edge (normal, ob, cb) / per operand (op, cp)
+            assertEquals(actual.size, actual.toSet().size, "$mc: no duplicate op/cp edges")
+            assertEquals(pairs(pag, setOf(EdgeKind.ALLOC, EdgeKind.ASSIGN), intra).size, idr.count("normal"), "$mc: count normal")
+            assertEquals(withField(EdgeKind.STORE).size, idr.count("ob--"), "$mc: count ob")
+            assertEquals(withField(EdgeKind.LOAD).size, idr.count("cb--"), "$mc: count cb")
             // store/load ids are field ids of the constraint graph
             assertTrue(idr.edges.filter { it.label[1] == 'b' }.all { it.label.substringAfter("--").toInt() in 0 until pag.graph.fieldCount })
         }
