@@ -15,6 +15,21 @@ if os.path.exists(t):
     for r in rows:
         print(f"| {r['grammar']} | {r['graph']} | {r['under']} | {r['over']} | {r['saved_under']} / {r['saved_over']} | {r['status']} | {r['time']} |")
     print()
+def status(d, c):
+    """'ok' only if at least one grammar ran and every check held; a failed run shows its error"""
+    ran = [g for g in ["parity", "se", "parityD"] if isinstance(c.get(g), dict)]
+    if ran: return "ok" if c.get("ok") else "НАРУШЕНО"
+    for g in ["parity", "se", "parityD"]:
+        f = os.path.join(d, f"{g}.time")
+        if os.path.exists(f):
+            t = open(f).read()
+            if "OutOfMemoryError" in t:
+                m = re.search(r"Approximation.kt:\d+\)", t); ph = "over-approx" if "getMROverApprox" in t else ""
+                return f"{g}: OOM {ph} ({t.strip().splitlines()[-1]})"
+            if "Exception" in t or "Error" in t: return f"{g}: ошибка"
+    return "—"
+
+
 q = os.path.join(root, "qilin")
 if os.path.isdir(q):
     print("### D6.3: графы, выгруженные из Qilin (кодирование vf)\n")
@@ -34,5 +49,5 @@ if os.path.isdir(q):
         if not tm and os.path.exists(os.path.join(d, "parity.time")):
             tm = open(os.path.join(d, "parity.time")).read().strip().splitlines()[-1][:80] if open(os.path.join(d, "parity.time")).read().strip() else ""
         print(f"| {p.replace('qilin.microben.core.', '')} | {g('vertices')} | {g('idrEdges')} | {g('idrAlphaKinds')} | {g('idrBetaKinds')} | "
-              f"{cnt('parity')} | {cnt('se')} | {od} | {'ok' if c.get('ok') else ('нет' if c else '—')} | "
+              f"{cnt('parity')} | {cnt('se')} | {od} | {status(d, c)} | "
               f"{par.get('under_allocVar', '')} / {par.get('andersen_pairs', '')} | {tm} |")
