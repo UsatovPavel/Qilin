@@ -6,6 +6,7 @@
 # Checks (exit 1 if violated or if a requested grammar produced no output): R_under ⊆ R_over (parity, se),
 # R_under ⊆ on-demand ⊆ R_over(parity) (parityD; needs parity in the same run).
 # Observation (D6.4, not a check): (alloc, var) pairs of R_under / R_over vs Andersen.
+# CHECK_ONLY=1 re-evaluates the checks on existing outputs without running anything.
 # BASELINE=none skips the Andersen baseline (JRE-scale programs, where it does not fit, D3.5). Limits: -Xmx16g, 1 h (GOAL §1).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); Q=$(dirname "$HERE")
@@ -18,13 +19,13 @@ rc=0
 for p in $(echo $PROGS | tr ',' ' '); do
   d=$HERE/results/m6/qilin/$p; mkdir -p $d
   { cat $(dirname $QBIN)/../VERSION; cat $CBIN/VERSION; } > $d/version.txt 2>/dev/null
-  if [[ ! -f $d/graph.dot ]]; then
+  if [[ -z "${CHECK_ONLY:-}" && ! -f $d/graph.map.tsv ]]; then
     /usr/bin/time -f "%e s %M KB" timeout 3600 $QBIN --solver=${BASELINE:-ref} --export-idr=$d/graph.dot --dump-pts=$d/andersen.tsv --out=$d -- \
       -apppath $MB -mainclass $p -se -jre=$JRE -clinit=ONFLY > $d/export.log 2> $d/export.time || { echo "export failed: $p"; rc=1; continue; }
     grep -E "^(PHASE|GRAPH)" $d/export.log > $d/phases.txt; rm -f $d/export.log
   fi
   for g in $GRAMMARS; do
-    [[ -f $d/$g.out ]] && continue
+    [[ -f $d/$g.out || -n "${CHECK_ONLY:-}" ]] && continue
     /usr/bin/time -f "%e s %M KB" timeout 3600 $JAVA_HOME/bin/java -Xmx16g -Xss64m -jar $CBIN/cfl-idr-with-gll-all.jar \
       -under-paths -o $d/$g.out $d/graph.dot $g > /dev/null 2> $d/$g.time || echo "cfl-idr failed: $p $g (see $d/$g.time)"
   done
