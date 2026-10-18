@@ -1,4 +1,0 @@
-21:49:14.059 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
-PHASE sootSetupMs=1570
-Context-Insensitive ...
-#EntrySize:2
