@@ -1,0 +1,80 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+7	var	var[l0]@<java.lang.Object: void <init>()>
+8	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+9	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+10	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+11	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+12	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+13	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+14	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+15	var	var[$stack0]@<java.lang.String: void <clinit>()>
+16	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+17	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+18	var	var[$stack1]@<java.lang.String: void <clinit>()>
+19	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+20	var	var[Parm THIS_NODE to <qilin.microben.core.assign.ReturnValue3$A: void <init>()>]@<qilin.microben.core.assign.ReturnValue3$A: void <init>()>
+21	var	var[this]@<qilin.microben.core.assign.ReturnValue3$A: void <init>()>
+22	var	var[Parm 0 to <qilin.microben.core.assign.ReturnValue3: java.lang.Object id(qilin.microben.core.assign.ReturnValue3$A)>]@<qilin.microben.core.assign.ReturnValue3: java.lang.Object id(qilin.microben.core.assign.ReturnValue3$A)>
+23	var	var[x]@<qilin.microben.core.assign.ReturnValue3: java.lang.Object id(qilin.microben.core.assign.ReturnValue3$A)>
+24	alloc	alloc[new java.lang.Object]@<qilin.microben.core.assign.ReturnValue3: java.lang.Object id(qilin.microben.core.assign.ReturnValue3$A)>
+25	var	var[b]@<qilin.microben.core.assign.ReturnValue3: java.lang.Object id(qilin.microben.core.assign.ReturnValue3$A)>
+26	var	var[Parm RETURN to <qilin.microben.core.assign.ReturnValue3: java.lang.Object id(qilin.microben.core.assign.ReturnValue3$A)>]@<qilin.microben.core.assign.ReturnValue3: java.lang.Object id(qilin.microben.core.assign.ReturnValue3$A)>
+27	var	var[Parm 0 to <qilin.microben.core.assign.ReturnValue3: void main(java.lang.String[])>]@<qilin.microben.core.assign.ReturnValue3: void main(java.lang.String[])>
+28	var	var[args]@<qilin.microben.core.assign.ReturnValue3: void main(java.lang.String[])>
+29	alloc	alloc[new qilin.microben.core.assign.ReturnValue3$A]@<qilin.microben.core.assign.ReturnValue3: void main(java.lang.String[])>
+30	var	var[a]@<qilin.microben.core.assign.ReturnValue3: void main(java.lang.String[])>
+31	var	var[x]@<qilin.microben.core.assign.ReturnValue3: void main(java.lang.String[])>
+32	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+33	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+34	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+35	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+36	var	var[b]@<qilin.microben.core.assign.ReturnValue3: void main(java.lang.String[])>
+37	ciheap	3
+38	heap	4
+39	ciheap	25
+40	heap	29
+41	ciheap	31
+42	src	0
+43	src	2
+44	src	4
+45	src	14
+46	src	17
+47	src	24
+48	src	29
+49	sink	1
+50	sink	3
+51	sink	5
+52	sink	6
+53	sink	7
+54	sink	8
+55	sink	9
+56	sink	10
+57	sink	11
+58	sink	12
+59	sink	13
+60	sink	15
+61	sink	16
+62	sink	18
+63	sink	19
+64	sink	20
+65	sink	21
+66	sink	22
+67	sink	23
+68	sink	25
+69	sink	26
+70	sink	27
+71	sink	28
+72	sink	30
+73	sink	31
+74	sink	32
+75	sink	33
+76	sink	34
+77	sink	35
+78	sink	36
