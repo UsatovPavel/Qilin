@@ -1,7 +1,7 @@
 #!/bin/bash
 # M4: UCFS (typed / plain + ablations) vs Spark on the same exported CI graph, per program.
 #   bench/m4_compare.sh <qilin.ucfs install dir> <p1|p2|list:prog1,prog2> <mode>...
-#   modes: none | typed | plain | classify | typed-no<FILTER> (e.g. typed-noDISPATCH: one Spark filter off)
+#   modes: none | typed | typed-reduce | plain | classify | typed-no<FILTER> (e.g. typed-noDISPATCH: one Spark filter off)
 #   (classify = UCFS-plain + typed with each single Spark filter off, all in one JVM)
 # Output: bench/results/m4/raw/<prog>/<mode>/{stats.json,diffs.tsv,time.txt,log.tail}; already finished
 # runs are skipped (delete the directory to rerun). Limits (GOAL §1, D13): -Xmx16g, 1 h, one analysis at a time,
@@ -51,6 +51,7 @@ for p in $PROGS; do
     waitmem || { echo "no memory" > $d/time.txt; continue; }
     case $m in
       none) flags="--solver=none --metrics" ;;
+      typed-reduce) flags="--solver=typed --reduce --check-spark --metrics" ;;
       typed-no*) flags="--solver=typed --off=${m#typed-no} --check-spark" ;;
       *) flags="--solver=$m --check-spark --metrics" ;;
     esac
