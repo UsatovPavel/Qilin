@@ -1,0 +1,38 @@
+Exception in thread "main" java.lang.OutOfMemoryError: Java heap space: failed reallocation of scalar replaced objects
+	at org.ucfs.parser.IGll$DefaultImpls.handleNonterminalEdge(IGll.kt:80)
+	at org.ucfs.parser.Gll.handleNonterminalEdge(Gll.kt:18)
+	at org.ucfs.intersection.IntersectionEngine.handleEdges(IntersectionEngine.kt:34)
+	at org.ucfs.parser.Gll.handleDescriptor(Gll.kt:94)
+	at org.ucfs.parser.IGll$DefaultImpls.parse(IGll.kt:35)
+	at org.ucfs.parser.Gll.parse(Gll.kt:18)
+	at qilin.ucfs.TypedPointsToShared$Companion.solve(TypedPointsToShared.kt:123)
+	at qilin.ucfs.TypedPointsTo.solve(TypedPointsTo.kt:155)
+	at qilin.ucfs.TypedPointsTo.solve(TypedPointsTo.kt:146)
+	at qilin.ucfs.TypedPointsTo.solve$default(TypedPointsTo.kt:142)
+	at qilin.ucfs.CliKt.main$typed(Cli.kt:96)
+	at qilin.ucfs.CliKt.main(Cli.kt:141)
+Command exited with non-zero status 1
+	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m4r-bin/bin/qilin.ucfs --solver=typed --off=ASSIGN --reduce --reach-only --check-spark --out=/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/bench/results/m4/raw/luindex/typed-noASSIGN -- -apppath /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/dacapo2006/luindex.jar -libpath /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar -reflectionlog /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/dacapo2006/luindex-refl.log -mainclass dacapo.luindex.Main -jre=/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
+	User time (seconds): 16747.12
+	System time (seconds): 196.93
+	Percent of CPU this job got: 1014%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 27:50.51
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 18907432
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 19682940
+	Voluntary context switches: 458783
+	Involuntary context switches: 281611
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1
+exit=1

@@ -1,0 +1,83 @@
+kind	class	var	object
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new sun.jkernel.Bundle$2]@<sun.jkernel.Bundle: void unpackBundle()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getResourceMap()>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new sun.jkernel.Bundle$2]@<sun.jkernel.Bundle: void unpackBundle()>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getResourceMap()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new sun.jkernel.Bundle$2]@<sun.jkernel.Bundle: void unpackBundle()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getResourceMap()>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new sun.jkernel.Bundle$2]@<sun.jkernel.Bundle: void unpackBundle()>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getResourceMap()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new sun.jkernel.Bundle$2]@<sun.jkernel.Bundle: void unpackBundle()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getResourceMap()>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new sun.jkernel.Bundle$2]@<sun.jkernel.Bundle: void unpackBundle()>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getResourceMap()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.PushbackInputStream]@<java.util.zip.ZipInputStream: void <init>(java.io.InputStream)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.PushbackInputStream]@<java.io.DataInputStream: java.lang.String readLine()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.PushbackInputStream]@<java.util.zip.ZipInputStream: void <init>(java.io.InputStream)>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.Bundle: void download(boolean)>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.PushbackInputStream]@<java.io.DataInputStream: java.lang.String readLine()>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<dacapo.Benchmark: void unpackZipFileResource(java.lang.String,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void close()>]@<java.io.FilterOutputStream: void close()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void close()>]@<java.io.FilterOutputStream: void close()>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void close()>]@<java.io.FilterOutputStream: void close()>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void close()>]@<java.io.FilterOutputStream: void close()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[l0]@<java.io.FilterOutputStream: void close()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[l0]@<java.io.FilterOutputStream: void close()>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.FilterOutputStream: void close()>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.FilterOutputStream: void close()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void write(byte[],int,int)>]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void write(byte[],int,int)>]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void write(byte[],int,int)>]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.BufferedOutputStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void write(byte[],int,int)>]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterOutputStream: void write(byte[],int,int)>]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.BufferedOutputStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[l0]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.BufferedOutputStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.FilterOutputStream: void write(byte[],int,int)>	alloc[new java.io.BufferedOutputStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new sun.security.util.DerInputBuffer]@<sun.security.util.DerInputStream: void init(byte[],int,int)>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new sun.security.util.DerInputBuffer]@<sun.security.util.DerInputStream: void init(byte[],int,int)>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new sun.security.util.DerInputBuffer]@<sun.security.util.DerValue: void init(boolean,java.io.InputStream)>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new java.io.FileInputStream]@<java.lang.UNIXProcess$1$1$1: java.lang.Object run()>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new java.io.FileInputStream]@<java.lang.UNIXProcess$1$1$1: java.lang.Object run()>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new sun.security.util.DerInputBuffer]@<sun.security.util.DerInputStream: void init(byte[],int,int)>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new sun.security.util.DerInputBuffer]@<sun.security.util.DerInputStream: void init(byte[],int,int)>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new sun.security.util.DerInputBuffer]@<sun.security.util.DerValue: void init(boolean,java.io.InputStream)>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new java.io.FileInputStream]@<java.lang.UNIXProcess$1$1$1: java.lang.Object run()>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new java.io.FileInputStream]@<java.lang.UNIXProcess$1$1$1: java.lang.Object run()>
+extra	-	var[Parm THIS_NODE to <java.io.OutputStream: void flush()>]@<java.io.OutputStream: void flush()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.OutputStream: void flush()>]@<java.io.OutputStream: void flush()>	alloc[new dacapo.TeeOutputStream]@<dacapo.TeePrintStream: void <init>(java.io.OutputStream,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.OutputStream: void flush()>]@<java.io.OutputStream: void flush()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.OutputStream: void flush()>]@<java.io.OutputStream: void flush()>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.io.OutputStream: void flush()>]@<java.io.OutputStream: void flush()>	alloc[new java.io.BufferedOutputStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.OutputStream: void flush()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[l0]@<java.io.OutputStream: void flush()>	alloc[new dacapo.TeeOutputStream]@<dacapo.TeePrintStream: void <init>(java.io.OutputStream,java.io.File)>
+extra	-	var[l0]@<java.io.OutputStream: void flush()>	alloc[new dacapo.TeePrintStream]@<dacapo.Benchmark: void <init>(dacapo.parser.Config,java.io.File)>
+extra	-	var[l0]@<java.io.OutputStream: void flush()>	alloc[new java.io.PrintStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[l0]@<java.io.OutputStream: void flush()>	alloc[new java.io.BufferedOutputStream]@<java.lang.System: void initializeSystemClass()>
+extra	-	var[Parm THIS_NODE to <java.lang.ClassLoader: boolean checkName(java.lang.String)>]@<java.lang.ClassLoader: boolean checkName(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[l0]@<java.lang.ClassLoader: boolean checkName(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[Parm THIS_NODE to <java.lang.ClassLoader: java.io.InputStream getResourceAsStream(java.lang.String)>]@<java.lang.ClassLoader: java.io.InputStream getResourceAsStream(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[l0]@<java.lang.ClassLoader: java.io.InputStream getResourceAsStream(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
