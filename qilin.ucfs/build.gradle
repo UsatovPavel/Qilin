@@ -1,0 +1,26 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.1.21'
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.ucfs:solver'          // substituted by the UCFS included build (settings.gradle)
+    implementation(project(':qilin.core'))
+    implementation(project(':qilin.pta'))
+    implementation("org.soot-oss:soot:${rootProject.ext.sootVersion}")
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+test {
+    useJUnit()
+    maxHeapSize = '4096m'
+}
