@@ -169,13 +169,34 @@ fun main(args: Array<String>) {
             stats["idrUnderPts"] = n(under); stats["idrOverPts"] = n(over); stats["idrOnDemandPts"] = n(od)
             stats["idrUnderSubOver"] = r.over?.let { r.under.all { p -> p in it } }?.toString() ?: "-"
             stats["idrUnderSubOnDemand"] = r.onDemand?.let { r.under.all { p -> p in it } }?.toString() ?: "-"
-            if ("--idr-andersen" in own) {
-                val and = phase("refSolve") { ReferenceAndersenSolver.solve(g) }
+            val sets = linkedMapOf("under" to under).apply { over?.let { put("over", it) }; od?.let { put("ondemand", it) } }
+            val and = if ("--idr-andersen" in own) phase("refSolve") { ReferenceAndersenSolver.solve(g) } else null
+            if (and != null) {
                 fun sub(m: Map<Int, Set<Int>>) = m.all { (v, os) -> (and[v] ?: emptySet()).containsAll(os) }
                 stats["idrUnderSubAndersen"] = sub(under).toString()
                 over?.let { stats["idrOverSubAndersen"] = sub(it).toString() }
                 od?.let { stats["idrOnDemandSubAndersen"] = sub(it).toString() }
                 stats["andersenPts"] = n(and)
+            }
+            if (checkSpark) {
+                val spark = SparkCompare.sparkSets(pta, pag)
+                val root = SparkCompare.rootId(pta, pag)
+                for ((name, m) in sets) {
+                    val c = SparkCompare.compare(spark, m, setOf(root))
+                    stats.putAll(c.stats("${name}_vsSpark_"))
+                    for (dd in c.diffs.take(8)) {
+                        for (o in dd.sparkOnly.take(3)) diffLines.add("missing\t$name-vs-spark\t${describe(pag.nodes[dd.v])}\t${describe(pag.nodes[o])}")
+                        for (o in dd.solverOnly.take(3)) diffLines.add("extra\t$name-vs-spark\t${describe(pag.nodes[dd.v])}\t${describe(pag.nodes[o])}")
+                    }
+                    if (and != null) {
+                        val ca = SparkCompare.compare(g.varIds().associateWith { (and[it] ?: emptySet()) - root }, m, setOf(root))
+                        stats.putAll(ca.stats("${name}_vsAndersen_"))
+                    }
+                }
+            }
+            if (metrics) for ((name, m) in sets) {
+                PtsImport.inject(pta, pag, m)
+                for ((k, v) in PtsImport.qilinMetrics(pta)) stats["$name " + k.trimEnd(':')] = v
             }
             when (set) { "under" -> under; "over" -> over ?: error("no over list for $grammar"); "ondemand" -> od ?: error("ondemand needs parityD"); else -> error("--idr-set") }
         }

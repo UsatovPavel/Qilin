@@ -1,0 +1,11 @@
+18:13:42.326 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=2897
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=397
+PHASE exportMs=21
+GRAPH {solver=idr, off=, reduce=false, sootSetupMs=2897, sparkMs=397, exportMs=21, vertices=37, vars=30, allocs=7, fields=2, edges=33, edges_ALLOC=7, edges_ASSIGN=23, edges_STORE=2, edges_LOAD=1, reachableMethods=11, ciCallEdges=12}
+PHASE idrExportMs=11
+GRAPH-IDR {idrExportMs=11, idrEncoding=HEAPPB, idrGrammar=parity, idrSet=under, idrVertices=76, idrEdges=347, idrCallSites=12, idrAlphaKinds=18, idrBetaKinds=3}
+PHASE idrSolveMs=921
+STATS {"solver":"idr","off":"","reduce":"false","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.ReturnValue3 -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":2897,"sparkMs":397,"exportMs":21,"vertices":37,"vars":30,"allocs":7,"fields":2,"edges":33,"edges_ALLOC":7,"edges_ASSIGN":23,"edges_STORE":2,"edges_LOAD":1,"reachableMethods":11,"ciCallEdges":12,"idrExportMs":11,"idrEncoding":"HEAPPB","idrGrammar":"parity","idrSet":"under","idrVertices":76,"idrEdges":347,"idrCallSites":12,"idrAlphaKinds":18,"idrBetaKinds":3,"idrSolveMs":921,"idrUnderPairs":185,"idrOverPairs":185,"idrOnDemandPairs":-1,"idrUnderPts":32,"idrOverPts":32,"idrOnDemandPts":-1,"idrUnderSubOver":"true","idrUnderSubOnDemand":"-","pairs":32,"heapUsedMbAtEnd":103}
