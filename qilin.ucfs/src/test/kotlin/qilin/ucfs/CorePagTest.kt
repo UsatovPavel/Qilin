@@ -57,7 +57,10 @@ class CorePagTest {
     @Test
     fun exportedGraphHasTheStatementsOfFieldSensitivity1() {
         val pag = CiPag.build(QilinSession.runSpark(FS1))
-        val stores = pag.edges.filter { it.kind == EdgeKind.STORE && isThisOf(pag.nodes[it.dst], fs1Init) }
+        // Jimple: `this := @this; this.f = o1` -- the store base is the local that receives the `this` parameter
+        val thisLocals = pag.edges.filter { it.kind == EdgeKind.ASSIGN && isThisOf(pag.nodes[it.src], fs1Init) }.map { it.dst }.toSet()
+        assertEquals(1, thisLocals.size, "one local receives @this in A.<init>")
+        val stores = pag.edges.filter { it.kind == EdgeKind.STORE && it.dst in thisLocals }
         assertEquals(2, stores.size, "this.f = o1; this.g = o2 in A.<init>: $stores")
         assertEquals(2, stores.map { it.field }.toSet().size, "two distinct fields f and g")
         assertTrue(pag.edges.any { it.origin == EdgeOrigin.CALL_ARG && inMethod(pag.nodes[it.src], fs1Main) }, "args of new A(o1, o2)")
