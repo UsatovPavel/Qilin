@@ -20,6 +20,7 @@ import kotlin.system.exitProcess
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
  *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=vf|vfpb|heappb] [--idr-grammar=parity|se|parityD|...]
  *               [--idr-set=under|over|ondemand] [--idr-xmx=16g] [--idr-andersen] : cfl-idr-with-gll on the exported graph (M7)
+ *  --inject      : import the result into Qilin's PAG (timed phase `injectMs`, no metrics)
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
@@ -228,6 +229,8 @@ fun main(args: Array<String>) {
         stats["cg_sparkPoly"] = cg.sparkPoly; stats["cg_derivedPoly"] = cg.derivedPoly
 
     }
+    // --inject: import the result into Qilin's PAG without computing metrics (timed phase for benchmarks, M5)
+    if ("--inject" in own && pts != null) phase("inject") { PtsImport.inject(pta, pag, pts) }
     if (metrics && pts != null) phase("import") {
         PtsImport.inject(pta, pag, pts)
         for ((k, v) in PtsImport.qilinMetrics(pta)) stats["$solver " + k.trimEnd(':')] = v
