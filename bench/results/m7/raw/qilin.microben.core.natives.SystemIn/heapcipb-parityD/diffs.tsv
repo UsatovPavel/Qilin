@@ -1,0 +1,9 @@
+kind	class	var	object
+missing	under-vs-spark	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing	under-vs-spark	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+missing	ondemand-vs-spark	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing	ondemand-vs-spark	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+missing-also-in-2c	under	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing-also-in-2c	under	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+missing-also-in-2c	ondemand	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing-also-in-2c	ondemand	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>

@@ -35,7 +35,7 @@ for prog in sorted(os.listdir(raw)):
                 s = json.load(open(sf)); s.pop("qilinArgs", None); st[g] = s
                 r[f"{g}_outcome"] = "ok"
                 for k, v in s.items():
-                    if k.startswith(("idr", "under", "over", "ondemand", "andersen", "reachable", "vars", "allocs", "spark #")) or k.endswith("Ms"):
+                    if k.startswith(("idr", "under", "over", "ondemand", "andersen", "reachable", "vars", "allocs", "spark #", "cs")) or k.endswith("Ms"):
                         r[f"{g}:{k}"] = v
             else:
                 tail = t + (open(os.path.join(d, "log.tail")).read() if os.path.exists(os.path.join(d, "log.tail")) else "")

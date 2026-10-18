@@ -1,18 +1,18 @@
-	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m7-bin/bin/qilin.ucfs --solver=idr --idr-jar=/home/usatovpavel/edu/Diploma_work_Local/work/cflidr-bin/cfl-idr-with-gll-all.jar --idr-encoding=heappb --idr-grammar=parity --idr-set=over --idr-andersen --check-spark --metrics --dump-pts=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/bench/results/m7/raw/qilin.microben.core.natives.ArrayCopy/heappb-parity/pts.tsv --out=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/bench/results/m7/raw/qilin.microben.core.natives.ArrayCopy/heappb-parity -- -apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.natives.ArrayCopy -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
-	User time (seconds): 38.08
-	System time (seconds): 1.56
-	Percent of CPU this job got: 531%
-	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:07.45
+	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m7-bin/bin/qilin.ucfs --solver=idr --idr-jar=/home/usatovpavel/edu/Diploma_work_Local/work/cflidr-bin/cfl-idr-with-gll-all.jar --idr-encoding=heappb --idr-grammar=parity --idr-set=over --idr-andersen --check-spark --metrics --cs-oracle=2c --dump-pts=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/bench/results/m7/raw/qilin.microben.core.natives.ArrayCopy/heappb-parity/pts.tsv --out=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/bench/results/m7/raw/qilin.microben.core.natives.ArrayCopy/heappb-parity -- -apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.natives.ArrayCopy -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
+	User time (seconds): 16.78
+	System time (seconds): 0.88
+	Percent of CPU this job got: 552%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.19
 	Average shared text size (kbytes): 0
 	Average unshared data size (kbytes): 0
 	Average stack size (kbytes): 0
 	Average total size (kbytes): 0
-	Maximum resident set size (kbytes): 357304
+	Maximum resident set size (kbytes): 370204
 	Average resident set size (kbytes): 0
 	Major (requiring I/O) page faults: 0
-	Minor (reclaiming a frame) page faults: 118363
-	Voluntary context switches: 18274
-	Involuntary context switches: 3761
+	Minor (reclaiming a frame) page faults: 125782
+	Voluntary context switches: 19257
+	Involuntary context switches: 443
 	Swaps: 0
 	File system inputs: 0
 	File system outputs: 120

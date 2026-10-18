@@ -1,11 +1,11 @@
-PHASE sootSetupMs=2670
-PHASE sparkMs=1000
-PHASE exportMs=23
-GRAPH {solver=idr, off=, reduce=false, sootSetupMs=2670, sparkMs=1000, exportMs=23, vertices=302, vars=261, allocs=41, fields=9, edges=326, edges_ALLOC=50, edges_ASSIGN=260, edges_STORE=11, edges_LOAD=5, reachableMethods=84, ciCallEdges=127}
-PHASE sparkMetricsMs=29
-PHASE idrExportMs=45
-GRAPH-IDR {idrExportMs=45, idrEncoding=HEAPPB, idrGrammar=parityD, idrSet=ondemand, idrVertices=635, idrEdges=26789, idrCallSites=127, idrAlphaKinds=202, idrBetaKinds=11}
-PHASE idrSolveMs=5765
-PHASE refSolveMs=6
-PHASE compareMs=8
+PHASE sootSetupMs=1204
+PHASE sparkMs=633
+PHASE exportMs=14
+GRAPH {solver=idr, off=, reduce=false, reachOnly=false, sootSetupMs=1204, sparkMs=633, exportMs=14, vertices=302, vars=261, allocs=41, fields=9, edges=326, edges_ALLOC=50, edges_ASSIGN=260, edges_STORE=11, edges_LOAD=5, reachableMethods=84, ciCallEdges=127}
+PHASE sparkMetricsMs=17
+PHASE idrExportMs=24
+GRAPH-IDR {idrExportMs=24, idrEncoding=HEAPPB, idrGrammar=parityD, idrSet=ondemand, idrVertices=635, idrEdges=26789, idrCallSites=127, idrAlphaKinds=202, idrBetaKinds=11}
+PHASE idrSolveMs=3416
+PHASE refSolveMs=5
+PHASE csOracleMs=32
 PHASE importMs=7

@@ -1,0 +1,87 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+7	var	var[l0]@<java.lang.Object: void <init>()>
+8	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+9	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+10	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+11	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+12	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+13	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+14	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+15	var	var[$stack0]@<java.lang.String: void <clinit>()>
+16	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+17	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+18	var	var[$stack1]@<java.lang.String: void <clinit>()>
+19	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+20	var	var[Parm 0 to <java.security.AccessController: java.lang.Object doPrivileged(java.security.PrivilegedAction)>]@<java.security.AccessController: java.lang.Object doPrivileged(java.security.PrivilegedAction)>
+21	var	var[r0]@<java.security.AccessController: java.lang.Object doPrivileged(java.security.PrivilegedAction)>
+22	var	var[r1]@<java.security.AccessController: java.lang.Object doPrivileged(java.security.PrivilegedAction)>
+23	var	var[Parm RETURN to <java.security.AccessController: java.lang.Object doPrivileged(java.security.PrivilegedAction)>]@<java.security.AccessController: java.lang.Object doPrivileged(java.security.PrivilegedAction)>
+24	var	var[Parm THIS_NODE to <qilin.microben.core.natives.PrivilegedActions0$A: java.lang.Object run()>]@<qilin.microben.core.natives.PrivilegedActions0$A: java.lang.Object run()>
+25	var	var[this]@<qilin.microben.core.natives.PrivilegedActions0$A: java.lang.Object run()>
+26	alloc	alloc[new java.lang.Object]@<qilin.microben.core.natives.PrivilegedActions0$A: java.lang.Object run()>
+27	var	var[$stack1]@<qilin.microben.core.natives.PrivilegedActions0$A: java.lang.Object run()>
+28	var	global[<qilin.microben.core.natives.PrivilegedActions0: java.lang.Object o1>]
+29	var	var[Parm RETURN to <qilin.microben.core.natives.PrivilegedActions0$A: java.lang.Object run()>]@<qilin.microben.core.natives.PrivilegedActions0$A: java.lang.Object run()>
+30	var	var[Parm THIS_NODE to <qilin.microben.core.natives.PrivilegedActions0$A: void <init>()>]@<qilin.microben.core.natives.PrivilegedActions0$A: void <init>()>
+31	var	var[this]@<qilin.microben.core.natives.PrivilegedActions0$A: void <init>()>
+32	var	var[Parm 0 to <qilin.microben.core.natives.PrivilegedActions0: void main(java.lang.String[])>]@<qilin.microben.core.natives.PrivilegedActions0: void main(java.lang.String[])>
+33	var	var[ps]@<qilin.microben.core.natives.PrivilegedActions0: void main(java.lang.String[])>
+34	alloc	alloc[new qilin.microben.core.natives.PrivilegedActions0$A]@<qilin.microben.core.natives.PrivilegedActions0: void main(java.lang.String[])>
+35	var	var[$stack2]@<qilin.microben.core.natives.PrivilegedActions0: void main(java.lang.String[])>
+36	var	var[$stack3]@<qilin.microben.core.natives.PrivilegedActions0: void main(java.lang.String[])>
+37	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+38	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+39	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+40	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+41	var	var[t1]@<qilin.microben.core.natives.PrivilegedActions0: void main(java.lang.String[])>
+42	ciheap	3
+43	heap	4
+44	src	0
+45	src	2
+46	src	4
+47	src	14
+48	src	17
+49	src	26
+50	src	34
+51	sink	1
+52	sink	3
+53	sink	5
+54	sink	6
+55	sink	7
+56	sink	8
+57	sink	9
+58	sink	10
+59	sink	11
+60	sink	12
+61	sink	13
+62	sink	15
+63	sink	16
+64	sink	18
+65	sink	19
+66	sink	20
+67	sink	21
+68	sink	22
+69	sink	23
+70	sink	24
+71	sink	25
+72	sink	27
+73	sink	28
+74	sink	29
+75	sink	30
+76	sink	31
+77	sink	32
+78	sink	33
+79	sink	35
+80	sink	36
+81	sink	37
+82	sink	38
+83	sink	39
+84	sink	40
+85	sink	41

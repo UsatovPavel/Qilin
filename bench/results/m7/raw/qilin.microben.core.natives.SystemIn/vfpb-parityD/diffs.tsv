@@ -29,4 +29,17 @@ missing	ondemand-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)
 missing	ondemand-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
 missing	ondemand-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
 missing	ondemand-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
-missing	-	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>	alloc[ROOT]@-
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	under	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-also-in-2c	under	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing-also-in-2c	under	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+missing-but-in-2c	ondemand	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	ondemand	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	ondemand	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	ondemand	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	ondemand	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-also-in-2c	ondemand	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing-also-in-2c	ondemand	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>

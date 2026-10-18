@@ -11,4 +11,3 @@ extra	over-vs-spark	var[Parm THIS_NODE to <java.lang.ClassCastException: void <i
 extra	over-vs-spark	var[l0]@<java.lang.ClassCastException: void <init>()>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
 extra	over-vs-spark	var[ex_1]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
 extra	over-vs-spark	var[ex_2]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
-missing	-	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>	alloc[ROOT]@-
