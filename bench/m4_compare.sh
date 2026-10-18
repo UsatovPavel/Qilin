@@ -1,7 +1,7 @@
 #!/bin/bash
 # M4: UCFS (typed / plain + ablations) vs Spark on the same exported CI graph, per program.
 #   bench/m4_compare.sh <qilin.ucfs install dir> <p1|p2|list:prog1,prog2> <mode>...
-#   modes: none | typed | typed-reduce | plain | classify | typed-no<FILTER> (e.g. typed-noDISPATCH: one Spark filter off)
+#   modes: none | typed | typed-reduce | typed-ro | typed-reduce-ro (ro = UCFS reachability-only storage) | plain | classify | typed-no<FILTER> (e.g. typed-noDISPATCH: one Spark filter off)
 #   (classify = UCFS-plain + typed with each single Spark filter off, all in one JVM;
 #    classify-noplain = the same without the M3-grammar plain solve, for JRE-scale programs where it OOMs, D3.5)
 # Output: bench/results/m4/raw/<prog>/<mode>/{stats.json,diffs.tsv,time.txt,log.tail}; already finished
@@ -54,6 +54,8 @@ for p in $PROGS; do
     case $m in
       none) flags="--solver=none --metrics" ;;
       typed-reduce) flags="--solver=typed --reduce --check-spark --metrics" ;;
+      typed-ro) flags="--solver=typed --reach-only --check-spark --metrics" ;;
+      typed-reduce-ro) flags="--solver=typed --reduce --reach-only --check-spark --metrics" ;;
       typed-no*) flags="--solver=typed --off=${m#typed-no} --check-spark" ;;
       classify) flags="--solver=classify --reduce --check-spark --metrics" ;;
       classify-noplain) flags="--solver=classify --reduce --skip-m3plain --check-spark" ;;
