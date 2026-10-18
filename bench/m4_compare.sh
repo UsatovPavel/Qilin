@@ -53,6 +53,7 @@ for p in $PROGS; do
       none) flags="--solver=none --metrics" ;;
       typed-reduce) flags="--solver=typed --reduce --check-spark --metrics" ;;
       typed-no*) flags="--solver=typed --off=${m#typed-no} --check-spark" ;;
+      classify) flags="--solver=classify --reduce --check-spark --metrics" ;;
       *) flags="--solver=$m --check-spark --metrics" ;;
     esac
     echo "$(date +%T) $p $m" >&2

@@ -24,6 +24,8 @@ for prog in sorted(os.listdir(raw)):
             s = json.load(open(os.path.join(d, "stats.json")))
             s.pop("qilinArgs", None)
             r.update(s)
+            if s.get("plainM3") == "pending":
+                r["outcome"] = "partial: plain " + ("OOM" if "OutOfMemoryError" in tail + t else "timeout" if r["exit"] == 124 else f"fail({r['exit']})")
         rows.setdefault(mode, []).append(r)
 for mode, rs in rows.items():
     keys = []

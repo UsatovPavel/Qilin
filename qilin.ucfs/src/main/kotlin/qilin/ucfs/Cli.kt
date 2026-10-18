@@ -51,7 +51,7 @@ fun main(args: Array<String>) {
         System.out.flush()
         return r
     }
-    fun emit() {
+    fun emit() { // may be called twice (partial + final): files are overwritten
         val heap = ManagementFactory.getMemoryMXBean().heapMemoryUsage
         stats["heapUsedMbAtEnd"] = heap.used / (1 shl 20)
         val json = stats.entries.joinToString(",", "{", "}") { (k, v) ->
@@ -106,17 +106,45 @@ fun main(args: Array<String>) {
         return UcfsPointsTo.pairsOf(roots, g)
     }
 
+    val root = SparkCompare.rootId(pta, pag)
+    val ignore = setOf(root)
+    var andersen: Map<Int, Set<Int>>? = null
+    if (solver == "classify") phase("classify") {
+        // 1) typed with each single Spark filter off and with every filter off (= Andersen, grammar v2): these are
+        //    cheap thanks to GSS sharing; their stats are written before the M3-grammar plain solve, which may OOM
+        val spark = SparkCompare.sparkSets(pta, pag)
+        val ablated = LinkedHashMap<TypedGraph.Filter, Map<Int, Set<Int>>>()
+        for (f in TypedGraph.Filter.values()) ablated[f] = typed(setOf(f), "no${f}_")
+        val allOff = typed(TypedGraph.Filter.values().toSet(), "allOff_")
+        andersen = allOff
+        stats.putAll(SparkCompare.compare(spark, allOff, ignore).stats("andersen_"))
+        val classes = SparkCompare.classify(spark, allOff, ablated, ignore)
+        for ((cls, pairs) in classes) {
+            stats["class_$cls"] = pairs.size
+            for ((v, o) in pairs.take(5)) diffLines.add("extra\t$cls\t${describe(pag.nodes[v])}\t${describe(pag.nodes[o])}")
+        }
+        for (f in TypedGraph.Filter.values()) {
+            val cf = SparkCompare.compare(spark, ablated.getValue(f), ignore)
+            stats["no${f}_extraPairs"] = cf.diffs.sumOf { it.solverOnly.size }
+            stats["no${f}_missingPairs"] = cf.diffs.sumOf { it.sparkOnly.size }
+        }
+        stats["plainM3"] = "pending"
+        emit() // partial result, survives an OOM of the plain solve below
+    }
+
     val pts: Map<Int, Set<Int>>? = when (solver) {
-        "plain", "classify" -> plain()
+        "plain" -> plain()
+        "classify" -> if ("--skip-m3plain" in own) null else plain().also { stats["plainM3"] = "done" }
         "typed", "typed-subset" -> typed(off, "")
         "ref" -> phase("refSolve") { ReferenceAndersenSolver.solve(g) }
         "none" -> null
         else -> error("unknown solver $solver")
     }
     if (pts != null) stats["pairs"] = pts.values.sumOf { it.size }
-
-    val root = SparkCompare.rootId(pta, pag)
-    val ignore = setOf(root)
+    if (andersen != null && pts != null) {
+        fun norm(m: Map<Int, Set<Int>>) = m.mapValues { it.value - root }.filterValues { it.isNotEmpty() }
+        stats["allOffEqualsPlain"] = norm(pts) == norm(andersen!!)
+    }
     if (checkSpark && pts != null) phase("compare") {
         val spark = SparkCompare.sparkSets(pta, pag)
         val c = SparkCompare.compare(spark, pts, ignore)
@@ -131,24 +159,6 @@ fun main(args: Array<String>) {
         stats["cg_missing"] = cg.missing; stats["cg_extra"] = cg.extra; stats["cg_sitesDiffer"] = cg.sitesDiffer
         stats["cg_sparkPoly"] = cg.sparkPoly; stats["cg_derivedPoly"] = cg.derivedPoly
 
-        if (solver == "classify") {
-            val ablated = LinkedHashMap<TypedGraph.Filter, Map<Int, Set<Int>>>()
-            for (f in TypedGraph.Filter.values()) ablated[f] = typed(setOf(f), "no${f}_")
-            // sanity: every filter off = plain Andersen (same graph, same grammar up to encoding)
-            val allOff = typed(TypedGraph.Filter.values().toSet(), "allOff_")
-            fun norm(m: Map<Int, Set<Int>>) = m.mapValues { it.value - root }.filterValues { it.isNotEmpty() }
-            stats["allOffEqualsPlain"] = norm(pts) == norm(allOff)
-            val classes = SparkCompare.classify(spark, pts, ablated, ignore)
-            for ((cls, pairs) in classes) {
-                stats["class_$cls"] = pairs.size
-                for ((v, o) in pairs.take(5)) diffLines.add("extra\t$cls\t${describe(pag.nodes[v])}\t${describe(pag.nodes[o])}")
-            }
-            for (f in TypedGraph.Filter.values()) {
-                val cf = SparkCompare.compare(spark, ablated.getValue(f), ignore)
-                stats["no${f}_extraPairs"] = cf.diffs.sumOf { it.solverOnly.size }
-                stats["no${f}_missingPairs"] = cf.diffs.sumOf { it.sparkOnly.size }
-            }
-        }
     }
     if (metrics && pts != null) phase("import") {
         PtsImport.inject(pta, pag, pts)
