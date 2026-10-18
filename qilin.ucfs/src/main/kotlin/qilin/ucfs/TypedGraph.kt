@@ -50,6 +50,20 @@ class TypedGraph private constructor(
 ) {
     enum class L { ASSIGN, GATE, LOAD, STORE, ALLOC }
 
+    /** Spark filters that the typed graph reproduces; each can be switched off for ablation (M4 D4.2). */
+    enum class Filter {
+        /** drop `o -> x` if castNeverFails(type(o), type(x)) is false */
+        ALLOC,
+        /** gate on assign/cast/param edges u -> v when type(u) is not a subtype of type(v) */
+        ASSIGN,
+        /** gate on loads whose stored values may not fit the target type */
+        LOAD,
+        /** receiver -> this only for objects whose dispatch selects the callee */
+        DISPATCH,
+        /** no load/store through empty arrays (Solver.disallowStoreOrLoadOn) */
+        EMPTY_ARRAY,
+    }
+
     /** An edge in value-flow direction src -> dst; `arg` = field for LOAD/STORE, gate id for GATE, tag for ALLOC. */
     data class TEdge(val kind: L, val src: Int, val dst: Int, val arg: Int)
 
@@ -60,7 +74,7 @@ class TypedGraph private constructor(
         private set
 
     companion object {
-        fun build(pta: PTA, pag: CiPag): TypedGraph {
+        fun build(pta: PTA, pag: CiPag, off: Set<Filter> = emptySet()): TypedGraph {
             check(!CoreConfig.v().ptaConfig.preciseArrayElement) { "-pae (typed field nodes) is not supported" }
             val g = pag.graph
             val n = g.vertexCount
@@ -71,7 +85,7 @@ class TypedGraph private constructor(
             val tagOf = IntArray(n) { -1 }
             for (v in 0 until n) {
                 val a = pag.nodes[v] as? AllocNode ?: continue
-                val key = a.type to PTAUtils.isEmptyArray(a)
+                val key = a.type to (Filter.EMPTY_ARRAY !in off && PTAUtils.isEmptyArray(a))
                 tagOf[v] = tagIds.getOrPut(key) { tagTypes.add(a.type); tagEmpty.add(key.second); tagTypes.size - 1 }
             }
             val tagCount = tagTypes.size
@@ -123,13 +137,13 @@ class TypedGraph private constructor(
                 when (e.kind) {
                     EdgeKind.ALLOC -> {
                         val t = tagOf[e.src]
-                        if (PTAUtils.castNeverFails(tagTypes[t], typeOf(e.dst))) edges.add(TEdge(L.ALLOC, e.src, e.dst, t)) else dropped++
+                        if (Filter.ALLOC in off || PTAUtils.castNeverFails(tagTypes[t], typeOf(e.dst))) edges.add(TEdge(L.ALLOC, e.src, e.dst, t)) else dropped++
                     }
                     EdgeKind.ASSIGN -> {
-                        if (e.origin == EdgeOrigin.RECV_THIS) {
+                        if (e.origin == EdgeOrigin.RECV_THIS && Filter.DISPATCH !in off) {
                             val p = recvPred.getValue(e.src to e.dst)
                             edges.add(TEdge(L.GATE, e.src, e.dst, gate(p, "dispatch")))
-                        } else if (PTAUtils.castNeverFails(typeOf(e.src), typeOf(e.dst))) {
+                        } else if (Filter.ASSIGN in off || PTAUtils.castNeverFails(typeOf(e.src), typeOf(e.dst))) {
                             edges.add(TEdge(L.ASSIGN, e.src, e.dst, -1))
                         } else {
                             edges.add(TEdge(L.GATE, e.src, e.dst, gate(admittedC(typeOf(e.dst)), "assign-filter:" + kindOfTarget(pag.nodes[e.dst]))))
@@ -139,7 +153,7 @@ class TypedGraph private constructor(
                     EdgeKind.LOAD -> {
                         val dt = typeOf(e.dst)
                         val srcTypes = storeSrcTypes[e.field] ?: emptySet()
-                        if (srcTypes.all { PTAUtils.castNeverFails(it, dt) }) {
+                        if (Filter.LOAD in off || srcTypes.all { PTAUtils.castNeverFails(it, dt) }) {
                             edges.add(TEdge(L.LOAD, e.src, e.dst, e.field))
                         } else {
                             val k = gate(admittedC(dt), "load-filter:" + if (pag.fields[e.field] is ArrayElement) "array" else "field")
@@ -155,6 +169,18 @@ class TypedGraph private constructor(
         }
 
         /** Same decision as CallGraphBuilder.dispatch + PTAUtils.dispatch for one receiver type and one target. */
+        /** All targets Spark's dispatch selects for one receiver type (CallGraphBuilder.dispatch + addVirtualEdge). */
+        internal fun dispatchTargets(type: Type, site: VirtualCallSite): Set<soot.SootMethod> {
+            val res = HashSet<soot.SootMethod>()
+            val targets = PTAUtils.dispatch(type, site)
+            while (targets.hasNext()) {
+                val m = targets.next()
+                if (site.iie() is SpecialInvokeExpr && !Scene.v().fastHierarchy.canStoreType(type, m.declaringClass.type)) continue
+                res.add(m)
+            }
+            return res
+        }
+
         private fun dispatchSelects(type: Type, site: VirtualCallSite, target: soot.SootMethod): Boolean {
             val targets = PTAUtils.dispatch(type, site)
             while (targets.hasNext()) {

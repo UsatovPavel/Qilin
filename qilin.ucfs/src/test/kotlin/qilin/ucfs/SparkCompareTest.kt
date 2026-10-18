@@ -1,0 +1,54 @@
+package qilin.ucfs
+
+import org.junit.BeforeClass
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Sanity of the M4 oracle tools: ablation switches, derived call graph. */
+class SparkCompareTest {
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun setUp() = CorePagTest.setUp()
+    }
+
+    private fun norm(m: Map<Int, Set<Int>>, root: Int) = m.mapValues { it.value - root }.filterValues { it.isNotEmpty() }
+
+    @Test
+    fun allFiltersOffIsPlainAndersen() {
+        for (mc in TypedSparkTest.PROGRAMS) {
+            val pta = QilinSession.runSpark(mc)
+            val pag = CiPag.build(pta)
+            val root = SparkCompare.rootId(pta, pag)
+            val allOff = TypedPointsTo.solve(TypedGraph.build(pta, pag, TypedGraph.Filter.values().toSet())).pointsTo
+            assertEquals(norm(ReferenceAndersen.solve(pag.graph), root), norm(allOff, root), "$mc: typed with every filter off = Andersen")
+        }
+    }
+
+    @Test
+    fun derivedCallGraphOfSparkSetsIsSparkCallGraph() {
+        var sites = 0
+        for (mc in TypedSparkTest.PROGRAMS) {
+            val pta = QilinSession.runSpark(mc)
+            val pag = CiPag.build(pta)
+            val spark = SparkCompare.sparkSets(pta, pag)
+            val cg = SparkCompare.derivedCallGraph(pta, pag, spark)
+            assertEquals(0, cg.missing, "$mc: missing edges")
+            assertEquals(0, cg.extra, "$mc: extra edges")
+            sites += cg.sites
+            val typed = TypedPointsTo.solve(TypedGraph.build(pta, pag)).pointsTo
+            val cgT = SparkCompare.derivedCallGraph(pta, pag, typed)
+            assertEquals(0, cgT.missing + cgT.extra, "$mc: call graph derived from UCFS-typed = Spark's")
+        }
+        assertTrue(sites > 0)
+    }
+
+    @Test
+    fun compareCategories() {
+        val spark = mapOf(1 to setOf(10, 11), 2 to setOf(10), 3 to setOf(10), 4 to setOf(10, 11), 5 to emptySet())
+        val mine = mapOf(1 to setOf(10, 11), 2 to setOf(10, 12), 3 to emptySet(), 4 to setOf(10, 12, 99), 5 to setOf(99))
+        val c = SparkCompare.compare(spark, mine, ignore = setOf(99))
+        assertEquals(listOf(2, 1, 1, 1), listOf(c.equal, c.superset, c.subset, c.incomparable))
+    }
+}
