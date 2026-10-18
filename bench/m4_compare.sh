@@ -57,7 +57,7 @@ for p in $PROGS; do
       typed-reduce) flags="--solver=typed --reduce --check-spark --metrics" ;;
       typed-ro) flags="--solver=typed --reach-only --check-spark --metrics" ;;
       typed-reduce-ro) flags="--solver=typed --reduce --reach-only --check-spark --metrics" ;;
-      typed-no*) flags="--solver=typed --off=${m#typed-no} --check-spark" ;;
+      typed-no*) flags="--solver=typed --off=${m#typed-no} --reduce --reach-only --check-spark" ;;
       classify) flags="--solver=classify --reduce --check-spark --metrics" ;;
       classify-noplain) flags="--solver=classify --reduce --reach-only --skip-m3plain --check-spark" ;;
       *) flags="--solver=$m --check-spark --metrics" ;;
