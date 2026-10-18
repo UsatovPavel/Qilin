@@ -3,7 +3,8 @@
 #   bench/m4_compare.sh <qilin.ucfs install dir> <p1|p2|list:prog1,prog2> <mode>...
 #   modes: none | typed | typed-reduce | typed-ro | typed-reduce-ro (ro = UCFS reachability-only storage) | plain | classify | typed-no<FILTER> (e.g. typed-noDISPATCH: one Spark filter off)
 #   (classify = UCFS-plain + typed with each single Spark filter off, all in one JVM;
-#    classify-noplain = the same without the M3-grammar plain solve, for JRE-scale programs where it OOMs, D3.5)
+#    classify-noplain = the same without the M3-grammar plain solve and with the reachability-only storage, for
+#    JRE-scale programs where plain OOMs, D3.5, D22)
 # Output: bench/results/m4/raw/<prog>/<mode>/{stats.json,diffs.tsv,time.txt,log.tail}; already finished
 # runs are skipped (delete the directory to rerun). Limits (GOAL §1, D13): -Xmx16g, 1 h, one analysis at a time,
 # waits until >= 20 GB RAM are available. Aggregate with bench/m4_table.py.
@@ -58,7 +59,7 @@ for p in $PROGS; do
       typed-reduce-ro) flags="--solver=typed --reduce --reach-only --check-spark --metrics" ;;
       typed-no*) flags="--solver=typed --off=${m#typed-no} --check-spark" ;;
       classify) flags="--solver=classify --reduce --check-spark --metrics" ;;
-      classify-noplain) flags="--solver=classify --reduce --skip-m3plain --check-spark" ;;
+      classify-noplain) flags="--solver=classify --reduce --reach-only --skip-m3plain --check-spark" ;;
       *) flags="--solver=$m --check-spark --metrics" ;;
     esac
     echo "$(date +%T) $p $m" >&2
