@@ -44,16 +44,25 @@ class IdrExportTest {
             assertEquals(pairs(pag, setOf(EdgeKind.LOAD), EdgeOrigin.values().toSet()), sel { it.startsWith("cb--") }, "$mc: cb = load b -> x")
             assertEquals(pairs(pag, setOf(EdgeKind.ASSIGN), setOf(EdgeOrigin.CALL_ARG, EdgeOrigin.RECV_THIS)), sel { it.startsWith("op--") }, "$mc: op = arg/receiver passing")
             assertEquals(pairs(pag, setOf(EdgeKind.ASSIGN), setOf(EdgeOrigin.CALL_RET)), sel { it.startsWith("cp--") }, "$mc: cp = return")
-            // one numbering of call sites for op and cp: ids in range, and all edges of one id belong to one caller
-            // (op: the source is the caller's argument/receiver; cp: the target is the caller's destination)
-            val callerOf = HashMap<Int, MutableSet<String>>()
+            // labels, not only endpoints (D23): field brackets carry the field of the constraint edge ...
+            fun withField(k: EdgeKind) = pag.graph.edges.filter { it.kind == k }.map { Triple(it.src, it.dst, it.field) }.toSet()
+            fun labelled(p: String) = idr.edges.filter { it.label.startsWith(p) }.map { Triple(it.src, it.dst, it.label.substringAfter("--").toInt()) }.toSet()
+            assertEquals(withField(EdgeKind.STORE), labelled("ob--"), "$mc: ob--f carries the stored field")
+            assertEquals(withField(EdgeKind.LOAD), labelled("cb--"), "$mc: cb--f carries the loaded field")
+            // ... and a parenthesis id denotes exactly one call statement: the caller side is a variable of the statement's
+            // method, the callee side a variable of one of the statement's targets in Spark's call graph
             for (e in idr.edges.filter { it.label[1] == 'p' }) {
                 val c = e.label.substringAfter("--").toInt()
                 assertTrue(c in 0 until idr.callSites, "$mc: call-site id $c in range")
-                val callerVar = pag.nodes[if (e.label[0] == 'o') e.src else e.dst]
-                if (callerVar is LocalVarNode) callerOf.getOrPut(c) { HashSet() }.add(callerVar.method.signature)
+                val stmt = idr.siteStmts[c]
+                val cgEdges = pta.callGraph.edgesOutOf(stmt).asSequence().toList()
+                assertTrue(cgEdges.isNotEmpty(), "$mc: id $c is a call statement of the call graph")
+                val (callerV, calleeV) = if (e.label[0] == 'o') e.src to e.dst else e.dst to e.src
+                val caller = pag.nodes[callerV]; val callee = pag.nodes[calleeV]
+                if (caller is LocalVarNode) assertTrue(cgEdges.all { it.src() == caller.method }, "$mc: caller of $e is the method of statement $c")
+                if (callee is LocalVarNode) assertTrue(cgEdges.any { it.tgt() == callee.method }, "$mc: callee of $e is a target of statement $c")
             }
-            assertTrue(callerOf.values.all { it.size == 1 }, "$mc: each call-site id belongs to one caller: $callerOf")
+            assertEquals(idr.siteStmts.size, idr.siteStmts.toSet().size, "$mc: one id per statement")
             // store/load ids are field ids of the constraint graph
             assertTrue(idr.edges.filter { it.label[1] == 'b' }.all { it.label.substringAfter("--").toInt() in 0 until pag.graph.fieldCount })
         }
@@ -75,6 +84,12 @@ class IdrExportTest {
         val opIntoInit = idr.edges.filter { it.label.startsWith("op--") && inInit(it.dst) }
         assertEquals(3, opIntoInit.size, "receiver + 2 arguments: $opIntoInit")
         assertEquals(1, opIntoInit.map { it.label }.toSet().size, "one call site")
+        // main: o1 = a.f; o1 = a.g -> two cb edges from the same base, with exactly the fields stored in A.<init>
+        val main = "<${CorePagTest.FS1}: void main(java.lang.String[])>"
+        val cbInMain = idr.edges.filter { it.label.startsWith("cb--") && pag.nodes[it.dst].let { n -> n is LocalVarNode && n.method.signature == main } }
+        assertEquals(2, cbInMain.size, "two loads in main: $cbInMain")
+        assertEquals(1, cbInMain.map { it.src }.toSet().size, "same base a")
+        assertEquals(obInInit.map { it.label.substringAfter("--") }.toSet(), cbInMain.map { it.label.substringAfter("--") }.toSet(), "loaded fields = stored fields")
     }
 
     @Test
