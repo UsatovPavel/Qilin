@@ -12,6 +12,7 @@ dependencies {
     implementation(project(':qilin.core'))
     implementation(project(':qilin.pta'))
     implementation("org.soot-oss:soot:${rootProject.ext.sootVersion}")
+    implementation group: 'commons-cli', name: 'commons-cli', version: '1.7.0'   // PTAOption extends Options
     testImplementation 'org.jetbrains.kotlin:kotlin-test-junit'
     testImplementation 'junit:junit:4.13.2'
 }

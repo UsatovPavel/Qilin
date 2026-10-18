@@ -1,0 +1,48 @@
+package qilin.ucfs
+
+import driver.Main
+import driver.PTAFactory
+import driver.PTAOption
+import driver.PTAPattern
+import qilin.core.PTA
+import qilin.core.PTAScene
+import qilin.pta.PTAConfig
+import soot.options.Options
+
+/**
+ * Drives Qilin from Kotlin: parse Qilin CLI options, set up Soot once, then run the
+ * context-insensitive core analysis (Spark, `-pta=insens`) for a main class.
+ *
+ * Qilin keeps global singletons (PTAConfig, PTAScene, Soot Scene), so one session per JVM
+ * application path; [runSpark] may be called for several main classes of that path
+ * (the same pattern as `qilin.test.util.JunitTests`).
+ */
+object QilinSession {
+    private var setUpFor: List<String>? = null
+
+    /** Parses Qilin options (same syntax as `driver.Main`) and loads classes into Soot. */
+    fun setUp(args: List<String>) {
+        if (setUpFor == args) return
+        check(setUpFor == null) { "Qilin/Soot are global singletons: one setUp per JVM (was $setUpFor)" }
+        PTAOption().parseCommandLine(args.toTypedArray())
+        Main.setupSoot()
+        setUpFor = args
+    }
+
+    /** Runs Spark (`insens`) on [mainClass] and returns the solved analysis. */
+    fun runSpark(mainClass: String? = null): PTA {
+        checkNotNull(setUpFor) { "call setUp first" }
+        if (mainClass != null) {
+            PTAScene.junitReset()
+            PTAConfig.v().appConfig.MAIN_CLASS = mainClass
+            Options.v().set_main_class(mainClass)
+            PTAScene.v().setMainClass(PTAScene.v().getSootClass(mainClass))
+        }
+        val pattern = PTAPattern("insens")
+        PTAConfig.v().ptaConfig.ptaPattern = pattern
+        PTAConfig.v().ptaConfig.ptaName = pattern.toString()
+        val pta = PTAFactory.createPTA(pattern)
+        pta.pureRun()
+        return pta
+    }
+}
