@@ -1,0 +1,42 @@
+{
+ "parity": {
+  "counts": {
+   "under": 35,
+   "over": 35
+  },
+  "under_sub_over": true,
+  "under_allocVar": 13,
+  "over_allocVar": 13,
+  "under_allocVar_sub_andersen": true,
+  "over_allocVar_sub_andersen": true,
+  "andersen_pairs": 27,
+  "time": "0.60 s 69100 KB"
+ },
+ "parityD": {
+  "counts": {
+   "under": 35,
+   "over": 35
+  },
+  "onDemand": 35,
+  "under_sub_onDemand": true,
+  "onDemand_sub_parityOver": true,
+  "under_allocVar": 13,
+  "under_allocVar_sub_andersen": true,
+  "andersen_pairs": 27,
+  "time": "0.52 s 70976 KB"
+ },
+ "se": {
+  "counts": {
+   "under": 35,
+   "over": 35
+  },
+  "under_sub_over": true,
+  "under_allocVar": 13,
+  "over_allocVar": 13,
+  "under_allocVar_sub_andersen": true,
+  "over_allocVar_sub_andersen": true,
+  "andersen_pairs": 27,
+  "time": "0.49 s 73928 KB"
+ },
+ "ok": true
+}

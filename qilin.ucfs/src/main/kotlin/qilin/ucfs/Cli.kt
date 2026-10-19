@@ -15,6 +15,8 @@ import kotlin.system.exitProcess
  *  - ref      : worklist Andersen without type filter (reference for plain)
  *  - classify : plain + typed with each single Spark filter switched off; classifies plain's extra pairs
  *  - none     : Spark and export only
+ *  --export-idr=<f.dot> : also write the interleaved-Dyck graph for cfl-idr-with-gll ([IdrExport]) and <f>.map.tsv
+ *  --dump-pts=<file>    : write the solver's pairs as "var<TAB>alloc" vertex ids
  *  --reach-only  : UCFS reachability-only mode (only SPPF range nodes; same pairs, less memory)
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
@@ -80,6 +82,13 @@ fun main(args: Array<String>) {
     for (k in EdgeKind.values()) stats["edges_$k"] = g.count(k)
     stats["reachableMethods"] = pta.nakedReachableMethods.size
     stats["ciCallEdges"] = pta.callGraph.size()
+    own.firstOrNull { it.startsWith("--export-idr=") }?.substringAfter("=")?.let { path ->
+        val idr = phase("idrExport") { IdrExport.build(pta, pag).also { it.writeDot(File(path)) } }
+        stats["idrEdges"] = idr.edges.size; stats["idrCallSites"] = idr.callSites
+        for (p in listOf("normal", "op--", "cp--", "ob--", "cb--")) stats["idr_" + p.trimEnd('-')] = idr.count(p)
+        stats["idrAlphaKinds"] = idr.edges.filter { it.label[1] == 'p' }.map { it.label }.toSet().size
+        stats["idrBetaKinds"] = idr.edges.filter { it.label[1] == 'b' }.map { it.label }.toSet().size
+    }
     println("GRAPH " + stats.filterKeys { it != "qilinArgs" }) // printed before solving: survives a later OOM
     System.out.flush()
     val sparkMetrics = if (metrics) phase("sparkMetrics") { PtsImport.qilinMetrics(pta) } else emptyMap()
@@ -144,6 +153,10 @@ fun main(args: Array<String>) {
         else -> error("unknown solver $solver")
     }
     if (pts != null) stats["pairs"] = pts.values.sumOf { it.size }
+    // --dump-pts=<file>: "var<TAB>alloc" vertex-id pairs of the solver's result (for external comparisons, M6/M7)
+    own.firstOrNull { it.startsWith("--dump-pts=") }?.substringAfter("=")?.let { path ->
+        File(path).bufferedWriter().use { w -> pts?.forEach { (v, os) -> os.forEach { o -> w.write("$v\t$o\n") } } }
+    }
     if (andersen != null && pts != null) {
         fun norm(m: Map<Int, Set<Int>>) = m.mapValues { it.value - root }.filterValues { it.isNotEmpty() }
         stats["allOffEqualsPlain"] = norm(pts) == norm(andersen!!)
