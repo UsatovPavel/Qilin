@@ -1,0 +1,8 @@
+PHASE sootSetupMs=1254
+PHASE sparkMs=217
+PHASE exportMs=10
+GRAPH {solver=idr, off=, reduce=false, reachOnly=false, sootSetupMs=1254, sparkMs=217, exportMs=10, vertices=61, vars=51, allocs=10, fields=2, edges=60, edges_ALLOC=10, edges_ASSIGN=47, edges_STORE=2, edges_LOAD=1, reachableMethods=15, ciCallEdges=20}
+PHASE idrExportMs=10
+GRAPH-IDR {idrExportMs=10, idrEncoding=HEAPCIPB, idrGrammar=parityD, idrSet=ondemand, idrVertices=127, idrEdges=1094, idrCallSites=20, idrAlphaKinds=34, idrBetaKinds=3}
+PHASE idrSolveMs=785
+PHASE injectMs=6

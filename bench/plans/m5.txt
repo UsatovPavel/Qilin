@@ -1,0 +1,23 @@
+# M5 plan (fixed in PLAN.md M5 before the runs). "<program> <config>", see bench/bench.sh. Order: cheap first.
+qilin.microben.core.field.FieldSensitivity1 spark
+qilin.microben.core.field.FieldSensitivity1 typed
+qilin.microben.core.field.FieldSensitivity1 plain
+qilin.microben.core.assign.CastFail spark
+qilin.microben.core.assign.CastFail typed-reduce-ro
+qilin.microben.core.assign.CastFail typed-ro
+qilin.microben.core.assign.CastFail typed-reduce
+qilin.microben.core.assign.CastFail typed
+qilin.microben.core.assign.CastFail typed-subset
+qilin.microben.core.assign.CastFail plain
+luindex spark
+luindex typed-reduce-ro
+luindex typed-ro
+luindex typed-reduce
+luindex typed
+antlr spark
+antlr typed-reduce-ro
+antlr typed-ro
+antlr typed-reduce
+antlr typed
+pmd spark
+pmd typed-reduce-ro
