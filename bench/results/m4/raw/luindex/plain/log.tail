@@ -1,0 +1,16 @@
+02:33:43.815 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/dacapo2006/luindex.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1295
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$7a786ce5eb4659fde72470ff1c76d2d14ea17fa8: void <init>()>
+Context-Insensitive ...
+include implicit entry!
+#EntrySize:15
+PHASE sparkMs=16112
+PHASE exportMs=277
+GRAPH {solver=plain, off=, reduce=false, reachOnly=false, sootSetupMs=1295, sparkMs=16112, exportMs=277, vertices=58146, vars=50798, allocs=7348, fields=1571, edges=104191, edges_ALLOC=11359, edges_ASSIGN=84214, edges_STORE=3728, edges_LOAD=4890, reachableMethods=7482, ciCallEdges=43223}
+PHASE sparkMetricsMs=864
+PHASE ucfsGraphMs=37
+PHASE sparkMs=16112
+PHASE exportMs=277
+GRAPH {solver=plain, off=, reduce=false, reachOnly=false, sootSetupMs=1295, sparkMs=16112, exportMs=277, vertices=58146, vars=50798, allocs=7348, fields=1571, edges=104191, edges_ALLOC=11359, edges_ASSIGN=84214, edges_STORE=3728, edges_LOAD=4890, reachableMethods=7482, ciCallEdges=43223}
+PHASE sparkMetricsMs=864
+PHASE ucfsGraphMs=37

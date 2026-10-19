@@ -1,0 +1,19 @@
+02:49:14.885 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/dacapo2006/antlr.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/dacapo2006/antlr-deps.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=4161
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$60d86b497701dee16a597d35d304a6144f2c1592: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$79117e4cb29a55aed656c999723cbcc51c30c412: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$d4cfb425b842a9d88fb11ec9d0bc752e00335faa: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$d9e380a628d8b37acd2c4f8263b0262633e6c4d5: void <init>()>
+Context-Insensitive ...
+include implicit entry!
+#EntrySize:15
+PHASE sparkMs=27282
+PHASE exportMs=426
+GRAPH {solver=plain, off=, reduce=false, reachOnly=false, sootSetupMs=4161, sparkMs=27282, exportMs=426, vertices=70109, vars=60967, allocs=9142, fields=1658, edges=129561, edges_ALLOC=14284, edges_ASSIGN=104807, edges_STORE=4158, edges_LOAD=6312, reachableMethods=8265, ciCallEdges=60901}
+PHASE sparkMetricsMs=1727
+PHASE ucfsGraphMs=83
+PHASE sparkMs=27282
+PHASE exportMs=426
+GRAPH {solver=plain, off=, reduce=false, reachOnly=false, sootSetupMs=4161, sparkMs=27282, exportMs=426, vertices=70109, vars=60967, allocs=9142, fields=1658, edges=129561, edges_ALLOC=14284, edges_ASSIGN=104807, edges_STORE=4158, edges_LOAD=6312, reachableMethods=8265, ciCallEdges=60901}
+PHASE sparkMetricsMs=1727
+PHASE ucfsGraphMs=83
