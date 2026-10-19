@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Markdown tables for the M8 note from bench/results/m8/{taint/summary.csv, summary.csv, precision.csv}.
+
+    python3 bench/m8_table.py taint && python3 bench/bench_table.py m8 && python3 bench/m8_table.py precision
+    python3 bench/m8_report.py
+"""
+import collections, csv, os, re, statistics
+
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+W = "/home/usatovpavel/edu/Diploma_work_Local/repository/cfl-idr-with-gll/benchmark/results/taint/benchmark_results_kotlin.txt"
+
+# 1. taint
+rows = list(csv.DictReader(open(os.path.join(root, "m8", "taint", "summary.csv"))))
+saved = {}
+for line in open(W):
+    c = [x.strip() for x in line.split("|")]
+    if len(c) >= 7 and c[1].endswith(".dot"):
+        saved[(c[0], c[1][:-4])] = (c[2], c[3], int(c[4]), int(c[5]))
+G = ["parity", "parity2", "se", "parityD"]
+print("### Время cfl-idr на графах taint (медиана wall, с ± IQR; 5 повторов после прогрева; в скобках — сохранённое среднее репозитория)\n")
+print("| граф | " + " | ".join(G) + " | Diff (parity / parityD) |\n|---|" + "---|" * (len(G) + 1))
+by = {(r["grammar"], r["graph"]): r for r in rows}
+for b in sorted({r["graph"] for r in rows}):
+    cells = []
+    for g in G:
+        r = by.get((g, b)); s = saved.get((g, b))
+        cells.append(f"{r['wallS_median']} ± {r['wallS_iqr']} ({s[0].split('±')[0] if s else '—'})" if r and r["outcome"] == "ok" else (r["outcome"] if r else "—"))
+    dp = by.get(("parity", b)); dd = by.get(("parityD", b))
+    cells.append(f"{dp['diff'] if dp else ''} / {dd['diff'] if dd else ''}")
+    print(f"| {b} | " + " | ".join(cells) + " |")
+tot = {g: (sum(float(r["wallS_median"]) for r in rows if r["grammar"] == g), sum(float(saved[(g, r['graph'])][0].split('±')[0]) for r in rows if r["grammar"] == g)) for g in G}
+print("\nСуммы по 11 графам (наша медиана / сохранённое среднее): " + "; ".join(f"{g}: {a:.1f} / {b:.1f} с" for g, (a, b) in tot.items()))
+mism = sum((int(r["under"]), int(r["over"])) != (saved[(r['grammar'], r['graph'])][2], saved[(r['grammar'], r['graph'])][3]) for r in rows)
+print(f"\nЧисла |R_under|, |R_over| (on-demand для parityD) совпадают с сохранёнными: {len(rows) - mism} из {len(rows)}.\n")
+
+# 2. Qilin graphs
+rows = list(csv.DictReader(open(os.path.join(root, "m8", "summary.csv"))))
+print("### Время на графах Qilin (медиана, 5 повторов): wall JVM, с; решатель, мс (UCFS: `ucfsTotalMs`; cfl-idr: экспорт + подпроцесс + импорт `idrTotalMs`)\n")
+C = ["spark", "typed"] + [f"idr-{e}-{g}" for g in ["parity", "parityD"] for e in ["vf", "vfpb", "heappb", "heapcipb"]]
+print("| программа | " + " | ".join(C) + " |\n|---|" + "---|" * len(C))
+by = {(r["program"], r["config"]): r for r in rows}
+for p in sorted({r["program"] for r in rows}):
+    cells = []
+    for c in C:
+        r = by.get((p, c))
+        if not r or r["outcome"] != "ok": cells.append(r["outcome"] if r else "—"); continue
+        solver = r.get("sparkMs_median") if c == "spark" else (r.get("ucfsTotalMs_median") if c == "typed" else r.get("idrTotalMs_median"))
+        cells.append(f"{r['wallS_median']} / {float(solver):.0f}")
+    print(f"| {p.replace('qilin.microben.core.', '')} | " + " | ".join(cells) + " |")
+print()
+
+# 3. precision
+rs = list(csv.DictReader(open(os.path.join(root, "m8", "precision.csv"))))
+print("### Точность (из M7 v3, 43 малые программы P1)\n")
+print("| кодирование | Σ(R_over − R_under), parity | Σ(on-demand − R_under) | программ с R_under = R_over | переменных = Spark | медиана / минимум (ср. points-to IDR / Spark) |\n|---|---|---|---|---|---|")
+by = collections.defaultdict(list)
+for r in rs: by[r["encoding"]].append(r)
+for e, name in [("vf", "vf"), ("vfpb", "vf+pb"), ("heappb", "heap+pb"), ("heapcipb", "heap-CI+pb")]:
+    l = by[e]
+    rat = [float(r["under_avgPts"]) / float(r["spark_avgPts"]) for r in l if r["under_avgPts"] and r["spark_avgPts"] and float(r["spark_avgPts"]) > 0]
+    print(f"| {name} | {sum(int(r['diff']) for r in l)} | {sum(int(r['diffOnDemand']) for r in l)} | {sum(int(r['diff']) == 0 for r in l)} / {len(l)} | "
+          f"{sum(int(r['varsEqualSpark'] or 0) for r in l)} / {sum(int(r['vars'] or 0) for r in l)} | {statistics.median(rat):.3f} / {min(rat):.3f} |")
