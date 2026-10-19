@@ -60,3 +60,22 @@ for e, name in [("vf", "vf"), ("vfpb", "vf+pb"), ("heappb", "heap+pb"), ("heapci
     rat = [float(r["under_avgPts"]) / float(r["spark_avgPts"]) for r in l if r["under_avgPts"] and r["spark_avgPts"] and float(r["spark_avgPts"]) > 0]
     print(f"| {name} | {sum(int(r['diff']) for r in l)} | {sum(int(r['diffOnDemand']) for r in l)} | {sum(int(r['diff']) == 0 for r in l)} / {len(l)} | "
           f"{sum(int(r['varsEqualSpark'] or 0) for r in l)} / {sum(int(r['vars'] or 0) for r in l)} | {statistics.median(rat):.3f} / {min(rat):.3f} |")
+
+# 4. precision per program (D8.2): for every program and encoding — R_over − R_under (parity), on-demand − R_under (parityD),
+#    variables = Spark and = Qilin 2c (of all variables), avg points-to of R_under / Spark, #May Fail Cast of R_under / Spark
+print("\n### Точность по программам (R_under грамматики parity; «=Sp»/«=2c» — переменных, совпавших со Spark/с 2c, из всех)\n")
+E = [("vf", "vf"), ("vfpb", "vf+pb"), ("heappb", "heap+pb"), ("heapcipb", "heap-CI+pb")]
+print("| программа | перем. | Spark ср. pts / mayFail | " + " | ".join(f"{n}: Diff, on-d.−u., =Sp, =2c, ср. pts, mayFail" for _, n in E) + " |")
+print("|---|---|---|" + "---|" * len(E))
+byp = collections.defaultdict(dict)
+for r in rs: byp[r["program"]][r["encoding"]] = r
+for p in sorted(byp):
+    d = byp[p]; any_ = next(iter(d.values()))
+    sp = f"{float(any_['spark_avgPts']):.3f} / {any_['spark_mayFailCasts']}" if any_["spark_avgPts"] else "—"
+    cells = []
+    for e, _ in E:
+        r = d.get(e)
+        if not r: cells.append("—"); continue
+        ap = f"{float(r['under_avgPts']):.3f}" if r["under_avgPts"] else "—"
+        cells.append(f"{r['diff']}, {r['diffOnDemand']}, {r['varsEqualSpark']}, {r['varsEqual2c']}, {ap}, {r['under_mayFailCasts']}")
+    print(f"| {p} | {any_['vars']} | {sp} | " + " | ".join(cells) + " |")
