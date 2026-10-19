@@ -1,0 +1,122 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	var	var[Parm THIS_NODE to <java.lang.ArithmeticException: void <init>()>]@<java.lang.ArithmeticException: void <init>()>
+7	var	var[l0]@<java.lang.ArithmeticException: void <init>()>
+8	var	var[Parm THIS_NODE to <java.lang.ClassCastException: void <init>()>]@<java.lang.ClassCastException: void <init>()>
+9	var	var[l0]@<java.lang.ClassCastException: void <init>()>
+10	var	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>
+11	var	var[l0]@<java.lang.Exception: void <init>()>
+12	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+13	var	var[l0]@<java.lang.Object: void <init>()>
+14	var	var[Parm THIS_NODE to <java.lang.RuntimeException: void <init>()>]@<java.lang.RuntimeException: void <init>()>
+15	var	var[l0]@<java.lang.RuntimeException: void <init>()>
+16	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+17	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+18	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+19	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+20	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+21	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+22	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+23	var	var[$stack0]@<java.lang.String: void <clinit>()>
+24	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+25	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+26	var	var[$stack1]@<java.lang.String: void <clinit>()>
+27	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+28	var	var[Parm THIS_NODE to <java.lang.Throwable: void <init>()>]@<java.lang.Throwable: void <init>()>
+29	var	var[l0]@<java.lang.Throwable: void <init>()>
+30	var	var[Parm THIS_NODE to <qilin.microben.core.exception.ExceptionChain: void <init>()>]@<qilin.microben.core.exception.ExceptionChain: void <init>()>
+31	var	var[this]@<qilin.microben.core.exception.ExceptionChain: void <init>()>
+32	var	var[Parm THIS_NODE to <qilin.microben.core.exception.ExceptionChain: void foo(int)>]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+33	var	var[this]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+34	alloc	alloc[new java.lang.ArithmeticException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+35	var	var[ex_1]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+36	var	var[ex_3]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+37	var	global[<FakeMain: java.lang.Exception globalThrow>]
+38	alloc	alloc[new java.lang.ClassCastException]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+39	var	var[ex_2]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+40	var	var[$stack10]@<qilin.microben.core.exception.ExceptionChain: void foo(int)>
+41	var	var[Parm 0 to <qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+42	var	var[args]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+43	alloc	alloc[new qilin.microben.core.exception.ExceptionChain]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+44	var	var[ec]@<qilin.microben.core.exception.ExceptionChain: void main(java.lang.String[])>
+45	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+46	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+47	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+48	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+49	var	var[Parm 0 to <qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>
+50	var	var[a]@<qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>
+51	var	var[Parm 1 to <qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>
+52	var	var[b]@<qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>
+53	var	var[Parm THIS_NODE to <java.lang.Throwable: java.lang.Throwable fillInStackTrace()>]@<java.lang.Throwable: java.lang.Throwable fillInStackTrace()>
+54	ciheap	3
+55	heap	4
+56	ciheap	29
+57	heap	34
+58	heap	38
+59	ciheap	35
+60	heap	43
+61	ciheap	36
+62	ciheap	36
+63	heap	43
+64	ciheap	39
+65	ciheap	40
+66	ciheap	40
+67	src	0
+68	src	2
+69	src	4
+70	src	22
+71	src	25
+72	src	34
+73	src	38
+74	src	43
+75	sink	1
+76	sink	3
+77	sink	5
+78	sink	6
+79	sink	7
+80	sink	8
+81	sink	9
+82	sink	10
+83	sink	11
+84	sink	12
+85	sink	13
+86	sink	14
+87	sink	15
+88	sink	16
+89	sink	17
+90	sink	18
+91	sink	19
+92	sink	20
+93	sink	21
+94	sink	23
+95	sink	24
+96	sink	26
+97	sink	27
+98	sink	28
+99	sink	29
+100	sink	30
+101	sink	31
+102	sink	32
+103	sink	33
+104	sink	35
+105	sink	36
+106	sink	37
+107	sink	39
+108	sink	40
+109	sink	41
+110	sink	42
+111	sink	44
+112	sink	45
+113	sink	46
+114	sink	47
+115	sink	48
+116	sink	49
+117	sink	50
+118	sink	51
+119	sink	52
+120	sink	53

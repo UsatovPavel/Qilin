@@ -1,0 +1,57 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.Class: void <clinit>()>
+7	var	var[$stack0]@<java.lang.Class: void <clinit>()>
+8	var	global[<java.lang.Class: java.io.ObjectStreamField[] serialPersistentFields>]
+9	alloc	alloc["STRING_NODE"]@-
+10	var	global["int"]
+11	var	var[<<java.lang.Integer: void <clinit>()>, "int">]@<java.lang.Integer: void <clinit>()>
+12	var	var[$stack0]@<java.lang.Integer: void <clinit>()>
+13	var	global[<java.lang.Integer: java.lang.Class TYPE>]
+14	alloc	alloc[newarray (char)[36]]@<java.lang.Integer: void <clinit>()>
+15	var	var[$stack1]@<java.lang.Integer: void <clinit>()>
+16	var	global[<java.lang.Integer: char[] digits>]
+17	alloc	alloc[newarray (char)[100]]@<java.lang.Integer: void <clinit>()>
+18	var	global[<java.lang.Integer: char[] DigitTens>]
+19	alloc	alloc[newarray (char)[100]]@<java.lang.Integer: void <clinit>()>
+20	var	global[<java.lang.Integer: char[] DigitOnes>]
+21	alloc	alloc[newarray (int)[10]]@<java.lang.Integer: void <clinit>()>
+22	var	var[$stack4]@<java.lang.Integer: void <clinit>()>
+23	var	global[<java.lang.Integer: int[] sizeTable>]
+24	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+25	var	var[l0]@<java.lang.Object: void <init>()>
+26	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+27	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+28	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+29	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+30	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+31	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+32	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+33	var	var[$stack0]@<java.lang.String: void <clinit>()>
+34	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+35	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+36	var	var[$stack1]@<java.lang.String: void <clinit>()>
+37	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+38	var	var[Parm 0 to <java.lang.reflect.Array: java.lang.Object newInstance(java.lang.Class,int)>]@<java.lang.reflect.Array: java.lang.Object newInstance(java.lang.Class,int)>
+39	var	var[l0]@<java.lang.reflect.Array: java.lang.Object newInstance(java.lang.Class,int)>
+40	var	var[$stack2]@<java.lang.reflect.Array: java.lang.Object newInstance(java.lang.Class,int)>
+41	var	var[Parm RETURN to <java.lang.reflect.Array: java.lang.Object newInstance(java.lang.Class,int)>]@<java.lang.reflect.Array: java.lang.Object newInstance(java.lang.Class,int)>
+42	var	var[Parm 0 to <qilin.microben.core.reflog.ArrayNewInstance: void main(java.lang.String[])>]@<qilin.microben.core.reflog.ArrayNewInstance: void main(java.lang.String[])>
+43	var	var[args]@<qilin.microben.core.reflog.ArrayNewInstance: void main(java.lang.String[])>
+44	var	var[$stack3]@<qilin.microben.core.reflog.ArrayNewInstance: void main(java.lang.String[])>
+45	var	var[array]@<qilin.microben.core.reflog.ArrayNewInstance: void main(java.lang.String[])>
+46	var	var[(int[]) array]@<qilin.microben.core.reflog.ArrayNewInstance: void main(java.lang.String[])>
+47	var	var[arrayCast]@<qilin.microben.core.reflog.ArrayNewInstance: void main(java.lang.String[])>
+48	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+49	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+50	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+51	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+52	var	var[Parm 0 to <java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>]@<java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>
+53	var	var[Parm RETURN to <java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>]@<java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>
+54	var	var[Parm 0 to <java.lang.reflect.Array: java.lang.Object newArray(java.lang.Class,int)>]@<java.lang.reflect.Array: java.lang.Object newArray(java.lang.Class,int)>
+55	var	var[Parm RETURN to <java.lang.reflect.Array: java.lang.Object newArray(java.lang.Class,int)>]@<java.lang.reflect.Array: java.lang.Object newArray(java.lang.Class,int)>

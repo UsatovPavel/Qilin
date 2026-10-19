@@ -1,0 +1,74 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+7	var	var[l0]@<java.lang.Object: void <init>()>
+8	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+9	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+10	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+11	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+12	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+13	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+14	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+15	var	var[$stack0]@<java.lang.String: void <clinit>()>
+16	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+17	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+18	var	var[$stack1]@<java.lang.String: void <clinit>()>
+19	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+20	var	var[Parm 0 to <qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+21	var	var[ps]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+22	alloc	alloc[newarray (java.lang.Object)[5]]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+23	var	var[t]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+24	alloc	alloc[new java.lang.Object]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+25	var	var[o1]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+26	alloc	alloc[new java.lang.Object]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+27	var	var[o2]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+28	var	var[$stack6]@<qilin.microben.core.array.ArrayIndex: void main(java.lang.String[])>
+29	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+30	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+31	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+32	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+33	ciheap	3
+34	heap	4
+35	ciheap	25
+36	heap	22
+37	ciheap	27
+38	ciheap	28
+39	ciheap	25
+40	src	0
+41	src	2
+42	src	4
+43	src	14
+44	src	17
+45	src	22
+46	src	24
+47	src	26
+48	sink	1
+49	sink	3
+50	sink	5
+51	sink	6
+52	sink	7
+53	sink	8
+54	sink	9
+55	sink	10
+56	sink	11
+57	sink	12
+58	sink	13
+59	sink	15
+60	sink	16
+61	sink	18
+62	sink	19
+63	sink	20
+64	sink	21
+65	sink	23
+66	sink	25
+67	sink	27
+68	sink	28
+69	sink	29
+70	sink	30
+71	sink	31
+72	sink	32

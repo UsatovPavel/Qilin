@@ -29,6 +29,21 @@ object QilinSession {
         setUpFor = args
     }
 
+    /**
+     * Runs another Qilin analysis ([pattern], e.g. `2c`) on the current main class after a scene reset, as the Qilin
+     * JUnit tests do between runs. Nodes of an earlier analysis stay valid as objects but belong to its own PAG.
+     */
+    fun runPattern(pattern: String): PTA {
+        checkNotNull(setUpFor) { "call setUp first" }
+        PTAScene.junitReset()
+        val p = PTAPattern(pattern)
+        PTAConfig.v().ptaConfig.ptaPattern = p
+        PTAConfig.v().ptaConfig.ptaName = p.toString()
+        val pta = PTAFactory.createPTA(p)
+        pta.pureRun()
+        return pta
+    }
+
     /** Runs Spark (`insens`) on [mainClass] and returns the solved analysis. */
     fun runSpark(mainClass: String? = null): PTA {
         checkNotNull(setUpFor) { "call setUp first" }

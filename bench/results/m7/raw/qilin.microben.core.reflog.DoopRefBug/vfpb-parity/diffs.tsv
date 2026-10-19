@@ -1,0 +1,51 @@
+kind	class	var	object
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	under-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[l1]@<java.lang.String: void <init>(char[],int,int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing	over-vs-spark	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	under	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	under	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-also-in-2c	under	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Vector: void <init>(int,int)>
+missing-also-in-2c	under	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing-also-in-2c	under	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.util.Vector: void <init>(int,int)>
+missing-also-in-2c	under	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+missing-also-in-2c	under	var[$stack4]@<java.util.Vector: void <init>(int,int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing-but-in-2c	over	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	over	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	over	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+missing-but-in-2c	over	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-but-in-2c	over	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+missing-also-in-2c	over	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Vector: void <init>(int,int)>
+missing-also-in-2c	over	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+missing-also-in-2c	over	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.util.Vector: void <init>(int,int)>
+missing-also-in-2c	over	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+missing-also-in-2c	over	var[$stack4]@<java.util.Vector: void <init>(int,int)>	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>

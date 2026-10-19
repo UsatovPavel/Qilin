@@ -1,0 +1,9 @@
+01:33:59.806 [main] INFO driver.Main -- Setting Soot ClassPath: repository/Qilin/qilin.microben/build/classes/java/main:repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=3337
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=23803
+PHASE exportMs=337
+PHASE idrExportMs=358
+GRAPH {solver=none, off=, reduce=false, reachOnly=false, sootSetupMs=3337, sparkMs=23803, exportMs=337, vertices=51579, vars=45178, allocs=6401, fields=1356, edges=93486, edges_ALLOC=9801, edges_ASSIGN=76476, edges_STORE=3001, edges_LOAD=4208, reachableMethods=6721, ciCallEdges=38997, idrExportMs=358, idrEdges=112679, idrCallSites=26945, idr_normal=33936, idr_op=59571, idr_cp=11963, idr_ob=3001, idr_cb=4208, idrAlphaKinds=34141, idrBetaKinds=2531}
+STATS {"solver":"none","off":"","reduce":"false","reachOnly":"false","qilinArgs":"-apppath repository/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.CastFail -se -jre=repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":3337,"sparkMs":23803,"exportMs":337,"vertices":51579,"vars":45178,"allocs":6401,"fields":1356,"edges":93486,"edges_ALLOC":9801,"edges_ASSIGN":76476,"edges_STORE":3001,"edges_LOAD":4208,"reachableMethods":6721,"ciCallEdges":38997,"idrExportMs":358,"idrEdges":112679,"idrCallSites":26945,"idr_normal":33936,"idr_op":59571,"idr_cp":11963,"idr_ob":3001,"idr_cb":4208,"idrAlphaKinds":34141,"idrBetaKinds":2531,"heapUsedMbAtEnd":447}

@@ -1,0 +1,271 @@
+id	kind	node
+0	alloc	alloc[ROOT]@-
+1	var	var[Parm THIS_NODE to <FakeMain: void fakeMain()>]@<FakeMain: void fakeMain()>
+2	alloc	alloc[new java.lang.String]@<FakeMain: void fakeMain()>
+3	var	var[r0]@<FakeMain: void fakeMain()>
+4	alloc	alloc[newarray (java.lang.String)[1]]@<FakeMain: void fakeMain()>
+5	var	var[r1]@<FakeMain: void fakeMain()>
+6	var	var[Parm THIS_NODE to <java.io.InputStream: void <init>()>]@<java.io.InputStream: void <init>()>
+7	var	var[l0]@<java.io.InputStream: void <init>()>
+8	var	global[<java.lang.AbstractStringBuilder: int[] sizeTable>]
+9	var	var[$stack2]@<java.lang.AbstractStringBuilder: int stringSizeOfInt(int)>
+10	var	var[Parm THIS_NODE to <java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>
+11	var	var[l0]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>
+12	alloc	alloc["STRING_NODE"]@-
+13	var	global["-2147483648"]
+14	var	var[<<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>, "-2147483648">]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>
+15	var	var[Parm RETURN to <java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>
+16	var	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(int)>
+17	var	var[Parm THIS_NODE to <java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+18	var	var[l0]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+19	var	var[Parm 0 to <java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+20	var	var[l1]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+21	var	global["null"]
+22	var	var[<<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>, "null">]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+23	var	var[Parm RETURN to <java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+24	var	var[$stack8]@<java.lang.AbstractStringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+25	alloc	alloc[newarray (int)[10]]@<java.lang.AbstractStringBuilder: void <clinit>()>
+26	var	var[$stack0]@<java.lang.AbstractStringBuilder: void <clinit>()>
+27	var	var[Parm THIS_NODE to <java.lang.AbstractStringBuilder: void <init>(int)>]@<java.lang.AbstractStringBuilder: void <init>(int)>
+28	var	var[l0]@<java.lang.AbstractStringBuilder: void <init>(int)>
+29	alloc	alloc[newarray (char)[l1]]@<java.lang.AbstractStringBuilder: void <init>(int)>
+30	var	var[$stack2]@<java.lang.AbstractStringBuilder: void <init>(int)>
+31	var	var[Parm THIS_NODE to <java.lang.AbstractStringBuilder: void expandCapacity(int)>]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>
+32	var	var[l0]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>
+33	var	var[$stack3]@<java.lang.AbstractStringBuilder: void expandCapacity(int)>
+34	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.Class: void <clinit>()>
+35	var	var[$stack0]@<java.lang.Class: void <clinit>()>
+36	var	global[<java.lang.Class: java.io.ObjectStreamField[] serialPersistentFields>]
+37	var	global["double"]
+38	var	var[<<java.lang.Double: void <clinit>()>, "double">]@<java.lang.Double: void <clinit>()>
+39	var	var[$stack0]@<java.lang.Double: void <clinit>()>
+40	var	global[<java.lang.Double: java.lang.Class TYPE>]
+41	var	var[Parm THIS_NODE to <java.lang.Exception: void <init>()>]@<java.lang.Exception: void <init>()>
+42	var	var[l0]@<java.lang.Exception: void <init>()>
+43	var	var[Parm THIS_NODE to <java.lang.Exception: void <init>(java.lang.String)>]@<java.lang.Exception: void <init>(java.lang.String)>
+44	var	var[l0]@<java.lang.Exception: void <init>(java.lang.String)>
+45	var	var[Parm 0 to <java.lang.Exception: void <init>(java.lang.String)>]@<java.lang.Exception: void <init>(java.lang.String)>
+46	var	var[l1]@<java.lang.Exception: void <init>(java.lang.String)>
+47	var	global["float"]
+48	var	var[<<java.lang.Float: void <clinit>()>, "float">]@<java.lang.Float: void <clinit>()>
+49	var	var[$stack0]@<java.lang.Float: void <clinit>()>
+50	var	global[<java.lang.Float: java.lang.Class TYPE>]
+51	var	var[Parm THIS_NODE to <java.lang.IllegalArgumentException: void <init>(java.lang.String)>]@<java.lang.IllegalArgumentException: void <init>(java.lang.String)>
+52	var	var[l0]@<java.lang.IllegalArgumentException: void <init>(java.lang.String)>
+53	var	var[Parm 0 to <java.lang.IllegalArgumentException: void <init>(java.lang.String)>]@<java.lang.IllegalArgumentException: void <init>(java.lang.String)>
+54	var	var[l1]@<java.lang.IllegalArgumentException: void <init>(java.lang.String)>
+55	var	var[Parm THIS_NODE to <java.lang.IndexOutOfBoundsException: void <init>(java.lang.String)>]@<java.lang.IndexOutOfBoundsException: void <init>(java.lang.String)>
+56	var	var[l0]@<java.lang.IndexOutOfBoundsException: void <init>(java.lang.String)>
+57	var	var[Parm 0 to <java.lang.IndexOutOfBoundsException: void <init>(java.lang.String)>]@<java.lang.IndexOutOfBoundsException: void <init>(java.lang.String)>
+58	var	var[l1]@<java.lang.IndexOutOfBoundsException: void <init>(java.lang.String)>
+59	var	global["int"]
+60	var	var[<<java.lang.Integer: void <clinit>()>, "int">]@<java.lang.Integer: void <clinit>()>
+61	var	var[$stack0]@<java.lang.Integer: void <clinit>()>
+62	var	global[<java.lang.Integer: java.lang.Class TYPE>]
+63	alloc	alloc[newarray (char)[36]]@<java.lang.Integer: void <clinit>()>
+64	var	var[$stack1]@<java.lang.Integer: void <clinit>()>
+65	var	global[<java.lang.Integer: char[] digits>]
+66	alloc	alloc[newarray (char)[100]]@<java.lang.Integer: void <clinit>()>
+67	var	global[<java.lang.Integer: char[] DigitTens>]
+68	alloc	alloc[newarray (char)[100]]@<java.lang.Integer: void <clinit>()>
+69	var	global[<java.lang.Integer: char[] DigitOnes>]
+70	alloc	alloc[newarray (int)[10]]@<java.lang.Integer: void <clinit>()>
+71	var	var[$stack4]@<java.lang.Integer: void <clinit>()>
+72	var	global[<java.lang.Integer: int[] sizeTable>]
+73	var	var[Parm 2 to <java.lang.Integer: void getChars(int,int,char[])>]@<java.lang.Integer: void getChars(int,int,char[])>
+74	var	var[l2]@<java.lang.Integer: void getChars(int,int,char[])>
+75	var	var[$stack14]@<java.lang.Integer: void getChars(int,int,char[])>
+76	var	var[Parm THIS_NODE to <java.lang.NullPointerException: void <init>()>]@<java.lang.NullPointerException: void <init>()>
+77	var	var[l0]@<java.lang.NullPointerException: void <init>()>
+78	var	var[Parm THIS_NODE to <java.lang.NullPointerException: void <init>(java.lang.String)>]@<java.lang.NullPointerException: void <init>(java.lang.String)>
+79	var	var[l0]@<java.lang.NullPointerException: void <init>(java.lang.String)>
+80	var	var[Parm 0 to <java.lang.NullPointerException: void <init>(java.lang.String)>]@<java.lang.NullPointerException: void <init>(java.lang.String)>
+81	var	var[l1]@<java.lang.NullPointerException: void <init>(java.lang.String)>
+82	var	var[Parm THIS_NODE to <java.lang.Object: void <init>()>]@<java.lang.Object: void <init>()>
+83	var	var[l0]@<java.lang.Object: void <init>()>
+84	var	var[Parm THIS_NODE to <java.lang.RuntimeException: void <init>()>]@<java.lang.RuntimeException: void <init>()>
+85	var	var[l0]@<java.lang.RuntimeException: void <init>()>
+86	var	var[Parm THIS_NODE to <java.lang.RuntimeException: void <init>(java.lang.String)>]@<java.lang.RuntimeException: void <init>(java.lang.String)>
+87	var	var[l0]@<java.lang.RuntimeException: void <init>(java.lang.String)>
+88	var	var[Parm 0 to <java.lang.RuntimeException: void <init>(java.lang.String)>]@<java.lang.RuntimeException: void <init>(java.lang.String)>
+89	var	var[l1]@<java.lang.RuntimeException: void <init>(java.lang.String)>
+90	var	var[Parm THIS_NODE to <java.lang.RuntimePermission: void <init>(java.lang.String)>]@<java.lang.RuntimePermission: void <init>(java.lang.String)>
+91	var	var[l0]@<java.lang.RuntimePermission: void <init>(java.lang.String)>
+92	var	var[Parm 0 to <java.lang.RuntimePermission: void <init>(java.lang.String)>]@<java.lang.RuntimePermission: void <init>(java.lang.String)>
+93	var	var[l1]@<java.lang.RuntimePermission: void <init>(java.lang.String)>
+94	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>()>]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+95	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>()>
+96	var	var[Parm THIS_NODE to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+97	var	var[l0]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+98	var	var[Parm 0 to <java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+99	var	var[l1]@<java.lang.String$CaseInsensitiveComparator: void <init>(java.lang.String$1)>
+100	var	var[Parm THIS_NODE to <java.lang.String: boolean equals(java.lang.Object)>]@<java.lang.String: boolean equals(java.lang.Object)>
+101	var	var[l0]@<java.lang.String: boolean equals(java.lang.Object)>
+102	var	var[Parm 0 to <java.lang.String: boolean equals(java.lang.Object)>]@<java.lang.String: boolean equals(java.lang.Object)>
+103	var	var[l1]@<java.lang.String: boolean equals(java.lang.Object)>
+104	var	var[(java.lang.String) l1]@<java.lang.String: boolean equals(java.lang.Object)>
+105	var	var[l2]@<java.lang.String: boolean equals(java.lang.Object)>
+106	var	var[l4]@<java.lang.String: boolean equals(java.lang.Object)>
+107	var	var[l5]@<java.lang.String: boolean equals(java.lang.Object)>
+108	var	var[Parm THIS_NODE to <java.lang.String: char charAt(int)>]@<java.lang.String: char charAt(int)>
+109	var	var[l0]@<java.lang.String: char charAt(int)>
+110	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: char charAt(int)>
+111	var	var[$stack3]@<java.lang.String: char charAt(int)>
+112	var	global[<FakeMain: java.lang.Exception globalThrow>]
+113	var	var[$stack7]@<java.lang.String: char charAt(int)>
+114	var	var[Parm THIS_NODE to <java.lang.String: int length()>]@<java.lang.String: int length()>
+115	var	var[l0]@<java.lang.String: int length()>
+116	var	var[Parm THIS_NODE to <java.lang.String: java.lang.String substring(int,int)>]@<java.lang.String: java.lang.String substring(int,int)>
+117	var	var[l0]@<java.lang.String: java.lang.String substring(int,int)>
+118	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: java.lang.String substring(int,int)>
+119	var	var[$stack3]@<java.lang.String: java.lang.String substring(int,int)>
+120	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: java.lang.String substring(int,int)>
+121	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: java.lang.String substring(int,int)>
+122	var	var[$stack9]@<java.lang.String: java.lang.String substring(int,int)>
+123	alloc	alloc[new java.lang.String]@<java.lang.String: java.lang.String substring(int,int)>
+124	var	var[$u3]@<java.lang.String: java.lang.String substring(int,int)>
+125	var	var[$stack11]@<java.lang.String: java.lang.String substring(int,int)>
+126	var	var[Parm RETURN to <java.lang.String: java.lang.String substring(int,int)>]@<java.lang.String: java.lang.String substring(int,int)>
+127	alloc	alloc[newarray (java.io.ObjectStreamField)[0]]@<java.lang.String: void <clinit>()>
+128	var	var[$stack0]@<java.lang.String: void <clinit>()>
+129	var	global[<java.lang.String: java.io.ObjectStreamField[] serialPersistentFields>]
+130	alloc	alloc[new java.lang.String$CaseInsensitiveComparator]@<java.lang.String: void <clinit>()>
+131	var	var[$stack1]@<java.lang.String: void <clinit>()>
+132	var	global[<java.lang.String: java.util.Comparator CASE_INSENSITIVE_ORDER>]
+133	var	var[Parm THIS_NODE to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>
+134	var	var[l0]@<java.lang.String: void <init>(char[],int,int)>
+135	var	var[Parm 0 to <java.lang.String: void <init>(char[],int,int)>]@<java.lang.String: void <init>(char[],int,int)>
+136	var	var[l1]@<java.lang.String: void <init>(char[],int,int)>
+137	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: void <init>(char[],int,int)>
+138	var	var[$stack4]@<java.lang.String: void <init>(char[],int,int)>
+139	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: void <init>(char[],int,int)>
+140	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: void <init>(char[],int,int)>
+141	var	var[Parm THIS_NODE to <java.lang.String: void <init>(int,int,char[])>]@<java.lang.String: void <init>(int,int,char[])>
+142	var	var[l0]@<java.lang.String: void <init>(int,int,char[])>
+143	var	var[Parm 2 to <java.lang.String: void <init>(int,int,char[])>]@<java.lang.String: void <init>(int,int,char[])>
+144	var	var[l3]@<java.lang.String: void <init>(int,int,char[])>
+145	var	var[Parm THIS_NODE to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>
+146	var	var[l0]@<java.lang.String: void getChars(int,int,char[],int)>
+147	var	var[Parm 2 to <java.lang.String: void getChars(int,int,char[],int)>]@<java.lang.String: void getChars(int,int,char[],int)>
+148	var	var[l3]@<java.lang.String: void getChars(int,int,char[],int)>
+149	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: void getChars(int,int,char[],int)>
+150	var	var[$stack5]@<java.lang.String: void getChars(int,int,char[],int)>
+151	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: void getChars(int,int,char[],int)>
+152	alloc	alloc[new java.lang.StringIndexOutOfBoundsException]@<java.lang.String: void getChars(int,int,char[],int)>
+153	var	var[$stack13]@<java.lang.String: void getChars(int,int,char[],int)>
+154	var	var[Parm THIS_NODE to <java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>]@<java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+155	var	var[l0]@<java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+156	var	var[Parm 0 to <java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>]@<java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+157	var	var[l1]@<java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+158	var	var[Parm RETURN to <java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>]@<java.lang.StringBuilder: java.lang.AbstractStringBuilder append(java.lang.String)>
+159	var	var[Parm THIS_NODE to <java.lang.StringBuilder: java.lang.String toString()>]@<java.lang.StringBuilder: java.lang.String toString()>
+160	var	var[l0]@<java.lang.StringBuilder: java.lang.String toString()>
+161	alloc	alloc[new java.lang.String]@<java.lang.StringBuilder: java.lang.String toString()>
+162	var	var[$stack1]@<java.lang.StringBuilder: java.lang.String toString()>
+163	var	var[$stack3]@<java.lang.StringBuilder: java.lang.String toString()>
+164	var	var[Parm RETURN to <java.lang.StringBuilder: java.lang.String toString()>]@<java.lang.StringBuilder: java.lang.String toString()>
+165	var	var[Parm THIS_NODE to <java.lang.StringBuilder: java.lang.StringBuilder append(int)>]@<java.lang.StringBuilder: java.lang.StringBuilder append(int)>
+166	var	var[l0]@<java.lang.StringBuilder: java.lang.StringBuilder append(int)>
+167	var	var[Parm RETURN to <java.lang.StringBuilder: java.lang.StringBuilder append(int)>]@<java.lang.StringBuilder: java.lang.StringBuilder append(int)>
+168	var	var[Parm THIS_NODE to <java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>]@<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>
+169	var	var[l0]@<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>
+170	var	var[Parm 0 to <java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>]@<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>
+171	var	var[l1]@<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>
+172	var	var[Parm RETURN to <java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>]@<java.lang.StringBuilder: java.lang.StringBuilder append(java.lang.String)>
+173	var	var[Parm THIS_NODE to <java.lang.StringBuilder: void <init>()>]@<java.lang.StringBuilder: void <init>()>
+174	var	var[l0]@<java.lang.StringBuilder: void <init>()>
+175	var	var[Parm THIS_NODE to <java.lang.StringIndexOutOfBoundsException: void <init>(int)>]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+176	var	var[l0]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+177	alloc	alloc[new java.lang.StringBuilder]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+178	var	var[$stack2]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+179	var	global["String index out of range: "]
+180	var	var[<<java.lang.StringIndexOutOfBoundsException: void <init>(int)>, "String index out of range: ">]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+181	alloc	alloc[new java.lang.NullPointerException]@<java.lang.System: java.io.InputStream nullInputStream()>
+182	var	var[$stack2]@<java.lang.System: java.io.InputStream nullInputStream()>
+183	alloc	alloc[new java.lang.NullPointerException]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+184	var	var[$stack2]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+185	var	global[<java.lang.System: java.lang.SecurityManager security>]
+186	var	var[$stack0]@<java.lang.System: java.lang.SecurityManager getSecurityManager()>
+187	var	var[Parm RETURN to <java.lang.System: java.lang.SecurityManager getSecurityManager()>]@<java.lang.System: java.lang.SecurityManager getSecurityManager()>
+188	var	var[$stack0]@<java.lang.System: void <clinit>()>
+189	var	global[<java.lang.System: java.io.InputStream in>]
+190	var	var[$stack1]@<java.lang.System: void <clinit>()>
+191	var	global[<java.lang.System: java.io.PrintStream out>]
+192	var	global[<java.lang.System: java.io.PrintStream err>]
+193	alloc	alloc[new java.lang.RuntimePermission]@<java.lang.System: void checkIO()>
+194	var	var[$stack1]@<java.lang.System: void checkIO()>
+195	var	global["setIO"]
+196	var	var[<<java.lang.System: void checkIO()>, "setIO">]@<java.lang.System: void checkIO()>
+197	var	var[Parm 0 to <java.lang.System: void setIn(java.io.InputStream)>]@<java.lang.System: void setIn(java.io.InputStream)>
+198	var	var[l0]@<java.lang.System: void setIn(java.io.InputStream)>
+199	var	var[Parm 0 to <java.lang.System: void setIn0(java.io.InputStream)>]@<java.lang.System: void setIn0(java.io.InputStream)>
+200	var	var[r0]@<java.lang.System: void setIn0(java.io.InputStream)>
+201	var	var[Parm THIS_NODE to <java.lang.Throwable: void <init>()>]@<java.lang.Throwable: void <init>()>
+202	var	var[l0]@<java.lang.Throwable: void <init>()>
+203	var	var[Parm THIS_NODE to <java.lang.Throwable: void <init>(java.lang.String)>]@<java.lang.Throwable: void <init>(java.lang.String)>
+204	var	var[l0]@<java.lang.Throwable: void <init>(java.lang.String)>
+205	var	var[Parm 0 to <java.lang.Throwable: void <init>(java.lang.String)>]@<java.lang.Throwable: void <init>(java.lang.String)>
+206	var	var[l1]@<java.lang.Throwable: void <init>(java.lang.String)>
+207	var	var[Parm THIS_NODE to <java.security.BasicPermission: void <init>(java.lang.String)>]@<java.security.BasicPermission: void <init>(java.lang.String)>
+208	var	var[l0]@<java.security.BasicPermission: void <init>(java.lang.String)>
+209	var	var[Parm 0 to <java.security.BasicPermission: void <init>(java.lang.String)>]@<java.security.BasicPermission: void <init>(java.lang.String)>
+210	var	var[l1]@<java.security.BasicPermission: void <init>(java.lang.String)>
+211	var	var[Parm THIS_NODE to <java.security.BasicPermission: void init(java.lang.String)>]@<java.security.BasicPermission: void init(java.lang.String)>
+212	var	var[l0]@<java.security.BasicPermission: void init(java.lang.String)>
+213	var	var[Parm 0 to <java.security.BasicPermission: void init(java.lang.String)>]@<java.security.BasicPermission: void init(java.lang.String)>
+214	var	var[l1]@<java.security.BasicPermission: void init(java.lang.String)>
+215	alloc	alloc[new java.lang.NullPointerException]@<java.security.BasicPermission: void init(java.lang.String)>
+216	var	var[$stack4]@<java.security.BasicPermission: void init(java.lang.String)>
+217	var	global["name can\'t be null"]
+218	var	var[<<java.security.BasicPermission: void init(java.lang.String)>, "name can\'t be null">]@<java.security.BasicPermission: void init(java.lang.String)>
+219	alloc	alloc[new java.lang.IllegalArgumentException]@<java.security.BasicPermission: void init(java.lang.String)>
+220	var	var[$stack5]@<java.security.BasicPermission: void init(java.lang.String)>
+221	var	global["name can\'t be empty"]
+222	var	var[<<java.security.BasicPermission: void init(java.lang.String)>, "name can\'t be empty">]@<java.security.BasicPermission: void init(java.lang.String)>
+223	var	global[""]
+224	var	var[<<java.security.BasicPermission: void init(java.lang.String)>, "">]@<java.security.BasicPermission: void init(java.lang.String)>
+225	var	global["exitVM"]
+226	var	var[<<java.security.BasicPermission: void init(java.lang.String)>, "exitVM">]@<java.security.BasicPermission: void init(java.lang.String)>
+227	var	global["exitVM."]
+228	var	var[<<java.security.BasicPermission: void init(java.lang.String)>, "exitVM.">]@<java.security.BasicPermission: void init(java.lang.String)>
+229	var	var[Parm THIS_NODE to <java.security.Permission: void <init>(java.lang.String)>]@<java.security.Permission: void <init>(java.lang.String)>
+230	var	var[l0]@<java.security.Permission: void <init>(java.lang.String)>
+231	var	var[Parm 0 to <java.security.Permission: void <init>(java.lang.String)>]@<java.security.Permission: void <init>(java.lang.String)>
+232	var	var[l1]@<java.security.Permission: void <init>(java.lang.String)>
+233	var	var[Parm 0 to <java.util.Arrays: char[] copyOf(char[],int)>]@<java.util.Arrays: char[] copyOf(char[],int)>
+234	var	var[l0]@<java.util.Arrays: char[] copyOf(char[],int)>
+235	alloc	alloc[newarray (char)[l1]]@<java.util.Arrays: char[] copyOf(char[],int)>
+236	var	var[l2]@<java.util.Arrays: char[] copyOf(char[],int)>
+237	var	var[Parm RETURN to <java.util.Arrays: char[] copyOf(char[],int)>]@<java.util.Arrays: char[] copyOf(char[],int)>
+238	var	var[Parm 0 to <java.util.Arrays: char[] copyOfRange(char[],int,int)>]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+239	var	var[l0]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+240	alloc	alloc[new java.lang.IllegalArgumentException]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+241	var	var[$stack5]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+242	alloc	alloc[new java.lang.StringBuilder]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+243	var	var[$stack6]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+244	var	global[" > "]
+245	var	var[<<java.util.Arrays: char[] copyOfRange(char[],int,int)>, " > ">]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+246	alloc	alloc[newarray (char)[l3]]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+247	var	var[l4]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+248	var	var[Parm RETURN to <java.util.Arrays: char[] copyOfRange(char[],int,int)>]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+249	var	var[Parm THIS_NODE to <qilin.microben.core.natives.SystemIn$1: void <init>()>]@<qilin.microben.core.natives.SystemIn$1: void <init>()>
+250	var	var[this]@<qilin.microben.core.natives.SystemIn$1: void <init>()>
+251	var	var[Parm 0 to <qilin.microben.core.natives.SystemIn: void main(java.lang.String[])>]@<qilin.microben.core.natives.SystemIn: void main(java.lang.String[])>
+252	var	var[args]@<qilin.microben.core.natives.SystemIn: void main(java.lang.String[])>
+253	alloc	alloc[new qilin.microben.core.natives.SystemIn$1]@<qilin.microben.core.natives.SystemIn: void main(java.lang.String[])>
+254	var	var[in]@<qilin.microben.core.natives.SystemIn: void main(java.lang.String[])>
+255	var	var[$stack3]@<qilin.microben.core.natives.SystemIn: void main(java.lang.String[])>
+256	var	var[Parm 0 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+257	var	var[a]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+258	var	var[Parm 1 to <qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+259	var	var[b]@<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>
+260	var	var[Parm RETURN to <java.lang.System: java.io.InputStream nullInputStream()>]@<java.lang.System: java.io.InputStream nullInputStream()>
+261	var	var[Parm 0 to <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>]@<java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>
+262	var	var[Parm 2 to <java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>]@<java.lang.System: void arraycopy(java.lang.Object,int,java.lang.Object,int,int)>
+263	var	var[Parm THIS_NODE to <java.lang.Throwable: java.lang.Throwable fillInStackTrace()>]@<java.lang.Throwable: java.lang.Throwable fillInStackTrace()>
+264	var	var[$stack5]@<java.lang.StringIndexOutOfBoundsException: void <init>(int)>
+265	var	var[$stack10]@<java.util.Arrays: char[] copyOfRange(char[],int,int)>
+266	var	var[Parm 0 to <java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>]@<java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>
+267	var	var[Parm RETURN to <java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>]@<java.lang.Class: java.lang.Class getPrimitiveClass(java.lang.String)>
+268	var	var[Parm RETURN to <java.lang.System: java.io.PrintStream nullPrintStream()>]@<java.lang.System: java.io.PrintStream nullPrintStream()>
+269	var	var[l0]@<java.lang.System: void checkIO()>
