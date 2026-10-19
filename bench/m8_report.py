@@ -35,7 +35,7 @@ print(f"\nЧисла |R_under|, |R_over| (on-demand для parityD) совпад
 
 # 2. Qilin graphs
 rows = list(csv.DictReader(open(os.path.join(root, "m8", "summary.csv"))))
-print("### Время на графах Qilin (медиана, 5 повторов): wall JVM, с; решатель, мс (UCFS: `ucfsTotalMs`; cfl-idr: экспорт + подпроцесс + импорт `idrTotalMs`)\n")
+print("### Время на графах Qilin (медиана ± IQR, 5 повторов): wall JVM, с / решатель, мс (Spark: `sparkMs`; UCFS: `ucfsTotalMs`; cfl-idr: `idrTotalMs` = выгрузка + подпроцесс cfl-idr (`idrSolveMs`, вкл. старт JVM) + импорт)\n")
 C = ["spark", "typed"] + [f"idr-{e}-{g}" for g in ["parity", "parityD"] for e in ["vf", "vfpb", "heappb", "heapcipb"]]
 print("| программа | " + " | ".join(C) + " |\n|---|" + "---|" * len(C))
 by = {(r["program"], r["config"]): r for r in rows}
@@ -45,7 +45,8 @@ for p in sorted({r["program"] for r in rows}):
         r = by.get((p, c))
         if not r or r["outcome"] != "ok": cells.append(r["outcome"] if r else "—"); continue
         solver = r.get("sparkMs_median") if c == "spark" else (r.get("ucfsTotalMs_median") if c == "typed" else r.get("idrTotalMs_median"))
-        cells.append(f"{r['wallS_median']} / {float(solver):.0f}")
+        siqr = r.get("sparkMs_iqr") if c == "spark" else (r.get("ucfsTotalMs_iqr") if c == "typed" else r.get("idrTotalMs_iqr"))
+        cells.append(f"{r['wallS_median']} ± {r['wallS_iqr']} / {float(solver):.0f} ± {float(siqr or 0):.0f}")
     print(f"| {p.replace('qilin.microben.core.', '')} | " + " | ".join(cells) + " |")
 print()
 
@@ -63,7 +64,7 @@ for e, name in [("vf", "vf"), ("vfpb", "vf+pb"), ("heappb", "heap+pb"), ("heapci
 
 # 4. precision per program (D8.2): for every program and encoding — R_over − R_under (parity), on-demand − R_under (parityD),
 #    variables = Spark and = Qilin 2c (of all variables), avg points-to of R_under / Spark, #May Fail Cast of R_under / Spark
-print("\n### Точность по программам (R_under грамматики parity; «=Sp»/«=2c» — переменных, совпавших со Spark/с 2c, из всех)\n")
+print("\n### Точность по программам (R_under грамматики parity; «=Sp»/«=2c» — переменных, у которых множество совпало со Spark / с Qilin 2c, из всех; переменная с неотображённым в 2c узлом считается несовпавшей с 2c, D29; «on-d.−u.» — |on-demand| − |R_under| грамматики parityD)\n")
 E = [("vf", "vf"), ("vfpb", "vf+pb"), ("heappb", "heap+pb"), ("heapcipb", "heap-CI+pb")]
 print("| программа | перем. | Spark ср. pts / mayFail | " + " | ".join(f"{n}: Diff, on-d.−u., =Sp, =2c, ср. pts, mayFail" for _, n in E) + " |")
 print("|---|---|---|" + "---|" * len(E))
