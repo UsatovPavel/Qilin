@@ -1,0 +1,8 @@
+PHASE sootSetupMs=1076
+PHASE sparkMs=180
+PHASE exportMs=7
+GRAPH {solver=typed, off=, reduce=false, sootSetupMs=1076, sparkMs=180, exportMs=7, vertices=31, vars=25, allocs=6, fields=1, edges=26, edges_ALLOC=6, edges_ASSIGN=19, edges_STORE=1, edges_LOAD=0, reachableMethods=10, ciCallEdges=10}
+PHASE sparkMetricsMs=10
+PHASE typedExportMs=4
+PHASE compareMs=2
+PHASE importMs=7

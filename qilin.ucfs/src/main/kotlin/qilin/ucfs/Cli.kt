@@ -7,22 +7,44 @@ import kotlin.system.exitProcess
 /**
  * Command-line runner: Qilin Spark -> CI constraint graph -> UCFS points-to, with per-phase timings.
  *
- *   qilin.ucfs [--solver=ucfs|ref|none] [--out=<dir>] [--check-spark] -- <Qilin options...>
+ *   qilin.ucfs [--solver=plain|typed|typed-subset|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options...>
  *
- * Prints one `STATS {json}` line to stdout (and writes `<out>/stats.json` if --out is given).
+ *  - plain    : UCFS, untyped field-sensitive points-to grammar (M3); `ucfs` is an alias
+ *  - typed    : UCFS over the typed graph (Spark's filters as gates, M4), grammar v2 [TypedPointsToShared]
+ *  - typed-subset : the same with grammar v1 [TypedPointsToGrammar] (one PT state per set of admitted tags)
+ *  - ref      : worklist Andersen without type filter (reference for plain)
+ *  - classify : plain + typed with each single Spark filter switched off; classifies plain's extra pairs
+ *  - none     : Spark and export only
+ *  --reach-only  : UCFS reachability-only mode (only SPPF range nodes; same pairs, less memory)
+ *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
+ *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
+ *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
+ *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
+ *
+ * Prints one `STATS {json}` line to stdout (and writes `<out>/stats.json`, `<out>/diffs.tsv` if --out is given).
  * Times are wall-clock milliseconds of this JVM; peak RSS is measured outside (`/usr/bin/time -v`).
  */
 fun main(args: Array<String>) {
     val sep = args.indexOf("--")
-    require(sep >= 0) { "usage: qilin.ucfs [--solver=ucfs|ref|none] [--out=<dir>] [--check-spark] -- <Qilin options>" }
+    require(sep >= 0) { "usage: qilin.ucfs [--solver=plain|typed|typed-subset|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options>" }
     val own = args.take(sep)
     val qilinArgs = args.drop(sep + 1)
-    val solver = own.firstOrNull { it.startsWith("--solver=") }?.substringAfter("=") ?: "ucfs"
+    val solver = (own.firstOrNull { it.startsWith("--solver=") }?.substringAfter("=") ?: "plain").let { if (it == "ucfs") "plain" else it }
     val out = own.firstOrNull { it.startsWith("--out=") }?.substringAfter("=")?.let { File(it) }
-    val checkSpark = "--check-spark" in own
+    val checkSpark = "--check-spark" in own || solver == "classify"
+    val metrics = "--metrics" in own
+    val reachOnly = "--reach-only" in own // UCFS keeps only SPPF range nodes (same results, less memory)
+    val reduce = "--reduce" in own // exact offline variable substitution before UCFS-typed (TypedGraph.reduced)
+    // --off=ALLOC,DISPATCH,... : typed solver with these Spark filters switched off (ablation in its own process)
+    val off = own.firstOrNull { it.startsWith("--off=") }?.substringAfter("=")?.split(",")?.filter { it.isNotBlank() }
+        ?.map { TypedGraph.Filter.valueOf(it) }?.toSet() ?: emptySet()
 
     val stats = LinkedHashMap<String, Any>()
+    val diffLines = ArrayList<String>()
     stats["solver"] = solver
+    stats["off"] = off.sorted().joinToString("+")
+    stats["reduce"] = reduce.toString()
+    stats["reachOnly"] = reachOnly.toString()
     stats["qilinArgs"] = qilinArgs.joinToString(" ")
     fun <T> phase(name: String, body: () -> T): T {
         val t0 = System.nanoTime()
@@ -31,6 +53,19 @@ fun main(args: Array<String>) {
         println("PHASE ${name}Ms=${stats["${name}Ms"]}") // printed at once: survives a later OOM
         System.out.flush()
         return r
+    }
+    fun emit() { // may be called twice (partial + final): files are overwritten
+        val heap = ManagementFactory.getMemoryMXBean().heapMemoryUsage
+        stats["heapUsedMbAtEnd"] = heap.used / (1 shl 20)
+        val json = stats.entries.joinToString(",", "{", "}") { (k, v) ->
+            "\"$k\":" + if (v is Number) v.toString() else "\"" + v.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        }
+        println("STATS $json")
+        out?.let {
+            it.mkdirs()
+            File(it, "stats.json").writeText(json + "\n")
+            File(it, "diffs.tsv").writeText((listOf("kind\tclass\tvar\tobject") + diffLines).joinToString("\n") + "\n")
+        }
     }
 
     phase("sootSetup") { QilinSession.setUp(qilinArgs) }
@@ -47,45 +82,91 @@ fun main(args: Array<String>) {
     stats["ciCallEdges"] = pta.callGraph.size()
     println("GRAPH " + stats.filterKeys { it != "qilinArgs" }) // printed before solving: survives a later OOM
     System.out.flush()
+    val sparkMetrics = if (metrics) phase("sparkMetrics") { PtsImport.qilinMetrics(pta) } else emptyMap()
+    for ((k, v) in sparkMetrics) stats["spark " + k.trimEnd(':')] = v
+
+    val variant = if (solver == "typed-subset") TypedPointsTo.Variant.SUBSET else TypedPointsTo.Variant.SHARED
+    fun typed(off: Set<TypedGraph.Filter>, prefix: String): Map<Int, Set<Int>> {
+        val tg = phase("${prefix}typedExport") { TypedGraph.build(pta, pag, off) }
+        stats["${prefix}typedVertices"] = tg.vertexCount
+        stats["${prefix}typedEdges"] = tg.edges.size
+        stats["${prefix}tags"] = tg.tagCount
+        stats["${prefix}gates"] = tg.gates.size
+        stats["${prefix}droppedAllocs"] = tg.droppedAllocs
+        val r = TypedPointsTo.solve(tg, variant = variant, reduce = reduce, reachOnly = reachOnly)
+        if (reduce) { stats["${prefix}reducedStarts"] = r.reducedStarts; stats["${prefix}reducedEdges"] = r.reducedEdges }
+        stats["${prefix}rsmStates"] = r.constraintStates
+        stats["${prefix}ucfsGraphMs"] = r.graphMillis
+        stats["${prefix}ucfsSolveMs"] = r.solveMillis
+        stats["${prefix}sppfRoots"] = r.roots
+        return r.pointsTo
+    }
+    fun plain(): Map<Int, Set<Int>> {
+        val gr = PointsToGrammar(g.fieldCount)
+        val input = phase("ucfsGraph") { UcfsPointsTo.inputGraph(g, gr, g.varIds()) }
+        val roots = phase("ucfsSolve") { org.ucfs.parser.Gll.gll(gr.startState, input, reachabilityOnly = reachOnly).parse() }
+        stats["sppfRoots"] = roots.size
+        return UcfsPointsTo.pairsOf(roots, g)
+    }
+
+    val root = SparkCompare.rootId(pta, pag)
+    val ignore = setOf(root)
+    var andersen: Map<Int, Set<Int>>? = null
+    if (solver == "classify") phase("classify") {
+        // 1) typed with each single Spark filter off and with every filter off (= Andersen, grammar v2): these are
+        //    cheap thanks to GSS sharing; their stats are written before the M3-grammar plain solve, which may OOM
+        val spark = SparkCompare.sparkSets(pta, pag)
+        val ablated = LinkedHashMap<TypedGraph.Filter, Map<Int, Set<Int>>>()
+        for (f in TypedGraph.Filter.values()) ablated[f] = typed(setOf(f), "no${f}_")
+        val allOff = typed(TypedGraph.Filter.values().toSet(), "allOff_")
+        andersen = allOff
+        stats.putAll(SparkCompare.compare(spark, allOff, ignore).stats("andersen_"))
+        val classes = SparkCompare.classify(spark, allOff, ablated, ignore)
+        for ((cls, pairs) in classes) {
+            stats["class_$cls"] = pairs.size
+            for ((v, o) in pairs.take(5)) diffLines.add("extra\t$cls\t${describe(pag.nodes[v])}\t${describe(pag.nodes[o])}")
+        }
+        for (f in TypedGraph.Filter.values()) {
+            val cf = SparkCompare.compare(spark, ablated.getValue(f), ignore)
+            stats["no${f}_extraPairs"] = cf.diffs.sumOf { it.solverOnly.size }
+            stats["no${f}_missingPairs"] = cf.diffs.sumOf { it.sparkOnly.size }
+        }
+        stats["plainM3"] = "pending"
+        emit() // partial result, survives an OOM of the plain solve below
+    }
 
     val pts: Map<Int, Set<Int>>? = when (solver) {
-        "ucfs" -> {
-            val gr = PointsToGrammar(g.fieldCount)
-            val input = phase("ucfsGraph") { UcfsPointsTo.inputGraph(g, gr, g.varIds()) }
-            val roots = phase("ucfsSolve") { org.ucfs.parser.Gll.gll(gr.startState, input).parse() }
-            stats["sppfRoots"] = roots.size
-            UcfsPointsTo.pairsOf(roots, g)
-        }
+        "plain" -> plain()
+        "classify" -> if ("--skip-m3plain" in own) null else plain().also { stats["plainM3"] = "done" }
+        "typed", "typed-subset" -> typed(off, "")
         "ref" -> phase("refSolve") { ReferenceAndersenSolver.solve(g) }
         "none" -> null
         else -> error("unknown solver $solver")
     }
     if (pts != null) stats["pairs"] = pts.values.sumOf { it.size }
-
+    if (andersen != null && pts != null) {
+        fun norm(m: Map<Int, Set<Int>>) = m.mapValues { it.value - root }.filterValues { it.isNotEmpty() }
+        stats["allOffEqualsPlain"] = norm(pts) == norm(andersen!!)
+    }
     if (checkSpark && pts != null) phase("compare") {
-        var sparkPairs = 0L
-        var missing = 0L
-        var extra = 0L
-        var varsDiffer = 0
-        for (v in g.varIds()) {
-            val spark = pta.reachingObjects(pag.nodes[v]).toCIPointsToSet().toCollection().map { pag.idOf(it) }.toSet()
-            val mine = pts[v] ?: emptySet()
-            sparkPairs += spark.size
-            missing += spark.count { it !in mine }
-            extra += mine.count { it !in spark }
-            if (spark != mine) varsDiffer++
+        val spark = SparkCompare.sparkSets(pta, pag)
+        val c = SparkCompare.compare(spark, pts, ignore)
+        stats.putAll(c.stats("oracle_"))
+        // examples: up to 20 differing variables with their differing objects
+        for (d in c.diffs.take(20)) {
+            for (o in d.sparkOnly.take(5)) diffLines.add("missing\t-\t${describe(pag.nodes[d.v])}\t${describe(pag.nodes[o])}")
+            for (o in d.solverOnly.take(5)) diffLines.add("extra\t-\t${describe(pag.nodes[d.v])}\t${describe(pag.nodes[o])}")
         }
-        stats["sparkPairs"] = sparkPairs
-        stats["sparkNotInSolver"] = missing
-        stats["solverNotInSpark"] = extra
-        stats["varsDiffer"] = varsDiffer
+        val cg = SparkCompare.derivedCallGraph(pta, pag, pts)
+        stats["cg_sites"] = cg.sites; stats["cg_sparkEdges"] = cg.sparkEdges; stats["cg_derivedEdges"] = cg.derivedEdges
+        stats["cg_missing"] = cg.missing; stats["cg_extra"] = cg.extra; stats["cg_sitesDiffer"] = cg.sitesDiffer
+        stats["cg_sparkPoly"] = cg.sparkPoly; stats["cg_derivedPoly"] = cg.derivedPoly
+
     }
-    val heap = ManagementFactory.getMemoryMXBean().heapMemoryUsage
-    stats["heapUsedMbAtEnd"] = heap.used / (1 shl 20)
-    val json = stats.entries.joinToString(",", "{", "}") { (k, v) ->
-        "\"$k\":" + if (v is Number) v.toString() else "\"" + v.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    if (metrics && pts != null) phase("import") {
+        PtsImport.inject(pta, pag, pts)
+        for ((k, v) in PtsImport.qilinMetrics(pta)) stats["$solver " + k.trimEnd(':')] = v
     }
-    println("STATS $json")
-    out?.let { it.mkdirs(); File(it, "stats.json").writeText(json + "\n") }
+    emit()
     exitProcess(0) // Qilin/Soot may leave non-daemon threads
 }

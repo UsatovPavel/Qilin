@@ -1,0 +1,16 @@
+PHASE sootSetupMs=1679
+PHASE sparkMs=730
+PHASE exportMs=19
+GRAPH {solver=classify, off=, reduce=true, sootSetupMs=1679, sparkMs=730, exportMs=19, vertices=270, vars=234, allocs=36, fields=7, edges=303, edges_ALLOC=48, edges_ASSIGN=234, edges_STORE=12, edges_LOAD=9, reachableMethods=70, ciCallEdges=107}
+PHASE sparkMetricsMs=24
+PHASE noALLOC_typedExportMs=8
+PHASE noASSIGN_typedExportMs=3
+PHASE noLOAD_typedExportMs=2
+PHASE noDISPATCH_typedExportMs=3
+PHASE noEMPTY_ARRAY_typedExportMs=2
+PHASE allOff_typedExportMs=1
+PHASE classifyMs=175
+PHASE ucfsGraphMs=1
+PHASE ucfsSolveMs=21
+PHASE compareMs=6
+PHASE importMs=13

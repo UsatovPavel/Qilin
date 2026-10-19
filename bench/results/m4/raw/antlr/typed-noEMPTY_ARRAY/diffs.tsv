@@ -1,0 +1,8 @@
+kind	class	var	object
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Lsun/net/spi/nameservice/NameServiceDescriptor;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/text/spi/DecimalFormatSymbolsProvider;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/text/spi/BreakIteratorProvider;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/nio/charset/spi/CharsetProvider;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/util/concurrent/atomic/AtomicReference;"]@-
+extra	-	var[l9]@<java.text.DecimalFormat: void append(java.lang.StringBuffer,java.lang.String,java.text.Format$FieldDelegate,java.text.FieldPosition[],java.text.Format$Field)>	alloc[new java.text.FieldPosition]@<java.text.DecimalFormat: java.text.FieldPosition[] expandAffix(java.lang.String)>
+extra	-	var[l9]@<java.text.DecimalFormat: void append(java.lang.StringBuffer,java.lang.String,java.text.Format$FieldDelegate,java.text.FieldPosition[],java.text.Format$Field)>	alloc[new java.text.FieldPosition]@<java.text.DecimalFormat: java.text.FieldPosition[] expandAffix(java.lang.String)>

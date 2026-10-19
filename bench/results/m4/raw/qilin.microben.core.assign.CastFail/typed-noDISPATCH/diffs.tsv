@@ -1,0 +1,61 @@
+kind	class	var	object
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int available()>]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[l0]@<java.io.FilterInputStream: int available()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: int read()>]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[l0]@<java.io.FilterInputStream: int read()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: long skip(long)>]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[l0]@<java.io.FilterInputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[Parm THIS_NODE to <java.io.FilterInputStream: void close()>]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: void copyReceiptFile(java.io.File,java.io.File)>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.util.zip.ZipFile$1]@<java.util.zip.ZipFile: java.io.InputStream getInputStream(java.lang.String)>
+extra	-	var[l0]@<java.io.FilterInputStream: void close()>	alloc[new java.io.BufferedInputStream]@<sun.text.normalizer.UCharacterProperty: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new java.io.ByteArrayInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new java.io.ByteArrayInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new java.io.DataInputStream]@<sun.text.normalizer.UCharacterPropertyReader: void <init>(java.io.InputStream)>
+extra	-	var[Parm THIS_NODE to <java.io.InputStream: long skip(long)>]@<java.io.InputStream: long skip(long)>	alloc[new java.io.FileInputStream]@<sun.security.util.PolicyUtil: java.io.InputStream getInputStream(java.net.URL)>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new java.io.BufferedInputStream]@<sun.jkernel.DownloadManager: java.util.Map getFileMap()>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new java.io.ByteArrayInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new java.io.ByteArrayInputStream]@<sun.text.normalizer.NormalizerImpl: void <init>()>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new java.io.DataInputStream]@<sun.text.normalizer.UCharacterPropertyReader: void <init>(java.io.InputStream)>
+extra	-	var[l0]@<java.io.InputStream: long skip(long)>	alloc[new java.io.FileInputStream]@<sun.security.util.PolicyUtil: java.io.InputStream getInputStream(java.net.URL)>
+extra	-	var[Parm THIS_NODE to <java.lang.ClassLoader: boolean checkName(java.lang.String)>]@<java.lang.ClassLoader: boolean checkName(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[l0]@<java.lang.ClassLoader: boolean checkName(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[Parm THIS_NODE to <java.lang.ClassLoader: java.io.InputStream getResourceAsStream(java.lang.String)>]@<java.lang.ClassLoader: java.io.InputStream getResourceAsStream(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[l0]@<java.lang.ClassLoader: java.io.InputStream getResourceAsStream(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[Parm THIS_NODE to <java.lang.ClassLoader: java.lang.Class findBootstrapClassOrNull(java.lang.String)>]@<java.lang.ClassLoader: java.lang.Class findBootstrapClassOrNull(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[l0]@<java.lang.ClassLoader: java.lang.Class findBootstrapClassOrNull(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[Parm THIS_NODE to <java.lang.ClassLoader: java.lang.Class findLoadedClass(java.lang.String)>]@<java.lang.ClassLoader: java.lang.Class findLoadedClass(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[l0]@<java.lang.ClassLoader: java.lang.Class findLoadedClass(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[Parm THIS_NODE to <java.lang.ClassLoader: java.lang.Class loadClass(java.lang.String)>]@<java.lang.ClassLoader: java.lang.Class loadClass(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>
+extra	-	var[l0]@<java.lang.ClassLoader: java.lang.Class loadClass(java.lang.String)>	alloc[new java.util.ResourceBundle$RBClassLoader]@<java.util.ResourceBundle$RBClassLoader$1: java.util.ResourceBundle$RBClassLoader run()>

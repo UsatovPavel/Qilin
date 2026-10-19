@@ -1,0 +1,8 @@
+kind	class	var	object
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/net/InetAddress;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/util/concurrent/atomic/AtomicReference;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/security/UnresolvedPermission;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Lorg/apache/lucene/store/FSDirectory;"]@-
+extra	-	var[l6]@<java.security.Provider$Service: boolean supportsKeyClass(java.security.Key)>	alloc[class "Ljava/util/Random;"]@-
+extra	-	var[l9]@<java.text.DecimalFormat: void append(java.lang.StringBuffer,java.lang.String,java.text.Format$FieldDelegate,java.text.FieldPosition[],java.text.Format$Field)>	alloc[new java.text.FieldPosition]@<java.text.DecimalFormat: java.text.FieldPosition[] expandAffix(java.lang.String)>
+extra	-	var[l9]@<java.text.DecimalFormat: void append(java.lang.StringBuffer,java.lang.String,java.text.Format$FieldDelegate,java.text.FieldPosition[],java.text.Format$Field)>	alloc[new java.text.FieldPosition]@<java.text.DecimalFormat: java.text.FieldPosition[] expandAffix(java.lang.String)>

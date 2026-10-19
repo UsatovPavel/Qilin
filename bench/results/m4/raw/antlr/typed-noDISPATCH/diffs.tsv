@@ -1,0 +1,45 @@
+kind	class	var	object
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: antlr.Lookahead look(int)>]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.OneOrMoreBlock]@<antlr.MakeGrammar: void oneOrMoreSubRule()>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: antlr.Lookahead look(int)>]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.RuleBlock]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: antlr.Lookahead look(int)>]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.ZeroOrMoreBlock]@<antlr.MakeGrammar: void zeroOrMoreSubRule()>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: antlr.Lookahead look(int)>]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.SynPredBlock]@<antlr.MakeGrammar: void synPred()>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: antlr.Lookahead look(int)>]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[this]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.OneOrMoreBlock]@<antlr.MakeGrammar: void oneOrMoreSubRule()>
+extra	-	var[this]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.RuleBlock]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[this]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.ZeroOrMoreBlock]@<antlr.MakeGrammar: void zeroOrMoreSubRule()>
+extra	-	var[this]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.SynPredBlock]@<antlr.MakeGrammar: void synPred()>
+extra	-	var[this]@<antlr.AlternativeBlock: antlr.Lookahead look(int)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: boolean getAutoGen()>]@<antlr.AlternativeBlock: boolean getAutoGen()>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[this]@<antlr.AlternativeBlock: boolean getAutoGen()>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: java.lang.String toString()>]@<antlr.AlternativeBlock: java.lang.String toString()>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[this]@<antlr.AlternativeBlock: java.lang.String toString()>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: void generate()>]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.OneOrMoreBlock]@<antlr.MakeGrammar: void oneOrMoreSubRule()>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: void generate()>]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.RuleBlock]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: void generate()>]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.ZeroOrMoreBlock]@<antlr.MakeGrammar: void zeroOrMoreSubRule()>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: void generate()>]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.SynPredBlock]@<antlr.MakeGrammar: void synPred()>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: void generate()>]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[this]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.OneOrMoreBlock]@<antlr.MakeGrammar: void oneOrMoreSubRule()>
+extra	-	var[this]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.RuleBlock]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[this]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.ZeroOrMoreBlock]@<antlr.MakeGrammar: void zeroOrMoreSubRule()>
+extra	-	var[this]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.SynPredBlock]@<antlr.MakeGrammar: void synPred()>
+extra	-	var[this]@<antlr.AlternativeBlock: void generate()>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[Parm THIS_NODE to <antlr.AlternativeBlock: void setOption(antlr.Token,antlr.Token)>]@<antlr.AlternativeBlock: void setOption(antlr.Token,antlr.Token)>	alloc[new antlr.RuleBlock]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[this]@<antlr.AlternativeBlock: void setOption(antlr.Token,antlr.Token)>	alloc[new antlr.RuleBlock]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[Parm THIS_NODE to <antlr.BlockEndElement: antlr.Lookahead look(int)>]@<antlr.BlockEndElement: antlr.Lookahead look(int)>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[Parm THIS_NODE to <antlr.BlockEndElement: antlr.Lookahead look(int)>]@<antlr.BlockEndElement: antlr.Lookahead look(int)>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: antlr.RuleBlock createNextTokenRule(antlr.Grammar,antlr.collections.impl.Vector,java.lang.String)>
+extra	-	var[this]@<antlr.BlockEndElement: antlr.Lookahead look(int)>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[this]@<antlr.BlockEndElement: antlr.Lookahead look(int)>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: antlr.RuleBlock createNextTokenRule(antlr.Grammar,antlr.collections.impl.Vector,java.lang.String)>
+extra	-	var[Parm THIS_NODE to <antlr.BlockEndElement: java.lang.String toString()>]@<antlr.BlockEndElement: java.lang.String toString()>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[Parm THIS_NODE to <antlr.BlockEndElement: java.lang.String toString()>]@<antlr.BlockEndElement: java.lang.String toString()>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: antlr.RuleBlock createNextTokenRule(antlr.Grammar,antlr.collections.impl.Vector,java.lang.String)>
+extra	-	var[this]@<antlr.BlockEndElement: java.lang.String toString()>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: void defineRuleName(antlr.Token,java.lang.String,boolean,java.lang.String)>
+extra	-	var[this]@<antlr.BlockEndElement: java.lang.String toString()>	alloc[new antlr.RuleEndElement]@<antlr.MakeGrammar: antlr.RuleBlock createNextTokenRule(antlr.Grammar,antlr.collections.impl.Vector,java.lang.String)>
+extra	-	var[Parm 0 to <antlr.CSharpCodeGenerator: antlr.CSharpBlockFinishingInfo genCommonBlock(antlr.AlternativeBlock,boolean)>]@<antlr.CSharpCodeGenerator: antlr.CSharpBlockFinishingInfo genCommonBlock(antlr.AlternativeBlock,boolean)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[blk]@<antlr.CSharpCodeGenerator: antlr.CSharpBlockFinishingInfo genCommonBlock(antlr.AlternativeBlock,boolean)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[Parm 0 to <antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>]@<antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>	alloc[new antlr.OneOrMoreBlock]@<antlr.MakeGrammar: void oneOrMoreSubRule()>
+extra	-	var[Parm 0 to <antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>]@<antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>	alloc[new antlr.ZeroOrMoreBlock]@<antlr.MakeGrammar: void zeroOrMoreSubRule()>
+extra	-	var[Parm 0 to <antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>]@<antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[blk]@<antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>	alloc[new antlr.OneOrMoreBlock]@<antlr.MakeGrammar: void oneOrMoreSubRule()>
+extra	-	var[blk]@<antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>	alloc[new antlr.ZeroOrMoreBlock]@<antlr.MakeGrammar: void zeroOrMoreSubRule()>
+extra	-	var[blk]@<antlr.CSharpCodeGenerator: void gen(antlr.AlternativeBlock)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[Parm 1 to <antlr.CSharpCodeGenerator: void genAlt(antlr.Alternative,antlr.AlternativeBlock)>]@<antlr.CSharpCodeGenerator: void genAlt(antlr.Alternative,antlr.AlternativeBlock)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
+extra	-	var[blk]@<antlr.CSharpCodeGenerator: void genAlt(antlr.Alternative,antlr.AlternativeBlock)>	alloc[new antlr.TreeElement]@<antlr.MakeGrammar: void beginTree(antlr.Token)>
