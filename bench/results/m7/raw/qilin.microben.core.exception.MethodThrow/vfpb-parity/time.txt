@@ -1,18 +1,18 @@
 	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m7-bin/bin/qilin.ucfs --solver=idr --idr-jar=/home/usatovpavel/edu/Diploma_work_Local/work/cflidr-bin/cfl-idr-with-gll-all.jar --idr-encoding=vfpb --idr-grammar=parity --idr-set=over --idr-andersen --check-spark --metrics --cs-oracle=2c --dump-pts=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/bench/results/m7/raw/qilin.microben.core.exception.MethodThrow/vfpb-parity/pts.tsv --out=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/bench/results/m7/raw/qilin.microben.core.exception.MethodThrow/vfpb-parity -- -apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.exception.MethodThrow -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m7/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
-	User time (seconds): 22.53
-	System time (seconds): 1.07
-	Percent of CPU this job got: 539%
-	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:04.38
+	User time (seconds): 16.17
+	System time (seconds): 0.80
+	Percent of CPU this job got: 545%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.11
 	Average shared text size (kbytes): 0
 	Average unshared data size (kbytes): 0
 	Average stack size (kbytes): 0
 	Average total size (kbytes): 0
-	Maximum resident set size (kbytes): 366088
+	Maximum resident set size (kbytes): 367572
 	Average resident set size (kbytes): 0
 	Major (requiring I/O) page faults: 0
-	Minor (reclaiming a frame) page faults: 115984
-	Voluntary context switches: 21406
-	Involuntary context switches: 873
+	Minor (reclaiming a frame) page faults: 117004
+	Voluntary context switches: 18453
+	Involuntary context switches: 461
 	Swaps: 0
 	File system inputs: 0
 	File system outputs: 104

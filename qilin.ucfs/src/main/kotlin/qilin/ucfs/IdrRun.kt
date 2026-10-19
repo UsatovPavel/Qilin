@@ -32,9 +32,17 @@ object IdrRun {
     fun checkMap(idr: IdrExport, map: File) {
         val lines = map.readLines().drop(1)
         check(lines.size == idr.vertexCount) { "map has ${lines.size} vertices, export ${idr.vertexCount}" }
-        for ((i, n) in idr.pag.nodes.withIndex()) {
-            val desc = lines[i].split("\t", limit = 3)[2]
-            check(desc == describe(n).replace('\t', ' ').replace('\n', ' ')) { "map line $i: '$desc' vs ${describe(n)}" }
+        for ((i, line) in lines.withIndex()) {
+            val (id, kind, desc) = line.split("\t", limit = 3)
+            check(id.toInt() == i) { "map line $i has id $id" }
+            if (i < idr.pag.nodes.size) {
+                val n = idr.pag.nodes[i]
+                check(kind == (if (idr.pag.graph.isAlloc[i]) "alloc" else "var")) { "map line $i: kind $kind" }
+                check(desc == describe(n).replace('\t', ' ').replace('\n', ' ')) { "map line $i: '$desc' vs ${describe(n)}" }
+            } else {
+                val j = i - idr.pag.nodes.size
+                check(kind == idr.extraKind[j] && desc.toInt() == idr.extraBase[j]) { "map line $i: $kind/$desc vs ${idr.extraKind[j]}/${idr.extraBase[j]}" }
+            }
         }
     }
 

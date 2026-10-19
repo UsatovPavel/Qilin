@@ -1,0 +1,9 @@
+{
+ "vars": 45178,
+ "allocs": 6401,
+ "vfEdges": 112679,
+ "enteringSites": 24622,
+ "returningSites": 9519,
+ "pbLoopEdges": 1173303835,
+ "pbExtraVertices": 51579
+}

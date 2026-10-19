@@ -1,0 +1,36 @@
+Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.LinkedHashMap.newTreeNode(LinkedHashMap.java:296)
+	at java.base/java.util.HashMap$TreeNode.putTreeVal(HashMap.java:2165)
+	at java.base/java.util.HashMap.putVal(HashMap.java:645)
+	at java.base/java.util.HashMap.put(HashMap.java:619)
+	at java.base/java.util.HashSet.add(HashSet.java:230)
+	at qilin.ucfs.IdrExport$Companion.build(IdrExport.kt:165)
+	at qilin.ucfs.CliKt.main$lambda$32(Cli.kt:166)
+	at qilin.ucfs.CliKt$$Lambda/0x0000000019130cd0.invoke(Unknown Source)
+	at qilin.ucfs.CliKt.main$phase(Cli.kt:58)
+	at qilin.ucfs.CliKt.main(Cli.kt:166)
+Command exited with non-zero status 1
+	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m7-bin/bin/qilin.ucfs --solver=idr --idr-jar=/home/usatovpavel/edu/Diploma_work_Local/work/cflidr-bin/cfl-idr-with-gll-all.jar --idr-encoding=heapcipb --idr-grammar=parity --check-spark --metrics --out=bench/results/m7/castfail/e2e-heapcipb-parity -- -apppath /home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.CastFail -se -jre=/home/usatovpavel/edu/Diploma_work_Local/repository/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
+	User time (seconds): 2210.76
+	System time (seconds): 35.03
+	Percent of CPU this job got: 787%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:45.24
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 19225640
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 4992518
+	Voluntary context switches: 278941
+	Involuntary context switches: 28968
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1
+exit=1
