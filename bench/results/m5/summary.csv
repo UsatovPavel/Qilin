@@ -1,23 +1,23 @@
 program,config,outcome,reps,wallS_median,wallS_iqr,peakRssMb_median,peakRssMb_iqr,sootSetupMs_median,sootSetupMs_iqr,sparkMs_median,sparkMs_iqr,exportMs_median,exportMs_iqr,vertices,edges,reachableMethods,typedExportMs_median,typedExportMs_iqr,ucfsGraphMs_median,ucfsGraphMs_iqr,ucfsSolveMs_median,ucfsSolveMs_iqr,injectMs_median,injectMs_iqr,ucfsTotalMs_median,ucfsTotalMs_iqr,pairs,reducedStarts,reducedEdges
 antlr,spark,ok,5,33.73,18.74,2214.816,302.609,3093,3245.0,30312,15047.0,651,260.0,70109,129561,8265,,,,,,,,,,,,,
-antlr,typed,OOM@rep0,0,,,,,,,,,,,,,,,,,,,,,,,,,,
-antlr,typed-reduce,OOM@rep0,0,,,,,,,,,,,,,,,,,,,,,,,,,,
+antlr,typed,OOM@rep0 in ucfsSolve (Gll.parse),0,,,,,,,,,,,,,,,,,,,,,,,,,,
+antlr,typed-reduce,OOM@rep0 in ucfsSolve (Gll.parse),0,,,,,,,,,,,,,,,,,,,,,,,,,,
 antlr,typed-reduce-ro,ok,5,292.84,11.27,11245.285,501.699,2088,1446.0,21426,1724.0,382,18.0,70109,129561,8265,1299,78.0,129,15.0,262431,12112.0,884,286.0,265085,12640.0,5096958,28042,83078
 antlr,typed-ro,ok,5,537.81,173.16,15040.062,848.43,2448,1237.0,21883,15557.0,285,219.0,70109,129561,8265,972,564.0,134,60.0,490802,169314.0,1510,717.0,495031,169705.0,5096958,,
 luindex,spark,ok,5,23.76,1.47,1840.805,29.816,1407,171.0,21732,1305.0,334,18.0,58146,104191,7482,,,,,,,,,,,,,
-luindex,typed,OOM@rep0,0,,,,,,,,,,,,,,,,,,,,,,,,,,
+luindex,typed,OOM@rep0 in ucfsSolve (Gll.parse),0,,,,,,,,,,,,,,,,,,,,,,,,,,
 luindex,typed-reduce,ok,5,420.5,14.21,16472.691,550.039,1467,463.0,20770,8670.0,330,204.0,58146,104191,7482,1320,844.0,136,47.0,392007,12399.0,658,430.0,395493,13732.0,3394619,23569,67167
 luindex,typed-reduce-ro,ok,5,163.06,5.2,8921.211,639.73,1149,264.0,16898,382.0,245,32.0,58146,104191,7482,1094,97.0,92,9.0,141831,5368.0,406,543.0,143580,4968.0,3394619,23569,67167
 luindex,typed-ro,ok,5,343.37,96.03,11824.844,971.812,1300,356.0,22052,586.0,400,53.0,58146,104191,7482,1370,122.0,163,55.0,310606,55858.0,835,293.0,314120,56103.0,3394619,,
 pmd,spark,ok,5,40.9,3.2,2288.438,141.363,2409,101.0,37420,3118.0,567,338.0,99315,181543,12480,,,,,,,,,,,,,
 pmd,typed-reduce-ro,ok,5,384.37,3.91,16335.105,803.113,2239,636.0,21949,615.0,351,33.0,99315,181543,12480,2316,97.0,127,4.0,349026,9217.0,1427,829.0,353721,8447.0,7680598,41207,117841
-qilin.microben.core.assign.CastFail,plain,OOM@rep0,0,,,,,,,,,,,,,,,,,,,,,,,,,,
+qilin.microben.core.assign.CastFail,plain,OOM@rep0 in ucfsSolve (Gll.parse),0,,,,,,,,,,,,,,,,,,,,,,,,,,
 qilin.microben.core.assign.CastFail,spark,ok,5,19.5,1.99,1562.594,73.047,1015,293.0,17568,1735.0,270,100.0,51579,93486,6721,,,,,,,,,,,,,
 qilin.microben.core.assign.CastFail,typed,ok,5,387.98,126.89,17333.336,69.691,992,57.0,16008,1669.0,213,68.0,51579,93486,6721,885,445.0,108,34.0,367376,122986.0,511,132.0,368920,123834.0,2850552,,
 qilin.microben.core.assign.CastFail,typed-reduce,ok,5,382.65,43.69,12524.062,934.004,1891,946.0,21699,6166.0,308,197.0,51579,93486,6721,1360,645.0,115,55.0,341049,37291.0,626,230.0,345842,38045.0,2850552,20788,59898
 qilin.microben.core.assign.CastFail,typed-reduce-ro,ok,5,164.7,13.47,7100.023,276.816,1427,615.0,20345,1620.0,311,60.0,51579,93486,6721,1280,191.0,125,7.0,138876,16281.0,502,53.0,141331,15959.0,2850552,20788,59898
 qilin.microben.core.assign.CastFail,typed-ro,ok,5,206.04,52.34,10058.176,751.332,908,114.0,16208,7261.0,227,186.0,51579,93486,6721,848,939.0,81,197.0,184922,42060.0,469,120.0,186759,44412.0,2850552,,
-qilin.microben.core.assign.CastFail,typed-subset,OOM@rep0,0,,,,,,,,,,,,,,,,,,,,,,,,,,
+qilin.microben.core.assign.CastFail,typed-subset,OOM@rep0 in ucfsSolve (Gll.parse),0,,,,,,,,,,,,,,,,,,,,,,,,,,
 qilin.microben.core.field.FieldSensitivity1,plain,ok,5,1.89,0.11,382.719,13.848,1387,110.0,219,50.0,9,1.0,42,41,11,,,2,0.0,20,5.0,7,0.0,38,5.0,45,,
 qilin.microben.core.field.FieldSensitivity1,spark,ok,5,1.71,0.44,376.621,8.629,1284,353.0,204,37.0,8,1.0,42,41,11,,,,,,,,,,,,,
 qilin.microben.core.field.FieldSensitivity1,typed,ok,5,1.83,0.06,383.172,9.016,1358,104.0,209,16.0,9,1.0,42,41,11,4,0.0,10,1.0,14,1.0,7,0.0,42,2.0,45,,

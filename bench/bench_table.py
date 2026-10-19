@@ -29,6 +29,22 @@ def wall(t):
     return sum(v * 60 ** i for i, v in enumerate(reversed(parts)))
 
 
+def fail_phase(cfg, d, text):
+    """the phase that did not finish: the one after the last PHASE line printed by the CLI (+ a hint from the stack)"""
+    seq = ["sootSetup", "spark", "export"] + (["idrExport", "idrSolve"] if cfg.startswith("idr") else
+           (["ucfsGraph", "ucfsSolve"] if cfg == "plain" else ["typedExport", "ucfsGraph", "ucfsSolve"])) + ["inject"]
+    done = []
+    f = os.path.join(d, "phases.txt")
+    if os.path.exists(f):
+        done = [m.group(1) for m in re.finditer(r"^PHASE (\w+)Ms=", open(f).read(), re.M)]
+    nxt = next((p for p in seq if p not in done), "after inject")
+    # typed configurations time the UCFS input graph and the solve inside one call (no PHASE lines of their own):
+    # the stack trace tells which one failed
+    if nxt in ("ucfsGraph", "ucfsSolve") and "org.ucfs.parser" in text:
+        return "ucfsSolve (Gll.parse)"
+    return nxt
+
+
 PH = ["sootSetupMs", "sparkMs", "exportMs", "typedExportMs", "ucfsGraphMs", "ucfsSolveMs", "idrExportMs", "idrSolveMs", "injectMs"]
 rows = []
 for prog in sorted(os.listdir(raw)):
@@ -42,6 +58,7 @@ for prog in sorted(os.listdir(raw)):
             if ex != 0:
                 tail = t + (open(os.path.join(d, "log.tail")).read() if os.path.exists(os.path.join(d, "log.tail")) else "")
                 outcome = ("OOM" if "OutOfMemoryError" in tail else "timeout" if ex == 124 else f"fail({ex})") + f"@{r}"
+                outcome += " in " + fail_phase(cfg, d, tail)
                 break
             if r == "rep0": continue
             s = json.load(open(os.path.join(d, "stats.json")))
