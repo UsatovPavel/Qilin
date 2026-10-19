@@ -1,0 +1,40 @@
+Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
+	at org.ucfs.sppf.SppfStorage.makeNode(SppfStorage.kt:27)
+	at org.ucfs.sppf.SppfStorage.addNode(SppfStorage.kt:89)
+	at org.ucfs.sppf.SppfStorage.addIntermediateNode(SppfStorage.kt:70)
+	at org.ucfs.parser.IGll$DefaultImpls.handleTerminalEdge(IGll.kt:111)
+	at org.ucfs.parser.Gll.handleTerminalEdge(Gll.kt:18)
+	at org.ucfs.intersection.IntersectionEngine.handleEdges(IntersectionEngine.kt:27)
+	at org.ucfs.parser.Gll.handleDescriptor(Gll.kt:94)
+	at org.ucfs.parser.IGll$DefaultImpls.parse(IGll.kt:35)
+	at org.ucfs.parser.Gll.parse(Gll.kt:18)
+	at qilin.ucfs.TypedPointsTo.solveSubset(TypedPointsTo.kt:165)
+	at qilin.ucfs.TypedPointsTo.solve(TypedPointsTo.kt:156)
+	at qilin.ucfs.TypedPointsTo.solve$default(TypedPointsTo.kt:142)
+	at qilin.ucfs.CliKt.main$typed(Cli.kt:108)
+	at qilin.ucfs.CliKt.main(Cli.kt:153)
+Command exited with non-zero status 1
+	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m5-bin/bin/qilin.ucfs --solver=typed-subset --inject --out=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/bench/results/m5/raw/qilin.microben.core.assign.CastFail/typed-subset/rep0 -- -apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.CastFail -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
+	User time (seconds): 12948.00
+	System time (seconds): 54.46
+	Percent of CPU this job got: 1103%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 19:38.62
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 17763556
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 6538141
+	Voluntary context switches: 428496
+	Involuntary context switches: 289773
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1
+exit=1

@@ -1,0 +1,8 @@
+06:15:36.708 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1823
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=20518
+PHASE exportMs=325
+GRAPH {solver=plain, off=, reduce=false, reachOnly=false, sootSetupMs=1823, sparkMs=20518, exportMs=325, vertices=51579, vars=45178, allocs=6401, fields=1356, edges=93486, edges_ALLOC=9801, edges_ASSIGN=76476, edges_STORE=3001, edges_LOAD=4208, reachableMethods=6721, ciCallEdges=38997}
+PHASE ucfsGraphMs=48

@@ -1,0 +1,10 @@
+08:12:43.687 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/dacapo2006/luindex.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m5/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1375
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$7a786ce5eb4659fde72470ff1c76d2d14ea17fa8: void <init>()>
+Context-Insensitive ...
+include implicit entry!
+#EntrySize:15
+PHASE sparkMs=31994
+PHASE exportMs=413
+GRAPH {solver=typed, off=, reduce=false, reachOnly=false, sootSetupMs=1375, sparkMs=31994, exportMs=413, vertices=58146, vars=50798, allocs=7348, fields=1571, edges=104191, edges_ALLOC=11359, edges_ASSIGN=84214, edges_STORE=3728, edges_LOAD=4890, reachableMethods=7482, ciCallEdges=43223}
+PHASE typedExportMs=1415
