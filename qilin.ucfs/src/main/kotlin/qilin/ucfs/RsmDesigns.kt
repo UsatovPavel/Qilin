@@ -266,7 +266,8 @@ abstract class RsmDesign(val tg: TypedGraph) {
 }
 
 object RsmSolve {
-    class Out(val pointsTo: Map<Int, Set<Int>>, val graphMillis: Long, val solveMillis: Long, val states: Int, val roots: Int)
+    class Out(val pointsTo: Map<Int, Set<Int>>, val graphMillis: Long, val solveMillis: Long, val states: Int, val roots: Int,
+              val solveCpuMillis: Long = -1)
 
     fun solve(tg0: TypedGraph, design: String, vars: Collection<Int>, reduce: Boolean, reachOnly: Boolean, profile: Boolean): Out {
         val (tg, rep) = if (reduce) tg0.reduced() else tg0 to IntArray(tg0.vertexCount) { it }
@@ -275,6 +276,8 @@ object RsmSolve {
         val repVars = vars.map { rep[it] }.distinct()
         val input = d.inputGraph(d.starts(repVars))
         val t1 = System.nanoTime()
+        val mx = java.lang.management.ManagementFactory.getThreadMXBean()
+        val c1 = mx.currentThreadCpuTime
         val gll = Gll.gll(d.startState, input, reachabilityOnly = reachOnly)
         var roots: Set<org.ucfs.sppf.node.RangeSppfNode<Int>> = gll.parse()
         if (d is RsmDesign.FtFirst && d.noFictive) {
@@ -292,6 +295,7 @@ object RsmSolve {
             roots = all
         }
         val t2 = System.nanoTime()
+        val c2 = mx.currentThreadCpuTime
         if (profile) RsmProfile.report(gll, d)
         val nBase = tg.base.nodes.size
         val byRep = HashMap<Int, MutableSet<Int>>()
@@ -304,6 +308,6 @@ object RsmSolve {
         }
         val res = HashMap<Int, Set<Int>>()
         for (v in vars) byRep[rep[v]]?.let { res[v] = it }
-        return Out(res, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, d.states, roots.size)
+        return Out(res, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, d.states, roots.size, (c2 - c1) / 1_000_000)
     }
 }
