@@ -36,7 +36,9 @@ abstract class RsmDesign(val tg: TypedGraph) {
 
     /** start vertices for the requested variables */
     open fun starts(vars: Collection<Int>): Collection<Int> =
-        if (rootsFromVariables) vars else (0 until tg.vertexCount).filter { tg.isAlloc(it) }
+        if (rootsFromVariables) vars
+        else if (this is FtFirst && noFictive) (0 until tg.vertexCount).filter { tg.isAlloc(it) && !tg.tagEmptyArray[tg.tagOf[it]] }
+        else (0 until tg.vertexCount).filter { tg.isAlloc(it) }
 
     fun inputGraph(starts: Collection<Int>): InputGraph<Int, TerminalInputLabel> {
         val g = InputGraph<Int, TerminalInputLabel>()
@@ -223,7 +225,7 @@ abstract class RsmDesign(val tg: TypedGraph) {
             require(o.all { it in setOf("g", "ld", "st", "s", "nf", "al") }) { "unknown option in --rsm=$name" }
             return when (parts[0]) {
                 "v2" -> V2(tg, o)
-                "ft" -> { require("nf" !in o) { "nf needs a single start nonterminal (v2)" }; FtFirst(tg, o) }
+                "ft" -> FtFirst(tg, o)
                 else -> error("unknown --rsm=$name (v2|ft[+g][+ld][+st][+s][+nf])")
             }
         }
@@ -251,10 +253,14 @@ abstract class RsmDesign(val tg: TypedGraph) {
         override val sites = "s" in o
         override val startState: RsmState
         private val ve = Nonterminal("VE")
+        /** with nf: two parses without a fictive start (FT at non-empty objects, VE at empty arrays), results from the GSS */
+        val noFictive = "nf" in o
+        val ftStart: RsmState get() = ft.startState
+        val veStart: RsmState get() = ve.startState
         init {
             buildPT("g" in o, "ld" in o, "al" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
             buildFT(ve, "VE", emptyArrays = true)
-            startState = fictive(ft, ve)
+            startState = if (noFictive) ft.startState else fictive(ft, ve)
         }
     }
 }
@@ -270,7 +276,21 @@ object RsmSolve {
         val input = d.inputGraph(d.starts(repVars))
         val t1 = System.nanoTime()
         val gll = Gll.gll(d.startState, input, reachabilityOnly = reachOnly)
-        val roots = gll.parse()
+        var roots: Set<org.ucfs.sppf.node.RangeSppfNode<Int>> = gll.parse()
+        if (d is RsmDesign.FtFirst && d.noFictive) {
+            // results = ranges popped from the GSS nodes (FT.start, o) of the start objects; then VE for empty arrays
+            fun popped(g: Gll<Int, TerminalInputLabel>, st: RsmState) =
+                g.ctx.gss.nodes.keys.filter { it.rsm === st }.flatMap { it.popped }
+            val all = HashSet(popped(gll, d.ftStart))
+            val empties = (0 until tg.vertexCount).filter { tg.isAlloc(it) && tg.tagEmptyArray[tg.tagOf[it]] }
+            if (empties.isNotEmpty()) {
+                val in2 = d.inputGraph(empties)
+                val g2 = Gll.gll(d.veStart, in2, reachabilityOnly = reachOnly)
+                g2.parse()
+                all.addAll(popped(g2, d.veStart))
+            }
+            roots = all
+        }
         val t2 = System.nanoTime()
         if (profile) RsmProfile.report(gll, d)
         val nBase = tg.base.nodes.size
