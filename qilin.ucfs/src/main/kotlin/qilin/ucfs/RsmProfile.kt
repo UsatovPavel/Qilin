@@ -17,7 +17,16 @@ object RsmProfile {
         @Suppress("UNCHECKED_CAST")
         val handled = hf.get(ctx.descriptors) as Set<Descriptor<Int>>
         val byRole = HashMap<String, Long>()
-        for (desc in handled) byRole.merge(d.role[desc.rsmState] ?: desc.rsmState.id, 1L, Long::plus)
+        val scansByRole = HashMap<String, Long>()
+        var edgeScans = 0L; var rsmEdgeHits = 0L
+        for (desc in handled) {
+            val r = d.role[desc.rsmState] ?: desc.rsmState.id
+            byRole.merge(r, 1L, Long::plus)
+            // IntersectionEngine scans every input edge of the descriptor's vertex and looks its terminal up in the state
+            val es = ctx.input.getEdges(desc.inputPosition)
+            edgeScans += es.size; scansByRole.merge(r, es.size.toLong(), Long::plus)
+            for (e in es) { val term = e.label.terminal; if (term != null && desc.rsmState.getTerminalEdge(term) != null) rsmEdgeHits++ }
+        }
         val gssByNt = HashMap<String, Long>()
         var gssEdges = 0L; var popped = 0L
         for (n in ctx.gss.nodes.keys) {
@@ -27,6 +36,8 @@ object RsmProfile {
         }
         val sf = SppfStorage::class.java.getDeclaredField("createdSppfNodes").apply { isAccessible = true }
         val sppf = (sf.get(ctx.sppfStorage) as Map<*, *>).size
+        println("PROFILE-SCANS edgeScans=$edgeScans terminalMatches=$rsmEdgeHits")
+        for ((r, c) in scansByRole.entries.sortedByDescending { it.value }.take(8)) println("PROFILE-SCANS-STATE $r $c")
         println("PROFILE descriptors=${handled.size} gssNodes=${ctx.gss.nodes.size} gssEdges=$gssEdges popped=$popped sppfNodes=$sppf rsmStates=${d.states}")
         for ((r, c) in byRole.entries.sortedByDescending { it.value }) println("PROFILE-STATE $r $c")
         for ((nt, c) in gssByNt.entries.sortedByDescending { it.value }) println("PROFILE-GSS $nt $c")
