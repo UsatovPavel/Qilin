@@ -81,29 +81,41 @@ abstract class RsmDesign(val tg: TypedGraph) {
     protected val fp = Array(tg.fieldCount) { Nonterminal("FP_$it") }
     protected val fl = Array(tg.fieldCount) { Nonterminal("FL_$it") }
 
+    /** state that walks copy chains inside PT (option al), or null */
+    private var walk: RsmState? = null
+
     /**
      * PT -> alloc_t | assign PT | gate_k PT tag_t (t ∈ P_k) | load_f PT FP_f.
      * [shareGate]: gate_k G_k with G_k -> PT tag_t (t ∈ P_k), one GSS node per (gate, source variable);
      * [shareLoad]: load_f LD_f with LD_f -> PT FP_f, one GSS node per (field, base variable).
      */
-    protected fun buildPT(shareGate: Boolean = false, shareLoad: Boolean = false) {
+    protected fun buildPT(shareGate: Boolean = false, shareLoad: Boolean = false, assignLoop: Boolean = false) {
         val p0 = st(pt, "PT.start", start = true)
         val pF = st(pt, "PT.final", final = true)
         for (tag in 0 until tg.tagCount) p0.addEdge(t("alloc_$tag"), pF)
-        val p1 = st(pt, "PT.afterAssign")
-        p0.addEdge(t("assign"), p1); p1.addEdge(pt, pF)
+        if (assignLoop) {
+            // PT -> assign* (alloc_t | gate_k PT tag_t | load_f PT FP_f): walk copy chains inside the box (no GSS call
+            // per assign edge, but no sharing of the intermediate variables' results either)
+            val pw = st(pt, "PT.walk")
+            p0.addEdge(t("assign"), pw); pw.addEdge(t("assign"), pw)
+            for (tag in 0 until tg.tagCount) pw.addEdge(t("alloc_$tag"), pF)
+            walk = pw
+        } else {
+            val p1 = st(pt, "PT.afterAssign")
+            p0.addEdge(t("assign"), p1); p1.addEdge(pt, pF)
+        }
         for ((k, p) in tg.gates.withIndex()) {
             if (shareGate) {
                 val gk = Nonterminal("G_$k")
                 val g1 = st(pt, "PT.afterGate")
-                p0.addEdge(t("gate_$k"), g1); g1.addEdge(gk, pF)
+                p0.addEdge(t("gate_$k"), g1); walk?.addEdge(t("gate_$k"), g1); g1.addEdge(gk, pF)
                 val q0 = st(gk, "G.start", start = true); val q1 = st(gk, "G.checkTag"); val qF = st(gk, "G.final", final = true)
                 q0.addEdge(pt, q1)
                 var tag = p.nextSetBit(0)
                 while (tag >= 0) { q1.addEdge(t("tag_$tag"), qF); tag = p.nextSetBit(tag + 1) }
             } else {
                 val g1 = st(pt, "PT.afterGate"); val g2 = st(pt, "PT.gateCheckTag")
-                p0.addEdge(t("gate_$k"), g1); g1.addEdge(pt, g2)
+                p0.addEdge(t("gate_$k"), g1); walk?.addEdge(t("gate_$k"), g1); g1.addEdge(pt, g2)
                 var tag = p.nextSetBit(0)
                 while (tag >= 0) { g2.addEdge(t("tag_$tag"), pF); tag = p.nextSetBit(tag + 1) }
             }
@@ -112,12 +124,12 @@ abstract class RsmDesign(val tg: TypedGraph) {
             if (shareLoad) {
                 val ld = Nonterminal("LD_$f")
                 val l1 = st(pt, "PT.afterLoad")
-                p0.addEdge(t("load_$f"), l1); l1.addEdge(ld, pF)
+                p0.addEdge(t("load_$f"), l1); walk?.addEdge(t("load_$f"), l1); l1.addEdge(ld, pF)
                 val d0 = st(ld, "LD.start", start = true); val d1 = st(ld, "LD.baseObj"); val dF = st(ld, "LD.final", final = true)
                 d0.addEdge(pt, d1); d1.addEdge(fp[f], dF)
             } else {
                 val l1 = st(pt, "PT.afterLoad"); val l2 = st(pt, "PT.loadBaseObj")
-                p0.addEdge(t("load_$f"), l1); l1.addEdge(pt, l2); l2.addEdge(fp[f], pF)
+                p0.addEdge(t("load_$f"), l1); walk?.addEdge(t("load_$f"), l1); l1.addEdge(pt, l2); l2.addEdge(fp[f], pF)
             }
         }
     }
@@ -208,7 +220,7 @@ abstract class RsmDesign(val tg: TypedGraph) {
         fun of(name: String, tg: TypedGraph): RsmDesign {
             val parts = name.split("+")
             val o = parts.drop(1).toSet()
-            require(o.all { it in setOf("g", "ld", "st", "s", "nf") }) { "unknown option in --rsm=$name" }
+            require(o.all { it in setOf("g", "ld", "st", "s", "nf", "al") }) { "unknown option in --rsm=$name" }
             return when (parts[0]) {
                 "v2" -> V2(tg, o)
                 "ft" -> { require("nf" !in o) { "nf needs a single start nonterminal (v2)" }; FtFirst(tg, o) }
@@ -223,7 +235,7 @@ abstract class RsmDesign(val tg: TypedGraph) {
         override val sites = "s" in o
         override val startState: RsmState
         init {
-            buildPT("g" in o, "ld" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
+            buildPT("g" in o, "ld" in o, "al" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
             startState = if ("nf" in o) pt.startState else fictive(pt)
         }
     }
@@ -240,7 +252,7 @@ abstract class RsmDesign(val tg: TypedGraph) {
         override val startState: RsmState
         private val ve = Nonterminal("VE")
         init {
-            buildPT("g" in o, "ld" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
+            buildPT("g" in o, "ld" in o, "al" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
             buildFT(ve, "VE", emptyArrays = true)
             startState = fictive(ft, ve)
         }
