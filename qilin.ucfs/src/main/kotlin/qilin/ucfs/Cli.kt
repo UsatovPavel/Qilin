@@ -157,6 +157,18 @@ fun main(args: Array<String>) {
         "plain" -> plain()
         "classify" -> if ("--skip-m3plain" in own) null else plain().also { stats["plainM3"] = "done" }
         "typed", "typed-subset" -> typed(off, "")
+        // M13: hand-built RSM designs over the same typed graph (--rsm=v2|ft, --profile prints GLL work per RSM state)
+        "rsm" -> {
+            val design = own.firstOrNull { it.startsWith("--rsm=") }?.substringAfter("=") ?: "v2"
+            val tg = phase("typedExport") { TypedGraph.build(pta, pag, off) }
+            stats["typedVertices"] = tg.vertexCount; stats["typedEdges"] = tg.edges.size
+            stats["tags"] = tg.tagCount; stats["gates"] = tg.gates.size; stats["rsm"] = design
+            val r = RsmSolve.solve(tg, design, tg.base.graph.varIds(), reduce, reachOnly, "--profile" in own)
+            stats["rsmStates"] = r.states; stats["ucfsGraphMs"] = r.graphMillis; stats["ucfsSolveMs"] = r.solveMillis
+            stats["sppfRoots"] = r.roots
+            println("PHASE ucfsSolveMs=${r.solveMillis}")
+            r.pointsTo
+        }
         "idr" -> {
             // export -> cfl-idr-with-gll (separate JVM) -> pairs -> points-to sets (M7)
             fun opt(k: String, d: String? = null) = own.firstOrNull { it.startsWith("--$k=") }?.substringAfter("=") ?: d ?: error("--$k required")
