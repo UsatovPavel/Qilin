@@ -16,12 +16,16 @@ import java.io.File
  * Frontend dump for the Kotlin study (K1): what Qilin's frontend made of a program, in the format of the dynamic agent.
  *  - methods.txt: reachable methods (Soot signatures);
  *  - edges.tsv: caller \t callee of the final call graph (one line per distinct pair);
- *  - probes.tsv: name \t allocation site for every object in the points-to set of x at `kcheck.Check.key(name, x)`.
+ *  - probes.tsv: name \t allocation site for every object in the points-to set of x at `kcheck.Check.key(name, x)`;
+ *  - asserts.tsv: mayAlias|notAlias \t method:line \t true|false for Qilin's microbenchmark assertions
+ *    (`qilin.microben.utils.Assert`, as Qilin's own AssertionsParser), evaluated on the current points-to sets.
  * An allocation site is `<source file>:<line>:<type>` of the `new` statement (the agent writes the same key), or
  * `const:<type>` for allocation nodes without a statement (string and class constants, Qilin's merged heap objects).
  */
 object FrontendDump {
     const val PROBE = "<kcheck.Check: void key(java.lang.String,java.lang.Object)>"
+    const val MAY = "<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>"
+    const val NOT = "<qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>"
 
     fun write(pta: PTA, dir: File) {
         dir.mkdirs()
@@ -32,19 +36,30 @@ object FrontendDump {
         File(dir, "edges.tsv").writeText(edges.sorted().joinToString("\n", postfix = "\n"))
         val sites = SiteNames()
         val probes = LinkedHashSet<String>()
+        val asserts = ArrayList<String>()
+        fun objs(v: soot.Value): Set<AllocNode> =
+            if (v is Local) pta.reachingObjects(v).toCIPointsToSet().toCollection().toSet() else emptySet()
         for (m in reachable) {
             if (!m.isConcrete) continue
             for (u in PTAUtils.getMethodBody(m).units) {
                 val st = u as Stmt
                 if (!st.containsInvokeExpr()) continue
                 val ie = st.invokeExpr as? StaticInvokeExpr ?: continue
-                if (ie.methodRef.signature != PROBE) continue
+                val sig = ie.methodRef.signature
+                if (sig == MAY || sig == NOT) {
+                    val inter = objs(ie.getArg(0)).intersect(objs(ie.getArg(1))).isNotEmpty()
+                    val holds = if (sig == MAY) inter else !inter
+                    asserts.add((if (sig == MAY) "mayAlias" else "notAlias") + "\t" + m.signature + ":" + st.javaSourceStartLineNumber + "\t" + holds)
+                    continue
+                }
+                if (sig != PROBE) continue
                 val name = (ie.getArg(0) as? StringConstant)?.value ?: continue
                 val x = ie.getArg(1) as? Local ?: continue
                 for (o in pta.reachingObjects(x).toCIPointsToSet().toCollection()) probes.add(name + "\t" + sites.of(o))
             }
         }
         File(dir, "probes.tsv").writeText(probes.sorted().joinToString("\n", postfix = "\n"))
+        File(dir, "asserts.tsv").writeText(asserts.sorted().joinToString("\n", postfix = "\n"))
     }
 
     /** `<source file>:<line>:<type>` of an allocation node (cached per method). */
