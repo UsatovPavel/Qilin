@@ -1,0 +1,3 @@
+pmd v2+s+nf@x13: exit=0 wall=13:58.34 rss=13636MB solve=ucfsSolveMs=785097 oracle={'oracle_varsEqual': 88463, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd v2@x13: exit=0 wall=18:23.14 rss=13537MB solve=ucfsSolveMs=1063410 oracle={'oracle_varsEqual': 88463, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+Q7_DONE

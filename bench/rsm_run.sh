@@ -28,3 +28,6 @@ printf "%s %s: %s wall=%s rss=%sMB solve=%s oracle=%s\n" "$P" "$TAG" "$(grep -o 
   "$(grep -h Elapsed $D/time.txt | awk '{print $NF}')" "$(grep -h 'Maximum resident' $D/time.txt | awk '{print int($NF/1024)}')" \
   "$(grep -ho 'ucfsSolveMs=[0-9]*' $D/phases.txt | tail -1)" \
   "$( [[ -n "$s" ]] && python3 -c "import json,sys; d=json.load(open('$s')); print({k:v for k,v in d.items() if k.startswith('oracle_') and k in ('oracle_varsEqual','oracle_varsCompared','oracle_missingPairs','oracle_extraPairs','oracle_varsDiffer')})" )"
+
+# the frozen copy of the install is not needed after the run
+rm -rf "$SNAP"
