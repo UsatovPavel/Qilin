@@ -18,7 +18,9 @@ import java.io.File
  *  - edges.tsv: caller \t callee of the final call graph (one line per distinct pair);
  *  - probes.tsv: name \t allocation site for every object in the points-to set of x at `kcheck.Check.key(name, x)`;
  *  - asserts.tsv: mayAlias|notAlias \t method:line \t true|false for Qilin's microbenchmark assertions
- *    (`qilin.microben.utils.Assert`, as Qilin's own AssertionsParser), evaluated on the current points-to sets.
+ *    (`qilin.microben.utils.Assert`, as Qilin's own AssertionsParser), evaluated on the current points-to sets;
+ *  - vars.tsv: method \t local \t number of objects, for every reference-typed local of the reachable application methods (K3, M3);
+ *  - jimple.txt: bodies of the reachable application methods.
  * An allocation site is `<source file>:<line>:<type>` of the `new` statement (the agent writes the same key), or
  * `const:<type>` for allocation nodes without a statement (string and class constants, Qilin's merged heap objects).
  */
@@ -61,14 +63,22 @@ object FrontendDump {
         File(dir, "probes.tsv").writeText(probes.sorted().joinToString("\n", postfix = "\n"))
         File(dir, "asserts.tsv").writeText(asserts.sorted().joinToString("\n", postfix = "\n"))
         // Jimple of the reachable application methods (not JRE, not kotlin/kotlinx), for explaining losses
+        val app = reachable.filter { isApp(it) }.sortedBy { it.signature }
         File(dir, "jimple.txt").bufferedWriter().use { w ->
-            for (m in reachable.sortedBy { it.signature }) {
-                val c = m.declaringClass.name
-                if (!m.isConcrete || c.startsWith("java.") || c.startsWith("javax.") || c.startsWith("sun.") || c.startsWith("jdk.")
-                    || c.startsWith("kotlin.") || c.startsWith("kotlinx.") || c == "FakeMain") continue
-                w.write(m.signature + "\n" + PTAUtils.getMethodBody(m).toString() + "\n")
+            for (m in app) w.write(m.signature + "\n" + PTAUtils.getMethodBody(m).toString() + "\n")
+        }
+        File(dir, "vars.tsv").bufferedWriter().use { w ->
+            for (m in app) for (l in PTAUtils.getMethodBody(m).locals) {
+                if (l.type !is soot.RefLikeType) continue
+                w.write(m.signature + "\t" + l.name + "\t" + pta.reachingObjects(l).toCIPointsToSet().toCollection().size + "\n")
             }
         }
+    }
+
+    private fun isApp(m: SootMethod): Boolean {
+        val c = m.declaringClass.name
+        return m.isConcrete && !c.startsWith("java.") && !c.startsWith("javax.") && !c.startsWith("sun.") && !c.startsWith("jdk.")
+            && !c.startsWith("kotlin.") && !c.startsWith("kotlinx.") && !c.startsWith("kcheck.") && c != "FakeMain"
     }
 
     /** `<source file>:<line>:<type>` of an allocation node (cached per method). */

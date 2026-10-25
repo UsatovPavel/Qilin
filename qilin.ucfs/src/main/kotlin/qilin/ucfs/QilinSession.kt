@@ -53,10 +53,19 @@ object QilinSession {
             Options.v().set_main_class(mainClass)
             PTAScene.v().setMainClass(PTAScene.v().getSootClass(mainClass))
         }
-        val pattern = PTAPattern("insens")
-        PTAConfig.v().ptaConfig.ptaPattern = pattern
-        PTAConfig.v().ptaConfig.ptaName = pattern.toString()
-        val pta = PTAFactory.createPTA(pattern)
+        return runOwn("insens")
+    }
+
+    /**
+     * Runs Qilin's analysis [pattern] (e.g. `1c`, `s-2c`, `2o`; context debloating `-cd -cda …` comes from the Qilin options)
+     * on the scene as set up, without a reset (Kotlin study K3: the analysis is run instead of Spark).
+     */
+    fun runOwn(pattern: String): PTA {
+        checkNotNull(setUpFor) { "call setUp first" }
+        val p = PTAPattern(pattern)
+        PTAConfig.v().ptaConfig.ptaPattern = p
+        PTAConfig.v().ptaConfig.ptaName = p.toString()
+        val pta = PTAFactory.createPTA(p)
         pta.pureRun()
         return pta
     }

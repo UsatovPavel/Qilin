@@ -27,6 +27,8 @@ import kotlin.system.exitProcess
  *  --lambda-model : Soot's LambdaMetafactory model for invokedynamic (off in Qilin by default; K1 of the Kotlin study)
  *  --no-pack : switch off Soot's local packers jb.ulp/jb.lp (K1); --jb-off=<p1,p2> : switch off these jb sub-phases
  *  --dump-frontend=<dir> : reachable methods, call graph edges, points-to of kcheck probes ([FrontendDump])
+ *  --dump-pattern=<p> : (with --solver=none and --dump-frontend) Qilin's own analysis <p> instead of Spark, its dump and
+ *                       Qilin's metrics; nothing else runs (Kotlin study K3)
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
  *
@@ -92,6 +94,20 @@ fun main(args: Array<String>) {
     // --original-names=false (K1): Soot jb use-original-names off (Qilin's default is on, driver/Main.java:111)
     if ("--original-names=false" in own) soot.options.Options.v().setPhaseOption("jb", "use-original-names:false")
     stats["jbOff"] = jbOff.joinToString("+")
+    // --dump-pattern=<p> (K3): Qilin's own analysis <p> (CI-projected) is dumped like Spark in K1, with Qilin's metrics;
+    // the export and the solvers below assume Spark's PAG, so the run ends here
+    own.firstOrNull { it.startsWith("--dump-pattern=") }?.substringAfter("=")?.let { p ->
+        require(solver == "none") { "--dump-pattern needs --solver=none" }
+        val d = own.firstOrNull { it.startsWith("--dump-frontend=") }?.substringAfter("=") ?: error("--dump-pattern needs --dump-frontend=<dir>")
+        stats["pattern"] = p
+        val pta = phase("pattern") { QilinSession.runOwn(p) }
+        phase("dumpFrontend") { FrontendDump.write(pta, File(d)) }
+        stats["reachableMethods"] = pta.nakedReachableMethods.size
+        stats["ciCallEdges"] = pta.callGraph.size()
+        phase("patternMetrics") { for ((k, v) in PtsImport.qilinMetrics(pta)) stats["$p " + k.trimEnd(':')] = v }
+        emit()
+        exitProcess(0)
+    }
     val pta = phase("spark") { QilinSession.runSpark() }
     // --dump-frontend=<dir> (K1): reachable methods, call graph edges and points-to of kcheck probes, see [FrontendDump]
     own.firstOrNull { it.startsWith("--dump-frontend=") }?.substringAfter("=")?.let { d -> phase("dumpFrontend") { FrontendDump.write(pta, File(d)) } }
