@@ -1,0 +1,5 @@
+luindex v2@cpu1: exit=0 wall=3:07.29 rss=8431MB solve=ucfsSolveMs=170710 oracle={'oracle_varsEqual': 50798, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex v2+s+nf@cpu1: exit=0 wall=3:00.59 rss=7211MB solve=ucfsSolveMs=157929 oracle={'oracle_varsEqual': 50798, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex v2@cpu2: exit=0 wall=3:14.21 rss=8597MB solve=ucfsSolveMs=170323 oracle={'oracle_varsEqual': 50798, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex v2+s+nf@cpu2: exit=0 wall=2:56.00 rss=7627MB solve=ucfsSolveMs=152662 oracle={'oracle_varsEqual': 50798, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+Q11_DONE
