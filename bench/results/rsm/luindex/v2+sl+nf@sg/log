@@ -1,0 +1,53 @@
+07:03:05.299 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1175
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$7a786ce5eb4659fde72470ff1c76d2d14ea17fa8: void <init>()>
+Context-Insensitive ...
+include implicit entry!
+#EntrySize:15
+PHASE sparkMs=16576
+PHASE exportMs=190
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=1175, sparkMs=16576, exportMs=190, vertices=58146, vars=50798, allocs=7348, fields=1571, edges=104191, edges_ALLOC=11359, edges_ASSIGN=84214, edges_STORE=3728, edges_LOAD=4890, reachableMethods=7482, ciCallEdges=43223}
+PHASE typedExportMs=913
+PROFILE-SCANS edgeScans=177173031 terminalMatches=6876919
+PROFILE-SCANS-STATE FP.storeBaseVar 64295707
+PROFILE-SCANS-STATE FT.var 29421436
+PROFILE-SCANS-STATE PT.final 28790537
+PROFILE-SCANS-STATE LA.baseVar 20286871
+PROFILE-SCANS-STATE FP.final 19268952
+PROFILE-SCANS-STATE PT.gateCheckTag 9759507
+PROFILE-SCANS-STATE PT.afterGate 1755867
+PROFILE-SCANS-STATE PT.afterAssign 1296972
+PROFILE descriptors=12870000 gssNodes=77302 gssEdges=3710674 popped=8504967 sppfNodes=24614460 rsmStates=20545
+PROFILE-STATE FP.storeBaseVar 3154180
+PROFILE-STATE FP.final 2621373
+PROFILE-STATE PT.gateCheckTag 2376823
+PROFILE-STATE PT.final 1676114
+PROFILE-STATE FT.var 1590172
+PROFILE-STATE LA.baseVar 880615
+PROFILE-STATE FP.afterStore 134208
+PROFILE-STATE BR.storeBaseObj 131154
+PROFILE-STATE FL.loadSite 58754
+PROFILE-STATE PT.loadBaseObj 47696
+PROFILE-STATE PT.afterGate 27582
+PROFILE-STATE PT.start 23970
+PROFILE-STATE FL.final 23565
+PROFILE-STATE LA.site 21937
+PROFILE-STATE BR.start 20804
+PROFILE-STATE BR.final 20777
+PROFILE-STATE PT.afterAssign 19624
+PROFILE-STATE FP.start 11797
+PROFILE-STATE FL.start 9908
+PROFILE-STATE FT.start 6219
+PROFILE-STATE PT.afterLoad 4879
+PROFILE-STATE LA.start 4604
+PROFILE-STATE BR.afterStore 3245
+PROFILE-GSS PT 23970
+PROFILE-GSS BR 20804
+PROFILE-GSS FP 11797
+PROFILE-GSS FL 9908
+PROFILE-GSS FT 6219
+PROFILE-GSS LA 4604
+PHASE ucfsSolveMs=158342
+PHASE ucfsSolveCpuMs=113235
+PHASE compareMs=2057
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex.jar -libpath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar -reflectionlog /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-refl.log -mainclass dacapo.luindex.Main -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":1175,"sparkMs":16576,"exportMs":190,"vertices":58146,"vars":50798,"allocs":7348,"fields":1571,"edges":104191,"edges_ALLOC":11359,"edges_ASSIGN":84214,"edges_STORE":3728,"edges_LOAD":4890,"reachableMethods":7482,"ciCallEdges":43223,"typedExportMs":913,"typedVertices":58547,"typedEdges":104592,"tags":1031,"gates":1124,"rsm":"v2+sl+nf","rsmStates":20545,"ucfsGraphMs":97,"ucfsSolveMs":158342,"sppfRoots":1512017,"ucfsSolveCpuMs":113235,"liveHeapMb":-1,"pairs":3394619,"oracle_vars":50798,"oracle_varsEqual":50798,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":3394618,"oracle_solverPairs":3394618,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":25150,"cg_sparkEdges":37741,"cg_derivedEdges":37741,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":1483,"cg_derivedPoly":1483,"compareMs":2057,"heapUsedMbAtEnd":5638}

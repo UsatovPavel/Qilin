@@ -1,0 +1,24 @@
+	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m13-bin/5272608-1792900518208/bin/qilin.ucfs --solver=rsm --rsm=v2+ss+nf --reduce --reach-only --profile --check-spark --out=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/bench/results/rsm/qilin.microben.core.assign.CastFail/v2+ss+nf@sg -- -apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.CastFail -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
+	User time (seconds): 205.70
+	System time (seconds): 2.62
+	Percent of CPU this job got: 154%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:15.17
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6333560
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 1643605
+	Voluntary context switches: 27590
+	Involuntary context switches: 2722
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 32
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit=0
