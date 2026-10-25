@@ -1,0 +1,13 @@
+qilin.microben.core.assign.CastFail v2@sg: exit=0 wall=3:28.52 rss=7257MB solve=ucfsSolveMs=164930 oracle={'oracle_varsEqual': 45178, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.CastFail v2+nf@sg: exit=0 wall=3:30.26 rss=6479MB solve=ucfsSolveMs=181959 oracle={'oracle_varsEqual': 45178, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.CastFail v2+s+nf@sg: exit=0 wall=4:09.20 rss=6181MB solve=ucfsSolveMs=187405 oracle={'oracle_varsEqual': 45178, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex v2@sg: exit=0 wall=3:42.37 rss=8628MB solve=ucfsSolveMs=173851 oracle={'oracle_varsEqual': 50798, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex v2+nf@sg: exit=0 wall=3:25.03 rss=8358MB solve=ucfsSolveMs=165586 oracle={'oracle_varsEqual': 50798, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex v2+s+nf@sg: exit=0 wall=3:08.16 rss=7338MB solve=ucfsSolveMs=160298 oracle={'oracle_varsEqual': 50798, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr v2@sg: exit=0 wall=5:20.54 rss=13025MB solve=ucfsSolveMs=275734 oracle={'oracle_varsEqual': 60967, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr v2+nf@sg: exit=0 wall=4:41.01 rss=12348MB solve=ucfsSolveMs=239232 oracle={'oracle_varsEqual': 60967, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr v2+s+nf@sg: exit=0 wall=4:50.33 rss=11303MB solve=ucfsSolveMs=252452 oracle={'oracle_varsEqual': 60967, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd v2@sg: exit=0 wall=15:27.28 rss=16712MB solve=ucfsSolveMs=668648 oracle={'oracle_varsEqual': 88463, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd v2+nf@sg: exit=0 wall=11:20.00 rss=16714MB solve=ucfsSolveMs=554465 oracle={'oracle_varsEqual': 88463, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd v2+s+nf@sg: exit=0 wall=11:21.56 rss=16010MB solve=ucfsSolveMs=608615 oracle={'oracle_varsEqual': 88463, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+Q5_DONE

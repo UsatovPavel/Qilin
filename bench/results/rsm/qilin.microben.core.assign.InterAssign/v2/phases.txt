@@ -1,0 +1,28 @@
+PHASE sootSetupMs=684
+PHASE sparkMs=89
+PHASE exportMs=3
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=684, sparkMs=89, exportMs=3, vertices=46, vars=37, allocs=9, fields=2, edges=44, edges_ALLOC=9, edges_ASSIGN=29, edges_STORE=3, edges_LOAD=3, reachableMethods=12, ciCallEdges=15}
+PHASE typedExportMs=1
+PROFILE descriptors=131 gssNodes=44 gssEdges=44 popped=52 sppfNodes=113 rsmStates=44
+PROFILE-STATE S.final 22
+PROFILE-STATE PT.final 22
+PROFILE-STATE S.start 18
+PROFILE-STATE PT.start 18
+PROFILE-STATE PT.gateCheckTag 11
+PROFILE-STATE PT.afterGate 10
+PROFILE-STATE FP.storeBaseVar 6
+PROFILE-STATE FT.var 6
+PROFILE-STATE BR.start 4
+PROFILE-STATE PT.loadBaseObj 3
+PROFILE-STATE PT.afterLoad 3
+PROFILE-STATE FP.final 2
+PROFILE-STATE FT.start 2
+PROFILE-STATE FP.start 2
+PROFILE-STATE FP.afterStore 2
+PROFILE-GSS PT 18
+PROFILE-GSS fictiveStart 18
+PROFILE-GSS BR 4
+PROFILE-GSS FP 2
+PROFILE-GSS FT 2
+PHASE ucfsSolveMs=4
+PHASE compareMs=1

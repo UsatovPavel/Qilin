@@ -1,0 +1,12 @@
+03:28:46.132 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1252
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=196
+PHASE exportMs=9
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=1252, sparkMs=196, exportMs=9, vertices=62, vars=52, allocs=10, fields=2, edges=57, edges_ALLOC=10, edges_ASSIGN=45, edges_STORE=2, edges_LOAD=0, reachableMethods=21, ciCallEdges=26}
+PHASE typedExportMs=3
+PHASE ucfsSolveMs=17
+PHASE ucfsSolveCpuMs=8
+PHASE compareMs=1
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.clinit.ClinitStaticLoad -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":1252,"sparkMs":196,"exportMs":9,"vertices":62,"vars":52,"allocs":10,"fields":2,"edges":57,"edges_ALLOC":10,"edges_ASSIGN":45,"edges_STORE":2,"edges_LOAD":0,"reachableMethods":21,"ciCallEdges":26,"typedExportMs":3,"typedVertices":62,"typedEdges":57,"tags":6,"gates":3,"rsm":"v2+s+nf","rsmStates":45,"ucfsGraphMs":11,"ucfsSolveMs":17,"sppfRoots":29,"ucfsSolveCpuMs":8,"liveHeapMb":-1,"pairs":60,"oracle_vars":52,"oracle_varsEqual":52,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":59,"oracle_solverPairs":59,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":12,"cg_sparkEdges":12,"cg_derivedEdges":12,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":0,"cg_derivedPoly":0,"compareMs":1,"heapUsedMbAtEnd":131}

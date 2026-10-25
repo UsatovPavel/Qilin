@@ -1,0 +1,12 @@
+03:29:51.836 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1331
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=393
+PHASE exportMs=9
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=1331, sparkMs=393, exportMs=9, vertices=239, vars=205, allocs=34, fields=5, edges=272, edges_ALLOC=42, edges_ASSIGN=217, edges_STORE=7, edges_LOAD=6, reachableMethods=64, ciCallEdges=103}
+PHASE typedExportMs=5
+PHASE ucfsSolveMs=31
+PHASE ucfsSolveCpuMs=18
+PHASE compareMs=5
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.natives.RefArraySet -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":1331,"sparkMs":393,"exportMs":9,"vertices":239,"vars":205,"allocs":34,"fields":5,"edges":272,"edges_ALLOC":42,"edges_ASSIGN":217,"edges_STORE":7,"edges_LOAD":6,"reachableMethods":64,"ciCallEdges":103,"typedExportMs":5,"typedVertices":239,"typedEdges":272,"tags":12,"gates":10,"rsm":"v2+nf","rsmStates":92,"ucfsGraphMs":9,"ucfsSolveMs":31,"sppfRoots":236,"ucfsSolveCpuMs":18,"liveHeapMb":-1,"pairs":456,"oracle_vars":205,"oracle_varsEqual":205,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":455,"oracle_solverPairs":455,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":62,"cg_sparkEdges":62,"cg_derivedEdges":62,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":0,"cg_derivedPoly":0,"compareMs":5,"heapUsedMbAtEnd":148}

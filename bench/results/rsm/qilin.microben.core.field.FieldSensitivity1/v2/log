@@ -1,0 +1,32 @@
+23:52:33.031 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=675
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=106
+PHASE exportMs=7
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=675, sparkMs=106, exportMs=7, vertices=42, vars=34, allocs=8, fields=3, edges=41, edges_ALLOC=8, edges_ASSIGN=28, edges_STORE=3, edges_LOAD=2, reachableMethods=11, ciCallEdges=13}
+PHASE typedExportMs=2
+PROFILE descriptors=96 gssNodes=32 gssEdges=31 popped=38 sppfNodes=88 rsmStates=52
+PROFILE-STATE S.final 16
+PROFILE-STATE PT.final 16
+PROFILE-STATE S.start 13
+PROFILE-STATE PT.start 13
+PROFILE-STATE PT.afterGate 7
+PROFILE-STATE PT.gateCheckTag 7
+PROFILE-STATE FP.storeBaseVar 6
+PROFILE-STATE FP.final 3
+PROFILE-STATE FT.var 3
+PROFILE-STATE BR.start 3
+PROFILE-STATE PT.loadBaseObj 2
+PROFILE-STATE PT.afterLoad 2
+PROFILE-STATE FP.start 2
+PROFILE-STATE FP.afterStore 2
+PROFILE-STATE FT.start 1
+PROFILE-GSS PT 13
+PROFILE-GSS fictiveStart 13
+PROFILE-GSS BR 3
+PROFILE-GSS FP 2
+PROFILE-GSS FT 1
+PHASE ucfsSolveMs=4
+PHASE compareMs=1
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.field.FieldSensitivity1 -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":675,"sparkMs":106,"exportMs":7,"vertices":42,"vars":34,"allocs":8,"fields":3,"edges":41,"edges_ALLOC":8,"edges_ASSIGN":28,"edges_STORE":3,"edges_LOAD":2,"reachableMethods":11,"ciCallEdges":13,"typedExportMs":2,"typedVertices":42,"typedEdges":41,"tags":6,"gates":3,"rsm":"v2","rsmStates":52,"ucfsGraphMs":9,"ucfsSolveMs":4,"sppfRoots":16,"pairs":45,"oracle_vars":34,"oracle_varsEqual":34,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":44,"oracle_solverPairs":44,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":7,"cg_sparkEdges":7,"cg_derivedEdges":7,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":0,"cg_derivedPoly":0,"compareMs":1,"heapUsedMbAtEnd":105}

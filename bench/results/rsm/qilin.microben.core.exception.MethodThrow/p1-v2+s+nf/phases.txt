@@ -1,0 +1,8 @@
+PHASE sootSetupMs=1444
+PHASE sparkMs=175
+PHASE exportMs=11
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=1444, sparkMs=175, exportMs=11, vertices=45, vars=38, allocs=7, fields=2, edges=42, edges_ALLOC=7, edges_ASSIGN=33, edges_STORE=2, edges_LOAD=0, reachableMethods=15, ciCallEdges=16}
+PHASE typedExportMs=3
+PHASE ucfsSolveMs=18
+PHASE ucfsSolveCpuMs=7
+PHASE compareMs=2

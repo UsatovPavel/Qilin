@@ -1,0 +1,58 @@
+03:03:35.303 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd-deps.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=3769
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$6fa76d2fd361585c5fe3433964828b14710d5895: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$bf67be7aa2fba0e0c4125f99f7ac27c22b632870: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedMethodAccessor$HASHED$0fe886932b69b97b98f9625dd69006a3475e7188: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedMethodAccessor$HASHED$121a7f6cb30af9bf05f2a64d37a9ea1013fd5cc0: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedMethodAccessor$HASHED$8dc4c0adca50f3650707e512601212bcb28a5762: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedMethodAccessor$HASHED$c946dd178d154fb119c92b3f26884d763bca6616: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedMethodAccessor$HASHED$cd8720a9876dd45d062642f66ce52e3a5d322735: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedMethodAccessor$HASHED$edc22611611f00c7930464fb47c0667b195ed66f: void <init>()>
+Context-Insensitive ...
+include implicit entry!
+#EntrySize:15
+Warnning:l0.<org.apache.xerces.util.ParserConfigurationSettings: java.util.HashMap fFeatures> is resolved to be a null field in Scene.
+Warnning:l0.<org.apache.xerces.util.ParserConfigurationSettings: java.util.HashMap fFeatures> is resolved to be a null field in Scene.
+PHASE sparkMs=30832
+PHASE exportMs=415
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=3769, sparkMs=30832, exportMs=415, vertices=99315, vars=88463, allocs=10852, fields=2793, edges=181543, edges_ALLOC=17043, edges_ASSIGN=147409, edges_STORE=7150, edges_LOAD=9941, reachableMethods=12480, ciCallEdges=75168}
+PHASE typedExportMs=6121
+PROFILE-SCANS edgeScans=546581487 terminalMatches=12781215
+PROFILE-SCANS-STATE FP.storeBaseVar 177859350
+PROFILE-SCANS-STATE FL.loadBaseVar 149364459
+PROFILE-SCANS-STATE PT.final 70800213
+PROFILE-SCANS-STATE FT.var 63946593
+PROFILE-SCANS-STATE FP.final 45191578
+PROFILE-SCANS-STATE PT.gateCheckTag 26837104
+PROFILE-SCANS-STATE PT.afterGate 5936343
+PROFILE-SCANS-STATE PT.afterAssign 2271497
+PROFILE descriptors=33741459 gssNodes=124096 gssEdges=6161169 popped=17259556 sppfNodes=63777641 rsmStates=36157
+PROFILE-STATE FP.storeBaseVar 8092964
+PROFILE-STATE PT.gateCheckTag 6849857
+PROFILE-STATE FL.loadBaseVar 6378372
+PROFILE-STATE FP.final 5187954
+PROFILE-STATE PT.final 3401712
+PROFILE-STATE FT.var 3104405
+PROFILE-STATE FP.afterStore 154831
+PROFILE-STATE BR.storeBaseObj 150596
+PROFILE-STATE PT.loadBaseObj 81042
+PROFILE-STATE BR.final 67904
+PROFILE-STATE PT.afterGate 49181
+PROFILE-STATE FL.final 47702
+PROFILE-STATE PT.start 41991
+PROFILE-STATE BR.start 36758
+PROFILE-STATE PT.afterAssign 34593
+PROFILE-STATE FP.start 19494
+PROFILE-STATE FL.start 16646
+PROFILE-STATE PT.afterLoad 9897
+PROFILE-STATE FT.start 9207
+PROFILE-STATE BR.afterStore 6353
+PROFILE-GSS PT 41991
+PROFILE-GSS BR 36758
+PROFILE-GSS FP 19494
+PROFILE-GSS FL 16646
+PROFILE-GSS FT 9207
+PHASE ucfsSolveMs=554465
+PHASE ucfsSolveCpuMs=366608
+PHASE compareMs=8697
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd.jar -libpath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd-deps.jar -reflectionlog /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd-refl.log -mainclass dacapo.pmd.Main -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":3769,"sparkMs":30832,"exportMs":415,"vertices":99315,"vars":88463,"allocs":10852,"fields":2793,"edges":181543,"edges_ALLOC":17043,"edges_ASSIGN":147409,"edges_STORE":7150,"edges_LOAD":9941,"reachableMethods":12480,"ciCallEdges":75168,"typedExportMs":6121,"typedVertices":100099,"typedEdges":182327,"tags":1681,"gates":1886,"rsm":"v2+nf","rsmStates":36157,"ucfsGraphMs":281,"ucfsSolveMs":554465,"sppfRoots":3036504,"ucfsSolveCpuMs":366608,"pairs":7680598,"oracle_vars":88463,"oracle_varsEqual":88463,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":7680597,"oracle_solverPairs":7680597,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":46403,"cg_sparkEdges":67672,"cg_derivedEdges":67672,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":3293,"cg_derivedPoly":3293,"compareMs":8697,"heapUsedMbAtEnd":4633}

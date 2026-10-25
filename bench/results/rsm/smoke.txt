@@ -1,0 +1,17 @@
+qilin.microben.core.field.FieldSensitivity1 smoke-v2+nf: exit=0 wall=0:03.31 rss=375MB solve=ucfsSolveMs=15 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.field.FieldSensitivity1 smoke-v2+s: exit=0 wall=0:04.73 rss=393MB solve=ucfsSolveMs=21 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.field.FieldSensitivity1 smoke-v2+s+nf: exit=0 wall=0:03.12 rss=361MB solve=ucfsSolveMs=17 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.field.FieldSensitivity1 smoke-v2+ld: exit=0 wall=0:04.26 rss=367MB solve=ucfsSolveMs=23 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.field.FieldSensitivity1 smoke-v2+g: exit=0 wall=0:03.30 rss=369MB solve=ucfsSolveMs=15 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.field.FieldSensitivity1 smoke-v2+st: exit=0 wall=0:02.64 rss=395MB solve=ucfsSolveMs=15 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.field.FieldSensitivity1 smoke-ft+s: exit=0 wall=0:04.12 rss=354MB solve=ucfsSolveMs=22 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.field.FieldSensitivity1 smoke-v2+s+nf+ld+g+st: exit=0 wall=0:04.69 rss=405MB solve=ucfsSolveMs=23 oracle={'oracle_varsEqual': 34, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-v2+nf: exit=0 wall=0:03.09 rss=381MB solve=ucfsSolveMs=17 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-v2+s: exit=0 wall=0:04.68 rss=364MB solve=ucfsSolveMs=22 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-v2+s+nf: exit=0 wall=0:03.36 rss=367MB solve=ucfsSolveMs=12 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-v2+ld: exit=0 wall=0:02.60 rss=373MB solve=ucfsSolveMs=13 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-v2+g: exit=0 wall=0:02.40 rss=407MB solve=ucfsSolveMs=17 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-v2+st: exit=0 wall=0:02.12 rss=378MB solve=ucfsSolveMs=13 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-ft+s: exit=0 wall=0:02.01 rss=394MB solve=ucfsSolveMs=10 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.InterAssign smoke-v2+s+nf+ld+g+st: exit=0 wall=0:01.89 rss=375MB solve=ucfsSolveMs=11 oracle={'oracle_varsEqual': 37, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+SMOKE_DONE

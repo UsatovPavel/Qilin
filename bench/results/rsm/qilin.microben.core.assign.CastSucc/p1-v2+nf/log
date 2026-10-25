@@ -1,0 +1,12 @@
+03:27:42.819 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1520
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=155
+PHASE exportMs=7
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=1520, sparkMs=155, exportMs=7, vertices=30, vars=24, allocs=6, fields=1, edges=24, edges_ALLOC=6, edges_ASSIGN=17, edges_STORE=1, edges_LOAD=0, reachableMethods=9, ciCallEdges=8}
+PHASE typedExportMs=3
+PHASE ucfsSolveMs=16
+PHASE ucfsSolveCpuMs=7
+PHASE compareMs=1
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.CastSucc -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":1520,"sparkMs":155,"exportMs":7,"vertices":30,"vars":24,"allocs":6,"fields":1,"edges":24,"edges_ALLOC":6,"edges_ASSIGN":17,"edges_STORE":1,"edges_LOAD":0,"reachableMethods":9,"ciCallEdges":8,"typedExportMs":3,"typedVertices":30,"typedEdges":24,"tags":5,"gates":1,"rsm":"v2+nf","rsmStates":23,"ucfsGraphMs":8,"ucfsSolveMs":16,"sppfRoots":9,"ucfsSolveCpuMs":7,"liveHeapMb":-1,"pairs":22,"oracle_vars":24,"oracle_varsEqual":24,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":21,"oracle_solverPairs":21,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":3,"cg_sparkEdges":3,"cg_derivedEdges":3,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":0,"cg_derivedPoly":0,"compareMs":1,"heapUsedMbAtEnd":126}

@@ -1,0 +1,24 @@
+	Command being timed: "timeout 3600 /home/usatovpavel/edu/Diploma_work_Local/work/m13-bin/c5f692f-1792891132289/bin/qilin.ucfs --solver=rsm --rsm=v2 --reduce --reach-only --heap --check-spark --out=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/bench/results/rsm/pmd/v2@heap -- -apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd.jar -libpath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd-deps.jar -reflectionlog /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/pmd-refl.log -mainclass dacapo.pmd.Main -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
+	User time (seconds): 1228.86
+	System time (seconds): 9.12
+	Percent of CPU this job got: 111%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 18:34.19
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 16858996
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 21
+	Minor (reclaiming a frame) page faults: 4264318
+	Voluntary context switches: 49112
+	Involuntary context switches: 9260
+	Swaps: 0
+	File system inputs: 31400
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+exit=0

@@ -1,0 +1,12 @@
+03:28:56.002 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1496
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=179
+PHASE exportMs=8
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=1496, sparkMs=179, exportMs=8, vertices=45, vars=38, allocs=7, fields=2, edges=42, edges_ALLOC=7, edges_ASSIGN=33, edges_STORE=2, edges_LOAD=0, reachableMethods=15, ciCallEdges=16}
+PHASE typedExportMs=3
+PHASE ucfsSolveMs=19
+PHASE ucfsSolveCpuMs=10
+PHASE compareMs=2
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.exception.MethodThrow -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":1496,"sparkMs":179,"exportMs":8,"vertices":45,"vars":38,"allocs":7,"fields":2,"edges":42,"edges_ALLOC":7,"edges_ASSIGN":33,"edges_STORE":2,"edges_LOAD":0,"reachableMethods":15,"ciCallEdges":16,"typedExportMs":3,"typedVertices":45,"typedEdges":42,"tags":7,"gates":3,"rsm":"v2+nf","rsmStates":40,"ucfsGraphMs":7,"ucfsSolveMs":19,"sppfRoots":18,"ucfsSolveCpuMs":10,"liveHeapMb":-1,"pairs":40,"oracle_vars":38,"oracle_varsEqual":38,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":39,"oracle_solverPairs":39,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":11,"cg_sparkEdges":11,"cg_derivedEdges":11,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":0,"cg_derivedPoly":0,"compareMs":2,"heapUsedMbAtEnd":131}

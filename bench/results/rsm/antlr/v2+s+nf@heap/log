@@ -1,0 +1,18 @@
+04:12:21.653 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/antlr.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/antlr-deps.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=2664
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$60d86b497701dee16a597d35d304a6144f2c1592: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$79117e4cb29a55aed656c999723cbcc51c30c412: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$d4cfb425b842a9d88fb11ec9d0bc752e00335faa: void <init>()>
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$d9e380a628d8b37acd2c4f8263b0262633e6c4d5: void <init>()>
+Context-Insensitive ...
+include implicit entry!
+#EntrySize:15
+PHASE sparkMs=25292
+PHASE exportMs=410
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=2664, sparkMs=25292, exportMs=410, vertices=70109, vars=60967, allocs=9142, fields=1658, edges=129561, edges_ALLOC=14284, edges_ASSIGN=104807, edges_STORE=4158, edges_LOAD=6312, reachableMethods=8265, ciCallEdges=60901}
+PHASE typedExportMs=1716
+PHASE liveHeapMb=5463
+PHASE ucfsSolveMs=299917
+PHASE ucfsSolveCpuMs=226257
+PHASE compareMs=8080
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/antlr.jar -libpath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/antlr-deps.jar -reflectionlog /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/antlr-refl.log -mainclass dacapo.antlr.Main -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":2664,"sparkMs":25292,"exportMs":410,"vertices":70109,"vars":60967,"allocs":9142,"fields":1658,"edges":129561,"edges_ALLOC":14284,"edges_ASSIGN":104807,"edges_STORE":4158,"edges_LOAD":6312,"reachableMethods":8265,"ciCallEdges":60901,"typedExportMs":1716,"typedVertices":70521,"typedEdges":129973,"tags":1041,"gates":1154,"rsm":"v2+s+nf","rsmStates":21577,"ucfsGraphMs":273,"ucfsSolveMs":299917,"sppfRoots":2412443,"ucfsSolveCpuMs":226257,"liveHeapMb":5463,"pairs":5096958,"oracle_vars":60967,"oracle_varsEqual":60967,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":5096957,"oracle_solverPairs":5096957,"oracle_missingPairs":0,"oracle_extraPairs":0,"cg_sites":41357,"cg_sparkEdges":55342,"cg_derivedEdges":55342,"cg_missing":0,"cg_extra":0,"cg_sitesDiffer":0,"cg_sparkPoly":2177,"cg_derivedPoly":2177,"compareMs":8080,"heapUsedMbAtEnd":8650}
