@@ -153,6 +153,7 @@ fun main(args: Array<String>) {
         emit() // partial result, survives an OOM of the plain solve below
     }
 
+    var queryVars: Set<Int>? = null
     val pts: Map<Int, Set<Int>>? = when (solver) {
         "plain" -> plain()
         "classify" -> if ("--skip-m3plain" in own) null else plain().also { stats["plainM3"] = "done" }
@@ -163,7 +164,12 @@ fun main(args: Array<String>) {
             val tg = phase("typedExport") { TypedGraph.build(pta, pag, off) }
             stats["typedVertices"] = tg.vertexCount; stats["typedEdges"] = tg.edges.size
             stats["tags"] = tg.tagCount; stats["gates"] = tg.gates.size; stats["rsm"] = design
-            val r = RsmSolve.solve(tg, design, tg.base.graph.varIds(), reduce, reachOnly, "--profile" in own, "--heap" in own)
+            // --query=casts|receivers|sample:N: start only at the client's variables (demand-driven, advisor's point 6)
+            val qv = own.firstOrNull { it.startsWith("--query=") }?.substringAfter("=")?.let { q ->
+                phase("querySet") { QuerySets.of(q, pta, pag) }.also { stats["query"] = q; stats["queryVars"] = it.size }
+            }
+            queryVars = qv?.toSet()
+            val r = RsmSolve.solve(tg, design, qv ?: tg.base.graph.varIds(), reduce, reachOnly, "--profile" in own, "--heap" in own)
             stats["rsmStates"] = r.states; stats["ucfsGraphMs"] = r.graphMillis; stats["ucfsSolveMs"] = r.solveMillis
             stats["sppfRoots"] = r.roots
             stats["ucfsSolveCpuMs"] = r.solveCpuMillis; stats["liveHeapMb"] = r.liveHeapMb
@@ -285,7 +291,7 @@ fun main(args: Array<String>) {
         stats["allOffEqualsPlain"] = norm(pts) == norm(andersen!!)
     }
     if (checkSpark && pts != null && !csOracle) phase("compare") {
-        val spark = sparkSnap
+        val spark = queryVars?.let { q -> sparkSnap.filterKeys { it in q } } ?: sparkSnap // demand mode: compare the queried variables
         val c = SparkCompare.compare(spark, pts, ignore)
         stats.putAll(c.stats("oracle_"))
         // examples: up to 20 differing variables with their differing objects
@@ -293,10 +299,12 @@ fun main(args: Array<String>) {
             for (o in d.sparkOnly.take(5)) diffLines.add("missing\t-\t${describe(pag.nodes[d.v])}\t${describe(pag.nodes[o])}")
             for (o in d.solverOnly.take(5)) diffLines.add("extra\t-\t${describe(pag.nodes[d.v])}\t${describe(pag.nodes[o])}")
         }
+        if (queryVars == null) {
         val cg = SparkCompare.derivedCallGraph(pta, pag, pts)
         stats["cg_sites"] = cg.sites; stats["cg_sparkEdges"] = cg.sparkEdges; stats["cg_derivedEdges"] = cg.derivedEdges
         stats["cg_missing"] = cg.missing; stats["cg_extra"] = cg.extra; stats["cg_sitesDiffer"] = cg.sitesDiffer
         stats["cg_sparkPoly"] = cg.sparkPoly; stats["cg_derivedPoly"] = cg.derivedPoly
+        }
 
     }
     // --inject: import the result into Qilin's PAG without computing metrics (timed phase for benchmarks, M5)
