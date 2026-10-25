@@ -1,0 +1,5 @@
+antlr v2@cpu1: exit=0 wall=4:35.42 rss=13291MB solve=ucfsSolveMs=249147 oracle={'oracle_varsEqual': 60967, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr v2+s+nf@cpu1: exit=0 wall=4:22.87 rss=11768MB solve=ucfsSolveMs=230905 oracle={'oracle_varsEqual': 60967, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr v2@cpu2: exit=0 wall=4:36.27 rss=12770MB solve=ucfsSolveMs=243144 oracle={'oracle_varsEqual': 60967, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr v2+s+nf@cpu2: exit=0 wall=4:24.67 rss=11806MB solve=ucfsSolveMs=232091 oracle={'oracle_varsEqual': 60967, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+Q12_DONE
