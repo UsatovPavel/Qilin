@@ -52,7 +52,7 @@ abstract class RsmDesign(val tg: TypedGraph) {
                 TypedGraph.L.LOAD -> "load_${e.arg}" to "load_r_${e.arg}"
                 TypedGraph.L.STORE -> "store_${e.arg}" to "store_r_${e.arg}"
             }
-            if (sites && e.kind == TypedGraph.L.STORE) {
+            if (storeSites && e.kind == TypedGraph.L.STORE) {
                 // y -> b.f: b = dst, y = src; PT-side store_f edge replaced by b -stp-> s(b,f) -sval_f-> y
                 val s = site(0, e.dst, e.arg); g.addVertex(s)
                 if (siteEdge.add(s.toLong())) g.addEdge(e.dst, label("stp"), s)
@@ -60,7 +60,7 @@ abstract class RsmDesign(val tg: TypedGraph) {
                 g.addEdge(e.src, label(bwd), e.dst)
                 continue
             }
-            if (sites && e.kind == TypedGraph.L.LOAD) {
+            if (loadSites && e.kind == TypedGraph.L.LOAD) {
                 // b.f -> x: b = src, x = dst; FT-side load_r_f edge replaced by b -ldp-> l(b,f) -lval_f-> x
                 val l = site(1, e.src, e.arg); g.addVertex(l)
                 if (siteEdge.add(l.toLong())) g.addEdge(e.src, label("ldp"), l)
@@ -144,33 +144,41 @@ abstract class RsmDesign(val tg: TypedGraph) {
      * per field f into every FP_f(o) / FL_f(o).
      */
     open val sites: Boolean = false
+    /** H8 ablation: store sites only (ss) / load sites only (sl); [sites] = both */
+    open val storeSites: Boolean get() = sites
+    open val loadSites: Boolean get() = sites
     private val siteIds = HashMap<Long, Int>()
     private fun site(kind: Int, b: Int, f: Int): Int =
         siteIds.getOrPut((kind.toLong() shl 62) or (b.toLong() shl 31) or f.toLong()) { tg.vertexCount + siteIds.size }
 
     /** FP_f -> FT store_f PT ; FL_f -> FT load_r_f   (with [sites]: FP_f -> SA sval_f PT, SA -> FT stp; FL_f -> LA lval_f, LA -> FT ldp) */
     protected fun buildFields() {
-        if (sites) {
-            val sa = Nonterminal("SA"); val la = Nonterminal("LA")
+        val sa = Nonterminal("SA"); val la = Nonterminal("LA")
+        if (storeSites) {
             val x0 = st(sa, "SA.start", start = true); val x1 = st(sa, "SA.baseVar"); val xF = st(sa, "SA.site", final = true)
             x0.addEdge(ft, x1); x1.addEdge(t("stp"), xF)
+        }
+        if (loadSites) {
             val y0 = st(la, "LA.start", start = true); val y1 = st(la, "LA.baseVar"); val yF = st(la, "LA.site", final = true)
             y0.addEdge(ft, y1); y1.addEdge(t("ldp"), yF)
-            for (f in 0 until tg.fieldCount) {
+        }
+        for (f in 0 until tg.fieldCount) {
+            if (storeSites) { // FP_f -> SA sval_f PT
                 val a0 = st(fp[f], "FP.start", start = true); val a1 = st(fp[f], "FP.storeSite"); val a2 = st(fp[f], "FP.afterStore")
                 val aF = st(fp[f], "FP.final", final = true)
                 a0.addEdge(sa, a1); a1.addEdge(t("sval_$f"), a2); a2.addEdge(pt, aF)
+            } else { // FP_f -> FT store_f PT
+                val a0 = st(fp[f], "FP.start", start = true); val a1 = st(fp[f], "FP.storeBaseVar"); val a2 = st(fp[f], "FP.afterStore")
+                val aF = st(fp[f], "FP.final", final = true)
+                a0.addEdge(ft, a1); a1.addEdge(t("store_$f"), a2); a2.addEdge(pt, aF)
+            }
+            if (loadSites) { // FL_f -> LA lval_f
                 val c0 = st(fl[f], "FL.start", start = true); val c1 = st(fl[f], "FL.loadSite"); val cF = st(fl[f], "FL.final", final = true)
                 c0.addEdge(la, c1); c1.addEdge(t("lval_$f"), cF)
+            } else { // FL_f -> FT load_r_f
+                val c0 = st(fl[f], "FL.start", start = true); val c1 = st(fl[f], "FL.loadBaseVar"); val cF = st(fl[f], "FL.final", final = true)
+                c0.addEdge(ft, c1); c1.addEdge(t("load_r_$f"), cF)
             }
-            return
-        }
-        for (f in 0 until tg.fieldCount) {
-            val a0 = st(fp[f], "FP.start", start = true); val a1 = st(fp[f], "FP.storeBaseVar"); val a2 = st(fp[f], "FP.afterStore")
-            val aF = st(fp[f], "FP.final", final = true)
-            a0.addEdge(ft, a1); a1.addEdge(t("store_$f"), a2); a2.addEdge(pt, aF)
-            val c0 = st(fl[f], "FL.start", start = true); val c1 = st(fl[f], "FL.loadBaseVar"); val cF = st(fl[f], "FL.final", final = true)
-            c0.addEdge(ft, c1); c1.addEdge(t("load_r_$f"), cF)
         }
     }
 
@@ -222,7 +230,7 @@ abstract class RsmDesign(val tg: TypedGraph) {
         fun of(name: String, tg: TypedGraph): RsmDesign {
             val parts = name.split("+")
             val o = parts.drop(1).toSet()
-            require(o.all { it in setOf("g", "ld", "st", "s", "nf", "al") }) { "unknown option in --rsm=$name" }
+            require(o.all { it in setOf("g", "ld", "st", "s", "ss", "sl", "nf", "al") }) { "unknown option in --rsm=$name" }
             return when (parts[0]) {
                 "v2" -> V2(tg, o)
                 "ft" -> FtFirst(tg, o)
@@ -235,6 +243,8 @@ abstract class RsmDesign(val tg: TypedGraph) {
     class V2(tg: TypedGraph, o: Set<String>) : RsmDesign(tg) {
         override val rootsFromVariables = true
         override val sites = "s" in o
+        override val storeSites = "s" in o || "ss" in o
+        override val loadSites = "s" in o || "sl" in o
         override val startState: RsmState
         init {
             buildPT("g" in o, "ld" in o, "al" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
