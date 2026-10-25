@@ -1,0 +1,17 @@
+qilin.microben.core.assign.CastFail q-v2+nf-casts: exit=0 wall=3:20.96 rss=5674MB solve=ucfsSolveMs=131005 oracle={'oracle_varsEqual': 842, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.CastFail q-v2+nf-receivers: exit=0 wall=4:10.33 rss=6040MB solve=ucfsSolveMs=165988 oracle={'oracle_varsEqual': 10360, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.CastFail q-v2+nf-sample:100: exit=0 wall=4:20.72 rss=5551MB solve=ucfsSolveMs=195950 oracle={'oracle_varsEqual': 100, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+qilin.microben.core.assign.CastFail q-v2+s+nf-casts: exit=0 wall=3:22.10 rss=5292MB solve=ucfsSolveMs=147399 oracle={'oracle_varsEqual': 842, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex q-v2+nf-casts: exit=0 wall=4:15.72 rss=6509MB solve=ucfsSolveMs=202197 oracle={'oracle_varsEqual': 931, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex q-v2+nf-receivers: exit=0 wall=4:30.19 rss=6955MB solve=ucfsSolveMs=201341 oracle={'oracle_varsEqual': 11624, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex q-v2+nf-sample:100: exit=0 wall=3:33.00 rss=6443MB solve=ucfsSolveMs=168420 oracle={'oracle_varsEqual': 100, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+luindex q-v2+s+nf-casts: exit=0 wall=3:35.67 rss=6291MB solve=ucfsSolveMs=174505 oracle={'oracle_varsEqual': 931, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr q-v2+nf-casts: exit=0 wall=4:23.27 rss=8755MB solve=ucfsSolveMs=202590 oracle={'oracle_varsEqual': 1076, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr q-v2+nf-receivers: exit=0 wall=5:25.58 rss=9303MB solve=ucfsSolveMs=255193 oracle={'oracle_varsEqual': 14230, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr q-v2+nf-sample:100: exit=0 wall=4:38.76 rss=8838MB solve=ucfsSolveMs=215255 oracle={'oracle_varsEqual': 100, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+antlr q-v2+s+nf-casts: exit=0 wall=4:50.41 rss=8185MB solve=ucfsSolveMs=209618 oracle={'oracle_varsEqual': 1076, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd q-v2+nf-casts: exit=0 wall=15:32.16 rss=14803MB solve=ucfsSolveMs=738633 oracle={'oracle_varsEqual': 1762, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd q-v2+nf-receivers: exit=0 wall=18:28.18 rss=15357MB solve=ucfsSolveMs=894636 oracle={'oracle_varsEqual': 19705, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd q-v2+nf-sample:100: exit=0 wall=12:08.03 rss=14599MB solve=ucfsSolveMs=547269 oracle={'oracle_varsEqual': 100, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+pmd q-v2+s+nf-casts: exit=0 wall=14:51.90 rss=13465MB solve=ucfsSolveMs=755653 oracle={'oracle_varsEqual': 1762, 'oracle_missingPairs': 0, 'oracle_extraPairs': 0}
+Q13_DONE

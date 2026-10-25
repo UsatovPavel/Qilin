@@ -1,0 +1,13 @@
+10:20:44.585 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=1363
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=174
+PHASE exportMs=7
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=1363, sparkMs=174, exportMs=7, vertices=46, vars=37, allocs=9, fields=2, edges=44, edges_ALLOC=9, edges_ASSIGN=29, edges_STORE=3, edges_LOAD=3, reachableMethods=12, ciCallEdges=15}
+PHASE typedExportMs=3
+PHASE querySetMs=0
+PHASE ucfsSolveMs=13
+PHASE ucfsSolveCpuMs=6
+PHASE compareMs=0
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.InterAssign -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":1363,"sparkMs":174,"exportMs":7,"vertices":46,"vars":37,"allocs":9,"fields":2,"edges":44,"edges_ALLOC":9,"edges_ASSIGN":29,"edges_STORE":3,"edges_LOAD":3,"reachableMethods":12,"ciCallEdges":15,"typedExportMs":3,"typedVertices":46,"typedEdges":44,"tags":7,"gates":4,"rsm":"v2+nf","querySetMs":0,"query":"receivers","queryVars":9,"rsmStates":42,"ucfsGraphMs":7,"ucfsSolveMs":13,"sppfRoots":10,"ucfsSolveCpuMs":6,"liveHeapMb":-1,"pairs":10,"oracle_vars":9,"oracle_varsEqual":9,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":10,"oracle_solverPairs":10,"oracle_missingPairs":0,"oracle_extraPairs":0,"compareMs":0,"heapUsedMbAtEnd":131}

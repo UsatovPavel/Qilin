@@ -1,0 +1,16 @@
+10:40:35.139 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=2822
+Warning: Unknown mapped method for signature: <sun.reflect.GeneratedConstructorAccessor$HASHED$7a786ce5eb4659fde72470ff1c76d2d14ea17fa8: void <init>()>
+Context-Insensitive ...
+include implicit entry!
+#EntrySize:15
+PHASE sparkMs=27605
+PHASE exportMs=484
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=2822, sparkMs=27605, exportMs=484, vertices=58146, vars=50798, allocs=7348, fields=1571, edges=104191, edges_ALLOC=11359, edges_ASSIGN=84214, edges_STORE=3728, edges_LOAD=4890, reachableMethods=7482, ciCallEdges=43223}
+PHASE typedExportMs=2146
+PHASE querySetMs=180
+PHASE liveHeapMb=3626
+PHASE ucfsSolveMs=201341
+PHASE ucfsSolveCpuMs=148638
+PHASE compareMs=160
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex.jar -libpath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar -reflectionlog /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-refl.log -mainclass dacapo.luindex.Main -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":2822,"sparkMs":27605,"exportMs":484,"vertices":58146,"vars":50798,"allocs":7348,"fields":1571,"edges":104191,"edges_ALLOC":11359,"edges_ASSIGN":84214,"edges_STORE":3728,"edges_LOAD":4890,"reachableMethods":7482,"ciCallEdges":43223,"typedExportMs":2146,"typedVertices":58547,"typedEdges":104592,"tags":1031,"gates":1124,"rsm":"v2+nf","querySetMs":180,"query":"receivers","queryVars":11624,"rsmStates":20542,"ucfsGraphMs":185,"ucfsSolveMs":201341,"sppfRoots":715498,"ucfsSolveCpuMs":148638,"liveHeapMb":3626,"pairs":783751,"oracle_vars":11624,"oracle_varsEqual":11624,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":783751,"oracle_solverPairs":783751,"oracle_missingPairs":0,"oracle_extraPairs":0,"compareMs":160,"heapUsedMbAtEnd":4266}

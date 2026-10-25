@@ -1,0 +1,14 @@
+10:21:04.023 [main] INFO driver.Main -- Setting Soot ClassPath: /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/rt.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jce.jar:/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45/lib/jsse.jar
+PHASE sootSetupMs=2075
+Context-Insensitive ...
+#EntrySize:2
+PHASE sparkMs=20198
+PHASE exportMs=517
+GRAPH {solver=rsm, off=, reduce=true, reachOnly=true, sootSetupMs=2075, sparkMs=20198, exportMs=517, vertices=51579, vars=45178, allocs=6401, fields=1356, edges=93486, edges_ALLOC=9801, edges_ASSIGN=76476, edges_STORE=3001, edges_LOAD=4208, reachableMethods=6721, ciCallEdges=38997}
+PHASE typedExportMs=2312
+PHASE querySetMs=124
+PHASE liveHeapMb=2719
+PHASE ucfsSolveMs=131005
+PHASE ucfsSolveCpuMs=90481
+PHASE compareMs=235
+STATS {"solver":"rsm","off":"","reduce":"true","reachOnly":"true","qilinArgs":"-apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/qilin.microben/build/classes/java/main -mainclass qilin.microben.core.assign.CastFail -se -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY","sootSetupMs":2075,"sparkMs":20198,"exportMs":517,"vertices":51579,"vars":45178,"allocs":6401,"fields":1356,"edges":93486,"edges_ALLOC":9801,"edges_ASSIGN":76476,"edges_STORE":3001,"edges_LOAD":4208,"reachableMethods":6721,"ciCallEdges":38997,"typedExportMs":2312,"typedVertices":51937,"typedEdges":93844,"tags":923,"gates":1007,"rsm":"v2+nf","querySetMs":124,"query":"casts","queryVars":842,"rsmStates":17837,"ucfsGraphMs":147,"ucfsSolveMs":131005,"sppfRoots":276941,"ucfsSolveCpuMs":90481,"liveHeapMb":2719,"pairs":473315,"oracle_vars":842,"oracle_varsEqual":842,"oracle_varsSuperset":0,"oracle_varsSubset":0,"oracle_varsIncomparable":0,"oracle_sparkPairs":473315,"oracle_solverPairs":473315,"oracle_missingPairs":0,"oracle_extraPairs":0,"compareMs":235,"heapUsedMbAtEnd":3280}
