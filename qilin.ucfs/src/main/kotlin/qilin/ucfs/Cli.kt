@@ -25,6 +25,7 @@ import kotlin.system.exitProcess
  *  --inject      : import the result into Qilin's PAG (timed phase `injectMs`, no metrics)
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
  *  --lambda-model : Soot's LambdaMetafactory model for invokedynamic (off in Qilin by default; K1 of the Kotlin study)
+ *  --no-pack : switch off Soot's local packers jb.ulp/jb.lp (K1); --jb-off=<p1,p2> : switch off these jb sub-phases
  *  --dump-frontend=<dir> : reachable methods, call graph edges, points-to of kcheck probes ([FrontendDump])
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
@@ -83,6 +84,14 @@ fun main(args: Array<String>) {
     // driver/Main.java:112). Method bodies are built lazily by jb, so the option takes effect when set after the setup.
     if ("--lambda-model" in own) soot.options.Options.v().setPhaseOption("jb", "model-lambdametafactory:true")
     stats["lambdaModel"] = ("--lambda-model" in own).toString()
+    // --no-pack (K1): no local packing in jb (Soot reuses one local for disjoint variables, e.g. a parameter and a call result,
+    // which a flow-insensitive analysis then merges); Qilin's default keeps packing
+    val jbOff = (if ("--no-pack" in own) listOf("jb.ulp", "jb.lp") else emptyList()) +
+        (own.firstOrNull { it.startsWith("--jb-off=") }?.substringAfter("=")?.split(",")?.filter { it.isNotBlank() } ?: emptyList())
+    for (ph in jbOff) soot.options.Options.v().setPhaseOption(ph, "enabled:false")
+    // --original-names=false (K1): Soot jb use-original-names off (Qilin's default is on, driver/Main.java:111)
+    if ("--original-names=false" in own) soot.options.Options.v().setPhaseOption("jb", "use-original-names:false")
+    stats["jbOff"] = jbOff.joinToString("+")
     val pta = phase("spark") { QilinSession.runSpark() }
     // --dump-frontend=<dir> (K1): reachable methods, call graph edges and points-to of kcheck probes, see [FrontendDump]
     own.firstOrNull { it.startsWith("--dump-frontend=") }?.substringAfter("=")?.let { d -> phase("dumpFrontend") { FrontendDump.write(pta, File(d)) } }

@@ -60,6 +60,15 @@ object FrontendDump {
         }
         File(dir, "probes.tsv").writeText(probes.sorted().joinToString("\n", postfix = "\n"))
         File(dir, "asserts.tsv").writeText(asserts.sorted().joinToString("\n", postfix = "\n"))
+        // Jimple of the reachable application methods (not JRE, not kotlin/kotlinx), for explaining losses
+        File(dir, "jimple.txt").bufferedWriter().use { w ->
+            for (m in reachable.sortedBy { it.signature }) {
+                val c = m.declaringClass.name
+                if (!m.isConcrete || c.startsWith("java.") || c.startsWith("javax.") || c.startsWith("sun.") || c.startsWith("jdk.")
+                    || c.startsWith("kotlin.") || c.startsWith("kotlinx.") || c == "FakeMain") continue
+                w.write(m.signature + "\n" + PTAUtils.getMethodBody(m).toString() + "\n")
+            }
+        }
     }
 
     /** `<source file>:<line>:<type>` of an allocation node (cached per method). */
