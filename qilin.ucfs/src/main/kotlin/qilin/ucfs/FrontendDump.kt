@@ -31,6 +31,9 @@ object FrontendDump {
     const val MAY = "<qilin.microben.utils.Assert: void mayAlias(java.lang.Object,java.lang.Object)>"
     const val NOT = "<qilin.microben.utils.Assert: void notAlias(java.lang.Object,java.lang.Object)>"
 
+    /** Class name prefixes taken as application although they look like a library (`--app=`, e.g. `kotlinx.coroutines.guide.`). */
+    var extraApp: List<String> = emptyList()
+
     fun write(pta: PTA, dir: File) {
         dir.mkdirs()
         val reachable = pta.nakedReachableMethods.toList()
@@ -86,6 +89,7 @@ object FrontendDump {
 
     private fun isApp(m: SootMethod): Boolean {
         val c = m.declaringClass.name
+        if (m.isConcrete && extraApp.any { c.startsWith(it) }) return true
         return m.isConcrete && !c.startsWith("java.") && !c.startsWith("javax.") && !c.startsWith("sun.") && !c.startsWith("jdk.")
             && !c.startsWith("kotlin.") && !c.startsWith("kotlinx.") && !c.startsWith("kcheck.") && c != "FakeMain"
     }
