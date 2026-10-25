@@ -20,6 +20,8 @@ import java.io.File
  *  - asserts.tsv: mayAlias|notAlias \t method:line \t true|false for Qilin's microbenchmark assertions
  *    (`qilin.microben.utils.Assert`, as Qilin's own AssertionsParser), evaluated on the current points-to sets;
  *  - vars.tsv: method \t local \t number of objects, for every reference-typed local of the reachable application methods (K3, M3);
+ *  - vars-m4.tsv: method \t local \t 1 if the method is a Kotlin-synthetic one, else 0 \t number of its objects allocated in
+ *    Kotlin-synthetic methods (M4 rule of the Kotlin study, [KotlinSynthetic]);
  *  - jimple.txt: bodies of the reachable application methods.
  * An allocation site is `<source file>:<line>:<type>` of the `new` statement (the agent writes the same key), or
  * `const:<type>` for allocation nodes without a statement (string and class constants, Qilin's merged heap objects).
@@ -68,9 +70,16 @@ object FrontendDump {
             for (m in app) w.write(m.signature + "\n" + PTAUtils.getMethodBody(m).toString() + "\n")
         }
         File(dir, "vars.tsv").bufferedWriter().use { w ->
-            for (m in app) for (l in PTAUtils.getMethodBody(m).locals) {
-                if (l.type !is soot.RefLikeType) continue
-                w.write(m.signature + "\t" + l.name + "\t" + pta.reachingObjects(l).toCIPointsToSet().toCollection().size + "\n")
+            File(dir, "vars-m4.tsv").bufferedWriter().use { w4 ->
+                for (m in app) {
+                    val synth = if (KotlinSynthetic.of(m)) 1 else 0
+                    for (l in PTAUtils.getMethodBody(m).locals) {
+                        if (l.type !is soot.RefLikeType) continue
+                        val objs = pta.reachingObjects(l).toCIPointsToSet().toCollection()
+                        w.write(m.signature + "\t" + l.name + "\t" + objs.size + "\n")
+                        w4.write(m.signature + "\t" + l.name + "\t" + synth + "\t" + objs.count { o -> o.method?.let { KotlinSynthetic.of(it) } == true } + "\n")
+                    }
+                }
             }
         }
     }
@@ -99,5 +108,28 @@ object FrontendDump {
             val file = (m.declaringClass.getTag("SourceFileTag") as? SourceFileTag)?.sourceFile ?: "?"
             return "$file:$line:${o.type}"
         }
+    }
+}
+
+/**
+ * M4 rule of the Kotlin study (PLAN.md, "Правило приписывания M4", frozen in `frozen/K3`): a method is Kotlin-synthetic if its name
+ * is one of kotlinc's generated ones or its class is a generated class (by superclass or by name suffix).
+ */
+object KotlinSynthetic {
+    private val SUPER = setOf(
+        "kotlin.jvm.internal.Lambda", "kotlin.coroutines.jvm.internal.ContinuationImpl", "kotlin.coroutines.jvm.internal.SuspendLambda",
+        "kotlin.coroutines.jvm.internal.RestrictedSuspendLambda", "kotlin.jvm.internal.FunctionReference",
+        "kotlin.jvm.internal.PropertyReference", "kotlin.jvm.internal.CallableReference",
+    )
+
+    fun of(m: SootMethod): Boolean {
+        val n = m.name
+        if ("\$lambda" in n || n.endsWith("\$default") || n.startsWith("access\$") || n == "invokeSuspend" || n.endsWith("-impl")
+            || n.endsWith("\$delegate")) return true
+        val c = m.declaringClass
+        if (c.name.endsWith("\$DefaultImpls") || c.name.endsWith("\$WhenMappings") || c.name.endsWith("\$Companion")) return true
+        var k: soot.SootClass? = c
+        while (k != null && k.hasSuperclass()) { k = k.superclass; if (k.name in SUPER) return true }
+        return false
     }
 }
