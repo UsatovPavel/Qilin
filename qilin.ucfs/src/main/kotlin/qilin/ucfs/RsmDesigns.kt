@@ -267,10 +267,15 @@ abstract class RsmDesign(val tg: TypedGraph) {
 
 object RsmSolve {
     class Out(val pointsTo: Map<Int, Set<Int>>, val graphMillis: Long, val solveMillis: Long, val states: Int, val roots: Int,
-              val solveCpuMillis: Long = -1)
+              val solveCpuMillis: Long = -1, val liveHeapMb: Long = -1)
 
-    fun solve(tg0: TypedGraph, design: String, vars: Collection<Int>, reduce: Boolean, reachOnly: Boolean, profile: Boolean): Out {
+    /** heap: System.gc() before building the input graph and right after parse (GLL structures still alive); liveHeapMb = difference */
+    fun solve(tg0: TypedGraph, design: String, vars: Collection<Int>, reduce: Boolean, reachOnly: Boolean, profile: Boolean,
+              heap: Boolean = false): Out {
+        val rt = Runtime.getRuntime()
+        fun used(): Long { System.gc(); System.gc(); return rt.totalMemory() - rt.freeMemory() }
         val (tg, rep) = if (reduce) tg0.reduced() else tg0 to IntArray(tg0.vertexCount) { it }
+        val heap0 = if (heap) used() else 0L
         val t0 = System.nanoTime()
         val d = RsmDesign.of(design, tg)
         val repVars = vars.map { rep[it] }.distinct()
@@ -296,6 +301,8 @@ object RsmSolve {
         }
         val t2 = System.nanoTime()
         val c2 = mx.currentThreadCpuTime
+        val live = if (heap) (used() - heap0) / (1024 * 1024) else -1L
+        if (heap) println("PHASE liveHeapMb=$live")
         if (profile) RsmProfile.report(gll, d)
         val nBase = tg.base.nodes.size
         val byRep = HashMap<Int, MutableSet<Int>>()
@@ -308,6 +315,6 @@ object RsmSolve {
         }
         val res = HashMap<Int, Set<Int>>()
         for (v in vars) byRep[rep[v]]?.let { res[v] = it }
-        return Out(res, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, d.states, roots.size, (c2 - c1) / 1_000_000)
+        return Out(res, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, d.states, roots.size, (c2 - c1) / 1_000_000, live)
     }
 }

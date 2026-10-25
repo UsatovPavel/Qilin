@@ -163,10 +163,10 @@ fun main(args: Array<String>) {
             val tg = phase("typedExport") { TypedGraph.build(pta, pag, off) }
             stats["typedVertices"] = tg.vertexCount; stats["typedEdges"] = tg.edges.size
             stats["tags"] = tg.tagCount; stats["gates"] = tg.gates.size; stats["rsm"] = design
-            val r = RsmSolve.solve(tg, design, tg.base.graph.varIds(), reduce, reachOnly, "--profile" in own)
+            val r = RsmSolve.solve(tg, design, tg.base.graph.varIds(), reduce, reachOnly, "--profile" in own, "--heap" in own)
             stats["rsmStates"] = r.states; stats["ucfsGraphMs"] = r.graphMillis; stats["ucfsSolveMs"] = r.solveMillis
             stats["sppfRoots"] = r.roots
-            stats["ucfsSolveCpuMs"] = r.solveCpuMillis
+            stats["ucfsSolveCpuMs"] = r.solveCpuMillis; stats["liveHeapMb"] = r.liveHeapMb
             println("PHASE ucfsSolveMs=${r.solveMillis}")
             println("PHASE ucfsSolveCpuMs=${r.solveCpuMillis}")
             r.pointsTo
