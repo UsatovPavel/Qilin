@@ -24,6 +24,8 @@ import kotlin.system.exitProcess
  *  --cs-oracle=<pattern> : (idr) also run Qilin's own analysis <pattern> (e.g. 2c) and classify the IDR pairs missing vs Spark
  *  --inject      : import the result into Qilin's PAG (timed phase `injectMs`, no metrics)
  *  --off=F1,F2   : (typed) switch off these Spark filters, see [TypedGraph.Filter]
+ *  --lambda-model : Soot's LambdaMetafactory model for invokedynamic (off in Qilin by default; K1 of the Kotlin study)
+ *  --dump-frontend=<dir> : reachable methods, call graph edges, points-to of kcheck probes ([FrontendDump])
  *  --check-spark : per-variable oracle against Spark (`reachingObjects`) + call graph derived from the result
  *  --metrics     : import the result into Qilin's PAG and print Qilin's SimplifiedEvaluator metrics
  *
@@ -77,7 +79,13 @@ fun main(args: Array<String>) {
     }
 
     phase("sootSetup") { QilinSession.setUp(qilinArgs) }
+    // --lambda-model (Kotlin study, K1): Soot models LambdaMetafactory for invokedynamic (Qilin's default turns it off,
+    // driver/Main.java:112). Method bodies are built lazily by jb, so the option takes effect when set after the setup.
+    if ("--lambda-model" in own) soot.options.Options.v().setPhaseOption("jb", "model-lambdametafactory:true")
+    stats["lambdaModel"] = ("--lambda-model" in own).toString()
     val pta = phase("spark") { QilinSession.runSpark() }
+    // --dump-frontend=<dir> (K1): reachable methods, call graph edges and points-to of kcheck probes, see [FrontendDump]
+    own.firstOrNull { it.startsWith("--dump-frontend=") }?.substringAfter("=")?.let { d -> phase("dumpFrontend") { FrontendDump.write(pta, File(d)) } }
     val pag = phase("export") { CiPag.build(pta) }
     val g = pag.graph
     stats["vertices"] = g.vertexCount
