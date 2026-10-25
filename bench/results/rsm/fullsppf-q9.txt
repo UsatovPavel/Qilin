@@ -1,0 +1,2 @@
+luindex v2+s+nf@fullsppf: exit=1 wall=13:28.95 rss=16954MB solve= oracle=
+Q9_DONE

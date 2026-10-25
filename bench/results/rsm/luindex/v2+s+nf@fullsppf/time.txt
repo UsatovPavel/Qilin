@@ -1,0 +1,41 @@
+Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.HashMap.resize(HashMap.java:710)
+	at java.base/java.util.HashMap.putVal(HashMap.java:669)
+	at java.base/java.util.HashMap.put(HashMap.java:618)
+	at org.ucfs.sppf.SppfStorage.addNode(SppfStorage.kt:120)
+	at org.ucfs.sppf.SppfStorage.addNode(SppfStorage.kt:89)
+	at org.ucfs.sppf.SppfStorage.addIntermediateNode(SppfStorage.kt:70)
+	at org.ucfs.parser.IGll$DefaultImpls.handleNonterminalEdge(IGll.kt:85)
+	at org.ucfs.parser.Gll.handleNonterminalEdge(Gll.kt:18)
+	at org.ucfs.intersection.IntersectionEngine.handleEdges(IntersectionEngine.kt:34)
+	at org.ucfs.parser.Gll.handleDescriptor(Gll.kt:94)
+	at org.ucfs.parser.IGll$DefaultImpls.parse(IGll.kt:35)
+	at org.ucfs.parser.Gll.parse(Gll.kt:18)
+	at qilin.ucfs.RsmSolve.solve(RsmDesigns.kt:287)
+	at qilin.ucfs.CliKt.main(Cli.kt:166)
+Command exited with non-zero status 1
+	Command being timed: "timeout 2700 /home/usatovpavel/edu/Diploma_work_Local/work/m13-bin/679da5a-1792899596186/bin/qilin.ucfs --solver=rsm --rsm=v2+s+nf --check-spark --out=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/bench/results/rsm/luindex/v2+s+nf@fullsppf -- -apppath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex.jar -libpath /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-deps.jar -reflectionlog /home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/dacapo2006/luindex-refl.log -mainclass dacapo.luindex.Main -jre=/home/usatovpavel/edu/Diploma_work_Local/work/dev-m13/Qilin/artifact/benchmarks/JREs/jre1.6.0_45 -clinit=ONFLY"
+	User time (seconds): 840.63
+	System time (seconds): 7.40
+	Percent of CPU this job got: 104%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 13:28.95
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 17361828
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 4507635
+	Voluntary context switches: 45748
+	Involuntary context switches: 10961
+	Swaps: 0
+	File system inputs: 1888
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1
+/usr/bin/time failed with exit status 1.
+exit=1
