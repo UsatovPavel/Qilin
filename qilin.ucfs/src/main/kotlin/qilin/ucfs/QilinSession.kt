@@ -67,6 +67,10 @@ object QilinSession {
         PTAConfig.v().ptaConfig.ptaName = p.toString()
         val pta = PTAFactory.createPTA(p)
         pta.pureRun()
-        return pta
+        // with context debloating (-cd) the analysis is a DebloatedPTA: it delegates points-to queries to the analysis it wraps,
+        // but its own reachable methods and call graph stay empty, so the dump reads the wrapped analysis
+        return (pta as? qilin.pta.tools.DebloatedPTA)?.let { d ->
+            qilin.pta.tools.DebloatedPTA::class.java.getDeclaredField("basePTA").apply { isAccessible = true }.get(d) as PTA
+        } ?: pta
     }
 }
