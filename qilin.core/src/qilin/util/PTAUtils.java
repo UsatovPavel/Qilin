@@ -815,6 +815,8 @@ public final class PTAUtils {
     }
 
     private static final Map<SootMethod, Body> methodToBody = DataFactory.createMap();
+    /** Optional transformation of a concrete body when it is first retrieved; null (the default) leaves bodies as Soot builds them. */
+    public static java.util.function.Consumer<Body> bodyHook = null;
 
     public static Body getMethodBody(SootMethod m) {
         Body body = methodToBody.get(m);
@@ -823,6 +825,9 @@ public final class PTAUtils {
                 if (body == null) {
                     if (m.isConcrete()) {
                         body = m.retrieveActiveBody();
+                        if (bodyHook != null) {
+                            bodyHook.accept(body);
+                        }
                     } else {
                         body = new JimpleBody(m);
                     }
