@@ -55,13 +55,13 @@ Kotlin for the integration module, matching the Kotlin implementation of the UCF
 
 **Final comparative benchmark results are not ready yet.** The table lists the analyses to compare, not established performance or precision rankings.
 
-| Sensitivity | Analysis | Role |
-| --- | --- | --- |
-| Context-sensitive | CFL-IDR | Analysis under evaluation, with under- and over-approximations |
-| Context-sensitive | Qilin `s-2c` | Fast selective 2-call-site-sensitive comparison, guided by a pre-analysis |
-| Context-sensitive | Qilin `2c` / `2o` | Standard 2-call-site-sensitive / 2-object-sensitive comparisons |
-| Context-insensitive | UCFS-typed | Typed, field-sensitive points-to analysis through UCFS/GLL |
-| Context-insensitive | Qilin Spark (`insens`) | Native context-insensitive reference and graph-building pre-analysis |
+| Sensitivity | Analysis | Role | Final comparative results |
+| --- | --- | --- | --- |
+| Context-sensitive | CFL-IDR | Analysis under evaluation, with under- and over-approximations | Not ready yet |
+| Context-sensitive | Qilin `s-2c` | Fast selective 2-call-site-sensitive comparison, guided by a pre-analysis | Not ready yet |
+| Context-sensitive | Qilin `2c` / `2o` | Standard 2-call-site-sensitive / 2-object-sensitive comparisons | Not ready yet |
+| Context-insensitive | UCFS-typed | Typed, field-sensitive points-to analysis through UCFS/GLL | Not ready yet |
+| Context-insensitive | Qilin Spark (`insens`) | Native context-insensitive reference and graph-building pre-analysis | Not ready yet |
 
 ## Packages
 
