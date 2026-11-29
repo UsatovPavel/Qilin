@@ -41,6 +41,21 @@ flowchart TD
     style PQilin fill:#f5f8ff,stroke:#4277af,color:#183249;
 ```
 
+### Graph conversion rules: Qilin → CFL-IDR
+
+`d` identifies a field;  `c` identifies a call site.
+
+Each edge have paired opposite. Not mention it below.
+
+| Qilin operation / constraint                     | Graph edge labels          |
+| ------------------------------------------------ | -------------------------- |
+| **alloc:** `v = new T`                           | `normal`                   |
+| **assign:** `v = u`                              | `normal`                   |
+| **store / load:** `x.d = y` / `z = x.d`          | `[d` / `]d`, respectively. |
+| **Call argument:** `m(a)` → `m(Object p)`        | `(c`                       |
+| **Call receiver:** `obj.m()` → `this` inside `m` | `(c : obj -(c-> this_m`    |
+| **Call return:** `T m() { ...}`; `x = m()`       | `)c: result -)c-> x`       |
+
 ## CFL-IDR
 
 ```mermaid
@@ -82,8 +97,6 @@ flowchart TD
 ```
 
 ## Domain language
-
-
 
 Тут я сам себе понятным образом должен написать
 
