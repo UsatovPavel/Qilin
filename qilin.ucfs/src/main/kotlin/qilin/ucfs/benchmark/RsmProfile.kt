@@ -16,7 +16,7 @@ object RsmProfile {
         val ctx = gll.ctx
         val hf = DescriptorsStorage::class.java.getDeclaredField("handledDescriptors").apply { isAccessible = true }
         val storage = hf.get(ctx.descriptors)
-        val handled = if (storage is Iterable<*>) storage.asSequence() else {
+        val handled = if (storage is Map<*, *>) storage.keys.asSequence() else if (storage is Iterable<*>) storage.asSequence() else {
             // Current UCFS uses InternTable: occupied slots are the canonical descriptors.
             val slots = storage.javaClass.getDeclaredField("slots").apply { isAccessible = true }
             (slots.get(storage) as Array<*>).asSequence().filterNotNull()
@@ -31,10 +31,10 @@ object RsmProfile {
             descriptors++
             val r = d.role[desc.rsmState] ?: desc.rsmState.id
             byRole.merge(r, 1L, Long::plus)
-            // IntersectionEngine scans every input edge of the descriptor's vertex and looks its terminal up in the state
+            // Count physical terminal candidates independently of the parser lookup strategy.
             val es = ctx.input.getEdges(desc.inputPosition)
             edgeScans += es.size; scansByRole.merge(r, es.size.toLong(), Long::plus)
-            for (e in es) { val term = e.label.terminal; if (term != null && desc.rsmState.getTerminalEdge(term) != null) rsmEdgeHits++ }
+            for (e in es) { val term = e.label.terminal; if (term != null && desc.rsmState.terminalEdgesStorage.any { it.symbol == term }) rsmEdgeHits++ }
         }
         val gssByNt = HashMap<String, Long>()
         var gssEdges = 0L; var popped = 0L
