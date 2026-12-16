@@ -49,6 +49,7 @@ import soot.jimple.internal.JArrayRef;
 import soot.jimple.internal.JAssignStmt;
 import soot.jimple.internal.JimpleLocal;
 import soot.jimple.spark.pag.SparkField;
+import soot.jimple.toolkits.callgraph.Edge;
 import soot.util.ArrayNumberer;
 import soot.util.queue.ChunkedQueue;
 import soot.util.queue.QueueReader;
@@ -203,10 +204,33 @@ public class PAG {
         addEdge(from, to);
     }
 
-    /**
-     * Adds an edge to the graph, returning false if it was already there.
-     */
+    private ContextualTransferTrace transferTrace;
+
+    /** Only the explicitly selected post-analysis experiment records provenance. */
+    public void enableContextualTransferTrace() {
+        if (transferTrace != null) throw new IllegalStateException("contextual PAG trace already enabled");
+        transferTrace = new ContextualTransferTrace();
+    }
+
+    public ContextualTransferTrace getContextualTransferTrace() {
+        return transferTrace;
+    }
+
     public final void addEdge(Node from, Node to) {
+        if (transferTrace != null && from instanceof ValNode && to instanceof ValNode)
+            transferTrace.recordOrdinary(from, to);
+        addPropagatingEdge(from, to);
+    }
+
+    public final void addCallTransfer(Node from, Node to, Edge call, ContextualTransferTrace.Kind kind) {
+        if (transferTrace != null) {
+            boolean alreadyInPag = from instanceof ValNode source && simpleLookup(source).contains(to);
+            transferTrace.recordCall(from, to, call, kind, alreadyInPag);
+        }
+        addPropagatingEdge(from, to);
+    }
+
+    private void addPropagatingEdge(Node from, Node to) {
         if (addEdgeIntenal(from, to)) {
             edgeQueue.add(from);
             edgeQueue.add(to);
