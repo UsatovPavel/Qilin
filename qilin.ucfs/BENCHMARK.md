@@ -33,3 +33,4 @@ Profiling is fine during development. For the final coursework benchmarks, measu
 
 1. Run on the local machine with 48 GiB for the JVM heap and a 52 GiB hard memory limit.
 2. Use a two-hour timeout.
+.
