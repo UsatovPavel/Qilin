@@ -160,4 +160,15 @@ flowchart TD
     style uLoop fill:#fff8dc,fill-opacity:1,stroke:#c79300,stroke-width:2px,color:#493500;
     style uLegend fill:transparent,stroke:#aaaaaa;
 ```
+
+### Full GLL optimizations for CFL-IDR
+
+CFL-IDR needs the SPPF to identify which graph edges contribute to each refinement step. Apply optimizations 2–5 directly in full GLL, without a backward-compatibility switch or a legacy execution path.
+
+| # | Optimization | Behavior in full GLL |
+| --- | --- | --- |
+| 2 | Terminal transition index | Look up the first matching transition by grammar state and edge label. |
+| 3 | Dead return pruning | Skip a return if the caller cannot continue from the current vertex. Preserve the alternative in the SPPF. |
+| 4 | Return check cache | Reuse the result of that check for the same grammar state and graph vertex within one parse. |
+| 5 | Final position grouping | Group end vertices by GSS node and final grammar state with no outgoing transitions. Keep distinct SPPF prefixes for each end vertex. |
 .
