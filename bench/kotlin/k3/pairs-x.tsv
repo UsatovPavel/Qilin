@@ -1,0 +1,4 @@
+# K3 D3.5 examples (verifier K3 r1, B2): extra programs for the third worked example of the lazy and bound-reference funnels.
+# Not a pair list for verdicts: the second column is the program itself (no Java side).
+EX	x01lazy2	x01lazy2	lazy
+EX	x02bound	x02bound	callref

@@ -1,0 +1,4 @@
+# reference (runtime truth at the probe), written before any analysis run; @x = marker
+pts	qa	@o1
+pts	qb	@o3
+pts	pb	@o2

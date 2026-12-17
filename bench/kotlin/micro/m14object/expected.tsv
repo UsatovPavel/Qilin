@@ -1,0 +1,5 @@
+# reference (runtime truth at the probe), written before any analysis run; @x = marker
+pts	last	@o1
+pts	m1	@o1
+pts	m2	@o2
+edge	micro.m14.M14Kt.main	micro.m14.H$Companion.make

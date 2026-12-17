@@ -1,0 +1,4 @@
+# reference (runtime truth at the probe), written before any analysis run; @x = marker
+pts	v	@o1
+pts	out	@o1
+edge	micro.m09.M09Kt.relay	micro.m09.M09Kt.waitValue

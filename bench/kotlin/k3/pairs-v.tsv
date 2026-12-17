@@ -1,0 +1,6 @@
+# K3 supplement (KD19): H4 pairs of pairs.tsv whose probes read a shared local (KD17), copied with every probe on a named local
+H4	m16vprops	j16vgetters	accessors
+H4	m17vlazy	j17vlazy	lazy
+H4	m20vvalue	j20vvalue	value-class
+H4	m21vcallref	j21vmethodref	callref
+H4	m23vdelegation	j23vdelegation	delegation

@@ -1,0 +1,5 @@
+# K-micro reference (written before any analysis run). Sites: <SourceFile>:<line>:<allocated type>
+pts	a	M00Probe.kt:8:java.lang.Object
+pts	bv	M00Probe.kt:8:java.lang.Object
+edge	micro.m00.M00ProbeKt.main	micro.m00.Box.<init>
+edge	micro.m00.M00ProbeKt.main	micro.m00.Box.getV

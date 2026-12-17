@@ -1,0 +1,4 @@
+# reference (runtime truth at the probe), written before any analysis run; @x = marker
+pts	a	@o1
+pts	b	@o2
+edge	micro.j02.J02.main	micro.j02.J02.call0

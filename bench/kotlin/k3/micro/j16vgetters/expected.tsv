@@ -1,0 +1,5 @@
+# reference (runtime truth at the probe), written before any analysis run; @x = marker
+pts	i1	@o1
+pts	i2	@o2
+edge	micro.j16.J16.main	micro.j16.J16$Box.getItem
+edge	micro.j16.J16.main	micro.j16.J16$Box.setItem
