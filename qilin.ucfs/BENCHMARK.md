@@ -66,10 +66,28 @@ All 11 runs matched Spark on variable–object pairs and call sites. The chart r
 <details>
 <summary>Qilin microbenchmarks — 61 programs and a separate CastFail run with JRE 6</summary>
 
-The first four numeric columns cover 43 PAR runs on value-flow (VF) graphs. Each JVM also ran Spark and the Qilin `2c` reference check. The last two columns describe the separate typed graphs for all 61 programs. A dash means no separate timing or graph was recorded for that configuration.
+Each of the 61 JVM runs used PAR on a value-flow (VF) graph and included Spark and the Qilin `2c` reference check. The last two columns show graph sizes from a separate typed run. The times apply only to VF.
 
 | Program | VF vertices | VF edges | CFL-IDR JVM wall time | Qilin 2c phase | Typed vertices | Typed edges |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| context.cfa.CFA1k0 | 39 | 35 | 1.71 | 0.004 | 322 | 556 |
+| context.cfa.CFA1k1 | 41 | 39 | 1.79 | 0.005 | 339 | 782 |
+| context.cfa.CFA1k2 | 59 | 58 | 1.97 | 0.005 | 617 | 1,248 |
+| context.cfa.CFA2k | 42 | 39 | 1.95 | 0.005 | 367 | 671 |
+| context.hyb.Hyb0 | 39 | 35 | 1.63 | 0.004 | 322 | 556 |
+| context.hyb.Hyb1 | 53 | 51 | 1.85 | 0.007 | 507 | 953 |
+| context.hyb.Hyb2 | 55 | 53 | 1.82 | 0.007 | 457 | 929 |
+| context.obj.OBJ1k0 | 57 | 56 | 1.97 | 0.005 | 518 | 1,053 |
+| context.obj.OBJ1k1 | 60 | 59 | 1.90 | 0.009 | 543 | 1,082 |
+| context.obj.OBJ1k2 | 60 | 59 | 1.80 | 0.007 | 543 | 1,089 |
+| context.obj.OBJ1k3 | 43 | 44 | 1.67 | 0.007 | 298 | 625 |
+| context.obj.OBJ1k4 | 50 | 49 | 1.86 | 0.005 | 422 | 791 |
+| context.obj.OBJ1k5 | 47 | 45 | 1.94 | 0.004 | 368 | 773 |
+| context.obj.OBJ2k0 | 56 | 54 | 2.02 | 0.009 | 532 | 1,087 |
+| context.obj.OBJ2k1 | 51 | 49 | 1.80 | 0.007 | 409 | 814 |
+| context.obj.OBJ2k2 | 59 | 58 | 1.91 | 0.005 | 541 | 1,094 |
+| context.type.Type1k0 | 63 | 60 | 1.78 | 0.005 | 552 | 1,109 |
+| context.type.Type2k0 | 79 | 78 | 1.80 | 0.008 | 796 | 1,748 |
 | core.array.ArrayCopy | 59 | 59 | 2.50 | 0.009 | 518 | 1,201 |
 | core.array.ArrayElemTypeFiltering | 45 | 47 | 2.81 | 0.006 | 392 | 738 |
 | core.array.ArrayIndex | 33 | 32 | 2.87 | 0.009 | 243 | 489 |
@@ -113,24 +131,6 @@ The first four numeric columns cover 43 PAR runs on value-flow (VF) graphs. Each
 | core.reflog.ArrayNewInstance | 56 | 45 | 2.84 | 0.006 | 338 | 514 |
 | core.reflog.ClassForName | 302 | 335 | 3.47 | 0.030 | 3,761 | 23,336 |
 | core.reflog.DoopRefBug | 396 | 450 | 2.30 | 0.032 | 4,498 | 27,834 |
-| context.cfa.CFA1k0 | — | — | — | — | 322 | 556 |
-| context.cfa.CFA1k1 | — | — | — | — | 339 | 782 |
-| context.cfa.CFA1k2 | — | — | — | — | 617 | 1,248 |
-| context.cfa.CFA2k | — | — | — | — | 367 | 671 |
-| context.hyb.Hyb0 | — | — | — | — | 322 | 556 |
-| context.hyb.Hyb1 | — | — | — | — | 507 | 953 |
-| context.hyb.Hyb2 | — | — | — | — | 457 | 929 |
-| context.obj.OBJ1k0 | — | — | — | — | 518 | 1,053 |
-| context.obj.OBJ1k1 | — | — | — | — | 543 | 1,082 |
-| context.obj.OBJ1k2 | — | — | — | — | 543 | 1,089 |
-| context.obj.OBJ1k3 | — | — | — | — | 298 | 625 |
-| context.obj.OBJ1k4 | — | — | — | — | 422 | 791 |
-| context.obj.OBJ1k5 | — | — | — | — | 368 | 773 |
-| context.obj.OBJ2k0 | — | — | — | — | 532 | 1,087 |
-| context.obj.OBJ2k1 | — | — | — | — | 409 | 814 |
-| context.obj.OBJ2k2 | — | — | — | — | 541 | 1,094 |
-| context.type.Type1k0 | — | — | — | — | 552 | 1,109 |
-| context.type.Type2k0 | — | — | — | — | 796 | 1,748 |
 
 A separate CastFail run with JRE 6 deferred `SecurityConstants.<clinit>`. The typed graph had 3,103 vertices and 4,018 ordinary edges. The two JVM runs took 3.58 s and 8.04 s.
 
