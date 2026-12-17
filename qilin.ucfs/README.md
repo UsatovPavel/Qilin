@@ -117,3 +117,4 @@ Use JDK 21 and a sibling UCFS checkout (or `-PucfsDir=/path/to/UCFS`):
 ```
 
 The integration tests need the Qilin microbenchmark classes at `qilin.microben/build/classes/java/main` and the JRE model at `artifact/benchmarks/JREs/jre1.6.0_45`. Set `-PcflidrJar=/path/to/cfl-idr-with-gll-all.jar` or `CFLIDR_JAR` to include the cfl-idr reference comparisons; they are skipped when the JAR is absent.
+.

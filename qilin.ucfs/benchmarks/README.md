@@ -57,3 +57,4 @@ python3 -m unittest discover -s qilin.ucfs/benchmarks -p 'test_*.py'
 ```
 
 These tests validate case registration, model/dependency paths, missing-input rejection, argument boundaries (including spaces), and full/reach plan equivalence without launching Java. Real JVM setup/build/runtime validation must be recorded separately under the shared locks.
+.
