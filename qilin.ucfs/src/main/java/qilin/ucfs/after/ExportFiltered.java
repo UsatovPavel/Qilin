@@ -112,7 +112,7 @@ public class ExportFiltered {
         }
         try (var out = Files.newBufferedWriter(d.resolve("homes.tsv"))) {
             for (var v : g.getVertices())
-                if (v.getLayer() == Layer.START && v.getNode() instanceof AllocNode o)
+                if (v.getLayer() == Layer.OBJ && v.getNode() instanceof AllocNode o)
                     out.write(
                             g.sourceVertex(o)
                                     + "\t"
@@ -139,7 +139,7 @@ public class ExportFiltered {
         var vars = new HashSet<VarNode>();
         for (var v : g.getVertices()) {
             if (mapped(v.getNode()) instanceof VarNode x && app(x)) vars.add(x);
-            if (v.getLayer() == Layer.START && mapped(v.getNode()) instanceof AllocNode a)
+            if (v.getLayer() == Layer.OBJ && mapped(v.getNode()) instanceof AllocNode a)
                 os.put(g.sourceVertex((AllocNode) v.getNode()), a.getNumber());
         }
         for (var v : pta.getPag().getContextVarNodeMap().keySet()) if (app(v)) vars.add(v);
@@ -213,6 +213,6 @@ public class ExportFiltered {
                         + loops);
         if (live.isEmpty() || physical == 0)
             throw new IllegalStateException("empty filtered graph");
-        Files.writeString(d.resolve("status.txt"), "complete-filtered-v1\n");
+        Files.writeString(d.resolve("status.txt"), "complete-filtered-initial-returns-v1\n");
     }
 }

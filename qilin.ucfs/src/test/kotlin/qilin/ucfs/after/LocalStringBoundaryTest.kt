@@ -37,7 +37,7 @@ class LocalStringBoundaryTest {
             assertEquals(-1, g.idOf(IdrVertex(v, Layer.B_IN)), v.toString())
             assertEquals(Layer.END, g.vertices[g.answerVertex(v)].layer)
         }
-        for (o in objects) assertEquals(Layer.START, g.vertices[g.sourceVertex(o)].layer)
+        for (o in objects) assertEquals(Layer.OBJ, g.vertices[g.sourceVertex(o)].layer)
         assertTrue(globals.any { it.variable is SootField })
         assertTrue(globals.any { it.variable is ClassConstant })
         for (v in globals - literals.toSet()) {
@@ -48,14 +48,16 @@ class LocalStringBoundaryTest {
             (g.sites[it] as Stmt).invokeExpr.methodRef.name == name
         }
         // The shared string allocation can leave either factory via an unmatched return.
-        val starts = literals.map { v ->
+        val sources = literals.map { v ->
             val to = g.idOf(IdrVertex(v, Layer.F))
             val obj = g.edges.single { it.to == to && g.vertices[it.from].layer == Layer.OBJ }.from
             g.sourceVertex(g.vertices[obj].node as AllocNode)
         }.distinct()
-        val start = g.callLoops.single { it.vertex == starts.single() && it.open }
-        assertTrue(start.has(site("left")))
-        assertTrue(start.has(site("right")))
+        val source = sources.single()
+        assertTrue(g.callLoops.none { it.vertex == source })
+        for (factory in listOf("left", "right")) {
+            assertTrue(g.edges.any { it.label == "cp--${site(factory)}" })
+        }
 
         // With -mh, both Box allocations denote one object. The store call can still be
         // open when the path reaches the result of the field read back in main.

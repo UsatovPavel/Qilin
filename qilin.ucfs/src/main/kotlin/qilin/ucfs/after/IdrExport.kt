@@ -106,11 +106,10 @@ object IdrExport {
      * (p. 9-11): the call parentheses are partially balanced (returns with no matching call first,
      * calls never returned from last; the stack is kept on the objects, which gives a context-sensitive
      * heap), and the stack is erased at the context-insensitive variables (assignglobal erases it,
-     * p. 11). cfl-idr only solves the fully balanced language and drops unmatched labels (E6.md D1), so
-     * partial balance and erasure are encoded with extra vertices and self-loops:
-     * - START: for each object `o`, `START(o) -normal-> OBJ(o)` and a loop `op--c` on `START(o)` per
-     *   possible unmatched return site `c`; a path from `START(o)` opens there the parentheses that it
-     *   later closes by returns without a matching call;
+     * p. 11). Use getQueryMRWithInitialReturns for this graph. The default balanced-only
+     * query would discard paths from factories to their callers.
+     * - Source: start at OBJ(o). The initial-return grammar accepts a return without a
+     *   preceding call only outside a balanced call. No synthetic opens are added at the source.
      * - END: F(v) connects to END(v) for locals and string constants. Closing loops there
      *   discharge calls left open on the path. Qilin can share one allocation across methods
      *   or literals, so method ancestry alone cannot determine these boundary labels.
@@ -118,11 +117,11 @@ object IdrExport {
      *   F_IN(X) -> F(X) and B_IN(X) -> B(X). Closing loops at the inputs and opening loops at
      *   the outputs allow context changes in either direction. The answer for X is F_IN(X).
      *
-     * [BoundarySites] computes labels for START and END before adding the gadgets. Global
+     * [BoundarySites] computes labels for END before adding the gadgets. Global
      * resets still use the call sites reaching methods implied by incident edges.
      *
-     * The answer pairs are (`OBJ(o)`, `F(v)`) in [IdrCalls.ERASED] and [IdrCalls.BALANCED], (`START(o)`,
-     * `END(v)`) and (`START(o)`, `F_IN(X)`) in [IdrCalls.CS] ([IdrGraph.sourceVertex],
+     * The answer pairs are (`OBJ(o)`, `F(v)`) in [IdrCalls.ERASED] and [IdrCalls.BALANCED], (`OBJ(o)`,
+     * `END(v)`) and (`OBJ(o)`, `F_IN(X)`) in [IdrCalls.CS] ([IdrGraph.sourceVertex],
      * [IdrGraph.answerVertex]).
      *
      * **Order** (E6-S4b). Before it is labeled, the exported edges are sorted by [StableKeys] of their
@@ -143,7 +142,7 @@ object IdrExport {
      * `scripts/cflidr/determinism.sh`);
      * in [IdrCalls.BALANCED] and [IdrCalls.CS] also `jumps` (context-insensitive variables X),
      * `cross-method-assigns` (exported
-     * assignments between local variables of two methods), `gadget-start-loops`, `gadget-end-loops`,
+     * assignments between local variables of two methods), `gadget-end-loops`,
      * `gadget-erase-loops` (self-loops of each gadget; `jumps` and the gadget counters are 0 in
      * [IdrCalls.BALANCED], which has no gadgets).
      */
@@ -250,12 +249,10 @@ object IdrExport {
 
         val b = Builder(calls, jumps, symbolicCallLoops)
         ops.forEach { b.add(it) }
-        var startLoops = 0
         var endLoops = 0
         var eraseLoops = 0
         if (calls == IdrCalls.CS) {
             val g = Gadgets(pta, b, ops, jumps)
-            startLoops = g.starts()
             endLoops = g.ends()
             eraseLoops = g.erasures()
         }
@@ -277,7 +274,6 @@ object IdrExport {
         if (calls != IdrCalls.ERASED) {
             counters["jumps"] = jumps.size
             counters["cross-method-assigns"] = crossMethodAssigns
-            counters["gadget-start-loops"] = startLoops
             counters["gadget-end-loops"] = endLoops
             counters["gadget-erase-loops"] = eraseLoops
         }
@@ -563,7 +559,7 @@ object IdrExport {
     }
 
     /**
-     * The START, END and erasure gadgets of [IdrCalls.CS] and their loops (see [IdrExport.export]),
+     * The END and erasure gadgets of [IdrCalls.CS] and their loops (see [IdrExport.export]),
      * added to [b] after all edges of [ops], so that the site indices are final.
      */
     private class Gadgets(pta: PTA, val b: Builder, val ops: List<Op>, val jumps: Set<Node>) {
@@ -640,18 +636,6 @@ object IdrExport {
             return n
         }
 
-        /** `START(o) -normal-> OBJ(o)`, loops for possible unmatched returns. Returns the number of loops. */
-        fun starts(): Int {
-            var n = 0
-            val objects = b.vertices.filter { it.layer == Layer.OBJ }.map { it.node as AllocNode }
-            for (o in objects) {
-                val start = b.id(o, Layer.START)
-                b.edge(start, NORMAL, b.id(o, Layer.OBJ))
-                n += loops(start, true, boundary[b.id(o, Layer.OBJ)])
-            }
-            return n
-        }
-
         /** `F(v) -normal-> END(v)` for each variable but X, loops for possible unmatched calls. */
         fun ends(): Int {
             var n = 0
@@ -694,11 +678,6 @@ object IdrExport {
      * If a call is still open at F(v), its opening edge must reach F(v) in the physical
      * graph. Propagate site ids ignoring labels, before linking the two sides of a reset.
      * This is a necessary condition only. GLL still checks the brackets along the path.
-     *
-     * The same pass covers START(o): reverse the prefix up to an unmatched return and
-     * swap F and B. Each call edge has its opposite bracket on the reverse edge, every
-     * non-call edge has a reverse counterpart, and OBJ(o) is its own mirror. Thus that
-     * return's site reaches OBJ(o) from an opening edge, even through a shared literal.
      */
     private class BoundarySites(b: Builder) {
         private val sites = Array(b.vertices.size) { BitSet() }

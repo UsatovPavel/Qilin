@@ -35,9 +35,9 @@ enum class IdrCalls {
     BALANCED,
 
     /**
-     * Call parentheses per call site with the START/END and context-erasure gadgets: the language
+     * Call parentheses per call site with the initial-return grammar, END and context erasure. The language
      * L_F ∩ R_C of `Sridharan2006Refinement` (partially balanced calls, the stack erased at the
-     * context-insensitive variables) reduced to the fully balanced IDR that cfl-idr solves
+     * context-insensitive variables) requires the initial-return query mode in cfl-idr
      * (E6.md D6; E6-S4; details in [IdrExport.export]).
      */
     CS,
@@ -47,12 +47,12 @@ enum class IdrCalls {
  * Layer of a vertex of the IDR graph (E6.md D4, D6).
  *
  * [OBJ] is an object; [F] and [B] are the two phases of a variable in L_FT (flowsTo and the
- * reversed flowsTo-bar). [START], [END], [F_IN] and [B_IN] are the gadget vertices of [IdrCalls.CS]
- * (E6-S4): where the paths of an object start, where the paths to a variable end, and where the edges
+ * reversed flowsTo-bar). [END], [F_IN] and [B_IN] are the gadget vertices of [IdrCalls.CS]
+ * (E6-S4): where the paths to a variable end, and where the edges
  * into a context-insensitive variable enter (F and B layer); the [IdrCalls.ERASED] and
  * [IdrCalls.BALANCED] exports have only [OBJ], [F] and [B].
  */
-enum class Layer { OBJ, F, B, START, END, F_IN, B_IN }
+enum class Layer { OBJ, F, B, END, F_IN, B_IN }
 
 /** A vertex of the IDR graph: a CI PAG node (`AllocNode`, `LocalVarNode`, `GlobalVarNode`) in one [layer]. */
 data class IdrVertex(val node: Node, val layer: Layer)
@@ -124,13 +124,8 @@ class IdrGraph(
     /** Id of [v], or -1 if [v] is not a vertex. The node is not projected: a context node gives -1. */
     fun idOf(v: IdrVertex): Int = vertexIds[v] ?: -1
 
-    /**
-     * The vertex where the paths of object [o] start: [Layer.OBJ] in [IdrCalls.ERASED] and
-     * [IdrCalls.BALANCED], [Layer.START] in [IdrCalls.CS]; -1 if the export has no such vertex.
-     * [o] is projected with `base()`.
-     */
-    fun sourceVertex(o: AllocNode): Int =
-        idOf(IdrVertex(o.base(), if (calls == IdrCalls.CS) Layer.START else Layer.OBJ))
+    /** Sources are the objects themselves, including when a path can revisit an object. */
+    fun sourceVertex(o: AllocNode): Int = idOf(IdrVertex(o.base(), Layer.OBJ))
 
     /**
      * The vertex where the paths to variable [v] end: [Layer.F] in [IdrCalls.ERASED] and

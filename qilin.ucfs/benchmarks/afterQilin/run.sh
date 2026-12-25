@@ -6,7 +6,7 @@ if [[ $# -ne 5 || $1 == --help ]]; then
     cat <<'HELP'
 Usage: run.sh contextual|spark-filtered APP.jar MAIN_CLASS JRE_DIR NEW_OUTPUT_DIR
 
-Use Java 21. In a sibling cfl-idr-with-gll checkout (feature/par-packed-loops),
+Use Java 21. In a sibling cfl-idr-with-gll checkout (feature/implicit-start),
 initialize submodules with git submodule update --init and run ./gradlew shadowJar.
 In Qilin run
 ./gradlew -PucfsDir=../cfl-idr-with-gll/ucfs :qilin.ucfs:installDist
