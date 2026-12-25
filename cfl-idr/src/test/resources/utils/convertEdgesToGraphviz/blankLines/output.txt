@@ -1,0 +1,3 @@
+digraph G {
+    10->20[label="op--0"];
+}

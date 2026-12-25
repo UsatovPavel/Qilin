@@ -1,0 +1,18 @@
+name: CFL-IDR CI
+description: Build and test CFL-IDR
+runs:
+  using: composite
+  steps:
+    - name: Fetch graphs linked from the test resources
+      shell: bash
+      run: git submodule update --init -- cfl-idr/benchmark/graphs cfl-idr/benchmark/external-repos/cfl-idr
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: |
+          11
+          21
+    - name: Build and test CFL-IDR
+      working-directory: cfl-idr
+      shell: bash
+      run: bash gradlew --no-daemon build

@@ -1,0 +1,18 @@
+name: Qilin CI
+description: Build and test Qilin
+runs:
+  using: composite
+  steps:
+    - name: Fetch Qilin test inputs
+      shell: bash
+      run: git submodule update --init -- qilin/qilin.microben qilin/artifact/benchmarks
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: |
+          11
+          21
+    - name: Build and test Qilin
+      working-directory: qilin
+      shell: bash
+      run: bash gradlew --no-daemon build
