@@ -77,8 +77,9 @@ class TypedVariantsTest {
                 val tg = TypedGraph.build(pta, pag, off)
                 val expected = TypedPointsToShared.solve(tg).pointsTo
                 for (design in designs) {
-                    val actual = RsmSolve.solve(tg, design, pag.graph.varIds(), reduce = false, reachOnly = true, profile = false).pointsTo
-                    assertEquals(expected, actual, "$mc off=$off design=$design: active grammars agree")
+                    val result = RsmSolve.solve(tg, design, pag.graph.varIds(), reduce = false, reachOnly = true, profile = false)
+                    assertEquals(design !in setOf("ft+nf", "ft+s+nf"), result.reachOnly, design)
+                    assertEquals(expected, result.pointsTo, "$mc off=$off design=$design: active grammars agree")
                 }
             }
         }

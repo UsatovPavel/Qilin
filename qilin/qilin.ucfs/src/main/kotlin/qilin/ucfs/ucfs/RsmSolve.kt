@@ -24,7 +24,14 @@ object RsmSolve {
         val t1 = System.nanoTime()
         val mx = java.lang.management.ManagementFactory.getThreadMXBean()
         val c1 = mx.currentThreadCpuTime
-        val gll = Gll.gll(d.startState, input, reachabilityOnly = reachOnly)
+        // The profiler reads descriptors. FT without a fictive start reads all GSS returns.
+        // Neither is available after a reachability-only parse.
+        val needsGss = d is RSM_Provider.TypedDesign.FtFirst && d.noFictive
+        val useReachOnly = reachOnly && !profile && !needsGss
+        if (reachOnly && !useReachOnly) {
+            System.err.println("Using full GLL for rsm=$design profile=$profile because this query needs the parser context")
+        }
+        val gll = Gll.gll(d.startState, input, reachabilityOnly = useReachOnly)
         var roots: Set<org.ucfs.sppf.node.RangeSppfNode<Int>> = gll.parse()
         if (d is RSM_Provider.TypedDesign.FtFirst && d.noFictive) {
             // results = ranges popped from the GSS nodes (FT.start, o) of the start objects; then VE for empty arrays
@@ -34,7 +41,7 @@ object RsmSolve {
             val empties = (0 until tg.vertexCount).filter { tg.isAlloc(it) && tg.tagEmptyArray[tg.tagOf[it]] }
             if (empties.isNotEmpty()) {
                 val in2 = RsmInputGraph.build(tg, d, empties)
-                val g2 = Gll.gll(d.veStart, in2, reachabilityOnly = reachOnly)
+                val g2 = Gll.gll(d.veStart, in2)
                 g2.parse()
                 all.addAll(popped(g2, d.veStart))
             }
@@ -58,6 +65,6 @@ object RsmSolve {
         }
         val res = HashMap<Int, Set<Int>>()
         for (v in vars) byRep[rep[v]]?.let { res[v] = it }
-        return RsmResult(res, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, d.states, roots.size, (c2 - c1) / 1_000_000, live)
+        return RsmResult(res, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, d.states, roots.size, (c2 - c1) / 1_000_000, live, reachOnly = useReachOnly)
     }
 }

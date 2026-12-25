@@ -31,6 +31,7 @@ class RsmProfileTest {
         } finally {
             System.setOut(previous)
         }
+        assertTrue(!result.reachOnly, "profiling reads the full GLL context")
         val comparison = SparkCompare.compare(SparkCompare.sparkSets(pta, pag), result.pointsTo, setOf(SparkCompare.rootId(pta, pag)))
         assertTrue(comparison.diffs.isEmpty(), "profiling must preserve Spark-equivalent answers")
         val output = bytes.toString(Charsets.UTF_8)
