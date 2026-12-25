@@ -99,10 +99,10 @@ The CLI first runs Qilin Spark (`insens`) to discover methods and calls. Call-se
 | --- | --- | --- |
 | `plain(fieldCount)` | `--solver=plain` (default) | Untyped field-sensitive points-to baseline |
 | `typed(graph)` | `--solver=typed` | Shared-v2 typed points-to |
-| `design(name, graph)` | `--solver=rsm --rsm=v2...` or `ft...` | Alternative RSM layouts, including `v2+s+nf` |
+| `design(name, graph)` | `--solver=rsm --rsm=v2...` or `ft...` | Alternative RSM layouts |
 | `dyck(callSiteCount)` | `--solver=dyck` | Call-site Dyck grammar with a context-insensitive heap |
 
-Input graph preparation, GLL execution, profiling and answer extraction remain outside the provider. Designs retain their own alphabet, start direction and metadata; `ft+nf` retains its special GSS result extraction. The external `--solver=idr` JAR owns its own grammars. Test-only DSL examples remain in the benchmark/test fixtures.
+Input graph preparation, GLL execution, profiling and answer extraction remain outside the provider. Designs retain their own alphabet, start direction and metadata. The external `--solver=idr` JAR owns its own grammars. Test-only DSL examples remain in the benchmark/test fixtures.
 
 ## Archived grammar — do not run
 
