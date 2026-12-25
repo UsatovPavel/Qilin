@@ -45,3 +45,18 @@ test {
     if (cflidrJar) systemProperty 'cflidr.jar', cflidrJar
     forkEvery = 1 // Qilin/Soot are JVM-wide singletons: one application path per test class
 }
+
+// Opt in with -PparJar=/path/to/cfl-idr-with-gll-all.jar. Keep a single copy of UCFS on the classpath.
+def parJar = providers.gradleProperty('parJar').orNull
+if (parJar) {
+    def parApi = tasks.register('parApi', Jar) {
+        archiveFileName = 'cfl-idr-api.jar'
+        from(zipTree(rootProject.file(parJar))) {
+            include 'org/cfl_idr_with_gll/**', 'META-INF/cfl-idr-with-gll.kotlin_module'
+        }
+    }
+    dependencies { implementation files(parApi) }
+    sourceSets.main.kotlin.srcDir 'src/par/kotlin'
+    sourceSets.main.resources.srcDir 'src/par/resources'
+    sourceSets.test.kotlin.srcDir 'src/parTest/kotlin'
+}

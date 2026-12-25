@@ -6,6 +6,8 @@ import qilin.ucfs.idr.DyckCalls
 import qilin.ucfs.graph.EdgeKind
 import qilin.ucfs.idr.IdrExport
 import qilin.ucfs.idr.IdrRun
+import qilin.ucfs.idr.ParSolver
+import java.util.ServiceLoader
 import qilin.ucfs.ucfs.RSM_Provider
 import qilin.ucfs.results.PointsToSetsImport
 import qilin.ucfs.graph.QueryVertexes
@@ -24,7 +26,7 @@ import kotlin.system.exitProcess
 /**
  * Command-line runner: Qilin Spark -> CI constraint graph -> UCFS points-to, with per-phase timings.
  *
- *   qilin.ucfs [--solver=plain|typed|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options...>
+ *   qilin.ucfs [--solver=plain|typed|ref|classify|idr|idr-par|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options...>
  *
  *  - plain    : UCFS, untyped field-sensitive points-to grammar (M3); `ucfs` is an alias
  *  - typed    : UCFS over the typed graph (Spark's filters as gates, M4), grammar v2 [TypedPointsToShared]
@@ -35,6 +37,7 @@ import kotlin.system.exitProcess
  *  --dump-pts=<file>    : write the solver's pairs as "var<TAB>alloc" vertex ids
  *  --reach-only  : UCFS reachability-only mode (only SPPF range nodes; same pairs, less memory)
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
+ *  --solver=idr-par : in-process PAR upper bound on Spark VF with partial calls (build with -PparJar=<jar>)
  *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=vf|vfpb|heappb] [--idr-grammar=parity|se|parityD|...]
  *               [--idr-set=under|over|ondemand] [--idr-xmx=16g] [--idr-andersen] : cfl-idr-with-gll on the exported graph (M7)
  *  --cs-oracle=<pattern> : (idr) also run Qilin's own analysis <pattern> (e.g. 2c) and classify the IDR pairs missing vs Spark
@@ -51,11 +54,18 @@ import kotlin.system.exitProcess
  */
 fun main(args: Array<String>) {
     val sep = args.indexOf("--")
-    require(sep >= 0) { "usage: qilin.ucfs [--solver=plain|typed|ref|classify|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options>" }
+    require(sep >= 0) { "usage: qilin.ucfs [--solver=plain|typed|ref|classify|idr|idr-par|none] [--out=<dir>] [--check-spark] [--metrics] -- <Qilin options>" }
     val own = args.take(sep)
     val qilinArgs = args.drop(sep + 1)
     val solver = (own.firstOrNull { it.startsWith("--solver=") }?.substringAfter("=") ?: "plain").let { if (it == "ucfs") "plain" else it }
     require(solver != "typed-subset") { "typed-subset is archived; do not run it. Use --solver=typed (shared-v2)." }
+    val par = if (solver == "idr-par") {
+        require(own.none { it.startsWith("--idr-") || it == "--reach-only" }) {
+            "idr-par runs full GLL on VF and returns only the PAR upper bound. Use --solver=idr for --idr-* options."
+        }
+        ServiceLoader.load(ParSolver::class.java).singleOrNull()
+            ?: error("Build with -PparJar=/path/to/cfl-idr-with-gll-all.jar to enable --solver=idr-par")
+    } else null
     val out = own.firstOrNull { it.startsWith("--out=") }?.substringAfter("=")?.let { File(it) }
     val checkSpark = "--check-spark" in own || solver == "classify"
     val metrics = "--metrics" in own
@@ -290,6 +300,16 @@ fun main(args: Array<String>) {
             println("PHASE ucfsSolveMs=${r.solveMillis}")
             println("PHASE ucfsSolveCpuMs=${r.solveCpuMillis}")
             r.pointsTo
+        }
+        "idr-par" -> {
+            val idr = phase("idrExport") { IdrExport.build(pta, pag, IdrExport.Encoding.VF) }
+            stats["idrEncoding"] = idr.encoding.name
+            stats["idrGrammar"] = "parity-partial-calls"
+            stats["idrSet"] = "over"
+            stats["idrVertices"] = idr.vertexCount
+            stats["idrEdges"] = idr.edges.size
+            stats["idrCallSites"] = idr.callSites
+            phase("idrSolve") { checkNotNull(par).pointsTo(idr) }
         }
         "idr" -> {
             // export -> cfl-idr-with-gll (separate JVM) -> pairs -> points-to sets (M7)
