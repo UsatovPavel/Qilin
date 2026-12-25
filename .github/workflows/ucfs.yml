@@ -1,8 +1,5 @@
 name: UCFS CI
 on:
-  push:
-    branches: ['**']
-    paths: ['UCFS/**']
   pull_request:
     paths: ['UCFS/**']
 

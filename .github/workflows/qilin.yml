@@ -1,8 +1,5 @@
 name: Qilin CI
 on:
-  push:
-    branches: ['**']
-    paths: ['qilin/**']
   pull_request:
     paths: ['qilin/**']
 

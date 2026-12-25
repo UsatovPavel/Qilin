@@ -1,8 +1,5 @@
 name: CFL-IDR CI
 on:
-  push:
-    branches: ['**']
-    paths: ['cfl-idr/**']
   pull_request:
     paths: ['cfl-idr/**']
 
