@@ -4,3 +4,9 @@
 [submodule "qilin.microben"]
 	path = qilin/qilin.microben
 	url = https://github.com/QilinPTA/microben.git
+[submodule "cfl-idr/benchmark/external-repos/cfl-idr"]
+	path = cfl-idr/benchmark/external-repos/cfl-idr
+	url = https://github.com/RodionovMaxim05/cfl-idr
+[submodule "cfl-idr/benchmark/graphs"]
+	path = cfl-idr/benchmark/graphs
+	url = https://github.com/UsatovPavel/cfl-idr-benchmarks.git
