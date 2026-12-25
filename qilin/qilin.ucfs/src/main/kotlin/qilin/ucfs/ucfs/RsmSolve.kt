@@ -3,9 +3,7 @@ package qilin.ucfs.ucfs
 import qilin.ucfs.graph.TypedGraph
 import qilin.ucfs.model.RsmResult
 import qilin.ucfs.benchmark.RsmProfile
-import org.ucfs.input.TerminalInputLabel
 import org.ucfs.parser.Gll
-import org.ucfs.rsm.RsmState
 
 object RsmSolve {
 
@@ -24,29 +22,13 @@ object RsmSolve {
         val t1 = System.nanoTime()
         val mx = java.lang.management.ManagementFactory.getThreadMXBean()
         val c1 = mx.currentThreadCpuTime
-        // The profiler reads descriptors. FT without a fictive start reads all GSS returns.
-        // Neither is available after a reachability-only parse.
-        val needsGss = d is RSM_Provider.TypedDesign.FtFirst && d.noFictive
-        val useReachOnly = reachOnly && !profile && !needsGss
-        if (reachOnly && !useReachOnly) {
-            System.err.println("Using full GLL for rsm=$design profile=$profile because this query needs the parser context")
+        // Only full GLL exposes the descriptors needed for profiling.
+        val useReachOnly = reachOnly && !profile
+        if (reachOnly && profile) {
+            System.err.println("Using full GLL because --profile needs the parser context")
         }
         val gll = Gll.gll(d.startState, input, reachabilityOnly = useReachOnly)
-        var roots: Set<org.ucfs.sppf.node.RangeSppfNode<Int>> = gll.parse()
-        if (d is RSM_Provider.TypedDesign.FtFirst && d.noFictive) {
-            // results = ranges popped from the GSS nodes (FT.start, o) of the start objects; then VE for empty arrays
-            fun popped(g: Gll<Int, TerminalInputLabel>, st: RsmState) =
-                g.ctx.gss.nodes.keys.filter { it.rsm === st }.flatMap { it.popped }
-            val all = HashSet(popped(gll, d.ftStart))
-            val empties = (0 until tg.vertexCount).filter { tg.isAlloc(it) && tg.tagEmptyArray[tg.tagOf[it]] }
-            if (empties.isNotEmpty()) {
-                val in2 = RsmInputGraph.build(tg, d, empties)
-                val g2 = Gll.gll(d.veStart, in2)
-                g2.parse()
-                all.addAll(popped(g2, d.veStart))
-            }
-            roots = all
-        }
+        val roots = gll.parse()
         val t2 = System.nanoTime()
         val c2 = mx.currentThreadCpuTime
         val live = if (heap) (used() - heap0) / (1024 * 1024) else -1L

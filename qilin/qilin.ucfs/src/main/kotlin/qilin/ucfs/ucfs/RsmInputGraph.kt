@@ -8,8 +8,6 @@ import org.ucfs.input.TerminalInputLabel
 object RsmInputGraph {
     fun starts(tg: TypedGraph, design: RSM_Provider.TypedDesign, vars: Collection<Int>): Collection<Int> =
         if (design.rootsFromVariables) vars
-        else if (design is RSM_Provider.TypedDesign.FtFirst && design.noFictive)
-            (0 until tg.vertexCount).filter { tg.isAlloc(it) && !tg.tagEmptyArray[tg.tagOf[it]] }
         else (0 until tg.vertexCount).filter { tg.isAlloc(it) }
 
     fun build(tg: TypedGraph, design: RSM_Provider.TypedDesign, starts: Collection<Int>): InputGraph<Int, TerminalInputLabel> {

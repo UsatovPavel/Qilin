@@ -371,7 +371,7 @@ object RSM_Provider {
                 return when (parts[0]) {
                     "v2" -> V2(tg, o)
                     "ft" -> FtFirst(tg, o)
-                    else -> error("unknown --rsm=$name (v2|ft[+g][+ld][+st][+s][+nf])")
+                    else -> error("unknown --rsm=$name (expected v2 or ft with optional modifiers)")
                 }
             }
         }
@@ -400,14 +400,11 @@ object RSM_Provider {
             override val sites = "s" in o
             override val startState: RsmState
             private val ve = Nonterminal("VE")
-            /** with nf: two parses without a fictive start (FT at non-empty objects, VE at empty arrays), results from the GSS */
-            val noFictive = "nf" in o
-            val ftStart: RsmState get() = ft.startState
-            val veStart: RsmState get() = ve.startState
             init {
+                require("nf" !in o) { "The +nf option is only supported with --rsm=v2" }
                 buildPT("g" in o, "ld" in o, "al" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
                 buildFT(ve, "VE", emptyArrays = true)
-                startState = if (noFictive) ft.startState else fictive(ft, ve)
+                startState = fictive(ft, ve)
             }
         }
     }

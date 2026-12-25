@@ -10,6 +10,7 @@ import qilin.ucfs.graph.describe
 import org.junit.BeforeClass
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** Sanity of the M4 oracle tools: ablation switches, derived call graph. */
@@ -68,8 +69,21 @@ class TypedVariantsTest {
     }
 
     @Test
+    fun ftRejectsTheV2OnlyStartOption() {
+        val pta = QilinSession.runSpark(CorePagTest.FS1)
+        val pag = ImportedGraph.build(pta)
+        val graph = TypedGraph.build(pta, pag)
+        for (design in listOf("ft+nf", "ft+s+nf", "ft+nf+s")) {
+            val error = assertFailsWith<IllegalArgumentException> {
+                RsmSolve.solve(graph, design, pag.graph.varIds(), reduce = false, reachOnly = true, profile = false)
+            }
+            assertTrue(error.message.orEmpty().contains("+nf"))
+        }
+    }
+
+    @Test
     fun sharedAndProviderDesignsAgreeAlsoUnderAblation() {
-        val designs = listOf("v2", "v2+s+nf", "ft", "ft+nf", "ft+s+nf", "v2+g+ld+st", "v2+ss+sl+al")
+        val designs = listOf("v2", "v2+nf", "v2+s+nf", "ft", "ft+s", "v2+g+ld+st", "v2+ss+sl+al")
         for (mc in TypedSparkTest.PROGRAMS) {
             val pta = QilinSession.runSpark(mc)
             val pag = ImportedGraph.build(pta)
@@ -78,7 +92,7 @@ class TypedVariantsTest {
                 val expected = TypedPointsToShared.solve(tg).pointsTo
                 for (design in designs) {
                     val result = RsmSolve.solve(tg, design, pag.graph.varIds(), reduce = false, reachOnly = true, profile = false)
-                    assertEquals(design !in setOf("ft+nf", "ft+s+nf"), result.reachOnly, design)
+                    assertTrue(result.reachOnly, design)
                     assertEquals(expected, result.pointsTo, "$mc off=$off design=$design: active grammars agree")
                 }
             }
