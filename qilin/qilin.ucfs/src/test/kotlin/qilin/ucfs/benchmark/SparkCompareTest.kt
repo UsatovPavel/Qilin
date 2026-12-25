@@ -69,21 +69,21 @@ class TypedVariantsTest {
     }
 
     @Test
-    fun ftRejectsTheV2OnlyStartOption() {
+    fun rejectsRemovedFieldAndStartOptions() {
         val pta = QilinSession.runSpark(CorePagTest.FS1)
         val pag = ImportedGraph.build(pta)
         val graph = TypedGraph.build(pta, pag)
-        for (design in listOf("ft+nf", "ft+s+nf", "ft+nf+s")) {
+        for (design in listOf("v2+s", "v2+ss", "v2+sl", "v2+nf", "v2+s+nf", "v2+nf+s", "ft+s", "ft+nf")) {
             val error = assertFailsWith<IllegalArgumentException> {
                 RsmSolve.solve(graph, design, pag.graph.varIds(), reduce = false, reachOnly = true, profile = false)
             }
-            assertTrue(error.message.orEmpty().contains("+nf"))
+            assertTrue(error.message.orEmpty().contains("--rsm=$design"))
         }
     }
 
     @Test
     fun sharedAndProviderDesignsAgreeAlsoUnderAblation() {
-        val designs = listOf("v2", "v2+nf", "v2+s+nf", "ft", "ft+s", "v2+g+ld+st", "v2+ss+sl+al")
+        val designs = listOf("v2", "ft", "v2+g+ld+st", "v2+al")
         for (mc in TypedSparkTest.PROGRAMS) {
             val pta = QilinSession.runSpark(mc)
             val pag = ImportedGraph.build(pta)

@@ -27,7 +27,7 @@ class RsmProfileTest {
         val previous = System.out
         val result = try {
             System.setOut(PrintStream(bytes, true, Charsets.UTF_8))
-            RsmSolve.solve(graph, "v2+s+nf", pag.graph.varIds(), reduce = false, reachOnly = true, profile = true)
+            RsmSolve.solve(graph, "v2", pag.graph.varIds(), reduce = false, reachOnly = true, profile = true)
         } finally {
             System.setOut(previous)
         }

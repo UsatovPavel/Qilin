@@ -12,7 +12,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Shared run for the M18 tests: B with the container pattern, production solver (`--solver=rsm --rsm=v2+s+nf --reduce --reach-only`). */
+/** Shared run for the M18 tests: B with the container pattern, RSM solver (`--solver=rsm --rsm=v2 --reduce --reach-only`). */
 internal object ContainerRun {
     val PATTERNS = CutShortcutOptimizedGraph.parse("field,local,container")
 
@@ -23,7 +23,7 @@ internal object ContainerRun {
         val pag = ImportedGraph.build(pta)
         val spark = SparkCompare.sparkSets(pta, pag)
         val cs = CutShortcutOptimizedGraph.apply(pta, pag, TypedGraph.build(pta, pag), PATTERNS)
-        val pts = RsmSolve.solve(cs.graph, "v2+s+nf", pag.graph.varIds(), reduce = true, reachOnly = true, profile = false, heap = false).pointsTo
+        val pts = RsmSolve.solve(cs.graph, "v2", pag.graph.varIds(), reduce = true, reachOnly = true, profile = false, heap = false).pointsTo
         val root = SparkCompare.rootId(pta, pag)
         val notSubset = pag.graph.varIds().filter { v -> !(spark[v] ?: emptySet()).containsAll((pts[v] ?: emptySet()) - root) }
             .map { describe(pag.nodes[it]) }

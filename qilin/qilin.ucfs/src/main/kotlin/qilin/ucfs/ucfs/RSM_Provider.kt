@@ -275,47 +275,14 @@ object RSM_Provider {
             }
         }
 
-        /**
-         * Store/load site vertices ([sites]): one vertex s(b,f) per (base variable, field) with a store and one l(b,f) per
-         * (base variable, field) with a load; edges b -stp-> s(b,f) -sval_f-> y for every store b.f = y and
-         * b -ldp-> l(b,f) -lval_f-> x for every load x = b.f (the plain store_f / load_r_f edges are then not added).
-         * FT(o) is then popped once into SA(o) (store sites reached by o) and once into LA(o) (load sites), instead of once
-         * per field f into every FP_f(o) / FL_f(o).
-         */
-        open val sites: Boolean = false
-        /** H8 ablation: store sites only (ss) / load sites only (sl); [sites] = both */
-        open val storeSites: Boolean get() = sites
-        open val loadSites: Boolean get() = sites
-
-
-        /** FP_f -> FT store_f PT ; FL_f -> FT load_r_f   (with [sites]: FP_f -> SA sval_f PT, SA -> FT stp; FL_f -> LA lval_f, LA -> FT ldp) */
+        /** FP_f -> FT store_f PT, FL_f -> FT load_r_f */
         protected fun buildFields() {
-            val sa = Nonterminal("SA"); val la = Nonterminal("LA")
-            if (storeSites) {
-                val x0 = st(sa, "SA.start", start = true); val x1 = st(sa, "SA.baseVar"); val xF = st(sa, "SA.site", final = true)
-                x0.addEdge(ft, x1); x1.addEdge(t("stp"), xF)
-            }
-            if (loadSites) {
-                val y0 = st(la, "LA.start", start = true); val y1 = st(la, "LA.baseVar"); val yF = st(la, "LA.site", final = true)
-                y0.addEdge(ft, y1); y1.addEdge(t("ldp"), yF)
-            }
             for (f in 0 until tg.fieldCount) {
-                if (storeSites) { // FP_f -> SA sval_f PT
-                    val a0 = st(fp[f], "FP.start", start = true); val a1 = st(fp[f], "FP.storeSite"); val a2 = st(fp[f], "FP.afterStore")
-                    val aF = st(fp[f], "FP.final", final = true)
-                    a0.addEdge(sa, a1); a1.addEdge(t("sval_$f"), a2); a2.addEdge(pt, aF)
-                } else { // FP_f -> FT store_f PT
-                    val a0 = st(fp[f], "FP.start", start = true); val a1 = st(fp[f], "FP.storeBaseVar"); val a2 = st(fp[f], "FP.afterStore")
-                    val aF = st(fp[f], "FP.final", final = true)
-                    a0.addEdge(ft, a1); a1.addEdge(t("store_$f"), a2); a2.addEdge(pt, aF)
-                }
-                if (loadSites) { // FL_f -> LA lval_f
-                    val c0 = st(fl[f], "FL.start", start = true); val c1 = st(fl[f], "FL.loadSite"); val cF = st(fl[f], "FL.final", final = true)
-                    c0.addEdge(la, c1); c1.addEdge(t("lval_$f"), cF)
-                } else { // FL_f -> FT load_r_f
-                    val c0 = st(fl[f], "FL.start", start = true); val c1 = st(fl[f], "FL.loadBaseVar"); val cF = st(fl[f], "FL.final", final = true)
-                    c0.addEdge(ft, c1); c1.addEdge(t("load_r_$f"), cF)
-                }
+                val a0 = st(fp[f], "FP.start", start = true); val a1 = st(fp[f], "FP.storeBaseVar"); val a2 = st(fp[f], "FP.afterStore")
+                val aF = st(fp[f], "FP.final", final = true)
+                a0.addEdge(ft, a1); a1.addEdge(t("store_$f"), a2); a2.addEdge(pt, aF)
+                val c0 = st(fl[f], "FL.start", start = true); val c1 = st(fl[f], "FL.loadBaseVar"); val cF = st(fl[f], "FL.final", final = true)
+                c0.addEdge(ft, c1); c1.addEdge(t("load_r_$f"), cF)
             }
         }
 
@@ -362,12 +329,12 @@ object RSM_Provider {
             /**
              * "<base>[+opt...]": base v2 (start PT at variables) | ft (start FT/VE at objects); options:
              * g (shared gate nonterminal), ld (shared load nonterminal), st (shared store nonterminal),
-             * s (store/load site vertices), nf (no fictive start: the PT start state is the start state; v2 only).
+             * al (walk assignment chains within PT).
              */
             fun of(name: String, tg: TypedGraph): TypedDesign {
                 val parts = name.split("+")
                 val o = parts.drop(1).toSet()
-                require(o.all { it in setOf("g", "ld", "st", "s", "ss", "sl", "nf", "al") }) { "unknown option in --rsm=$name" }
+                require(o.all { it in setOf("g", "ld", "st", "al") }) { "unknown option in --rsm=$name" }
                 return when (parts[0]) {
                     "v2" -> V2(tg, o)
                     "ft" -> FtFirst(tg, o)
@@ -379,13 +346,10 @@ object RSM_Provider {
         /** v2 exactly as [TypedPointsToShared]: start PT at every variable */
         class V2(tg: TypedGraph, o: Set<String>) : TypedDesign(tg) {
             override val rootsFromVariables = true
-            override val sites = "s" in o
-            override val storeSites = "s" in o || "ss" in o
-            override val loadSites = "s" in o || "sl" in o
             override val startState: RsmState
             init {
                 buildPT("g" in o, "ld" in o, "al" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
-                startState = if ("nf" in o) pt.startState else fictive(pt)
+                startState = fictive(pt)
             }
         }
 
@@ -397,11 +361,9 @@ object RSM_Provider {
          */
         class FtFirst(tg: TypedGraph, o: Set<String>) : TypedDesign(tg) {
             override val rootsFromVariables = false
-            override val sites = "s" in o
             override val startState: RsmState
             private val ve = Nonterminal("VE")
             init {
-                require("nf" !in o) { "The +nf option is only supported with --rsm=v2" }
                 buildPT("g" in o, "ld" in o, "al" in o); buildFields(); buildFT(ft, "FT", emptyArrays = false); buildBR("st" in o)
                 buildFT(ve, "VE", emptyArrays = true)
                 startState = fictive(ft, ve)

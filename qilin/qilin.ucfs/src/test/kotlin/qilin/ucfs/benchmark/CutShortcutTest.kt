@@ -44,7 +44,7 @@ class CutShortcutTest {
 
     private class Run(val checks: List<AliasChecks.Check>, val subsetOfSpark: List<String>, val stats: Map<String, Int>)
 
-    /** The production configuration (`--solver=rsm --rsm=v2+s+nf --reduce --reach-only`) or the plain v2 solver. */
+    /** Compare reduced RSM v2 with the shared typed solver. */
     private var rsm = false
 
     private fun run(prog: String): Run {
@@ -52,7 +52,7 @@ class CutShortcutTest {
         val pag = ImportedGraph.build(pta)
         val spark = SparkCompare.sparkSets(pta, pag)
         val cs = CutShortcutOptimizedGraph.apply(pta, pag, TypedGraph.build(pta, pag), ALL)
-        val pts = if (rsm) RsmSolve.solve(cs.graph, "v2+s+nf", pag.graph.varIds(), reduce = true, reachOnly = true, profile = false, heap = false).pointsTo
+        val pts = if (rsm) RsmSolve.solve(cs.graph, "v2", pag.graph.varIds(), reduce = true, reachOnly = true, profile = false, heap = false).pointsTo
             else TypedPointsToShared.solve(cs.graph).pointsTo
         val root = SparkCompare.rootId(pta, pag)
         val notSubset = pag.graph.varIds().filter { v -> !(spark[v] ?: emptySet()).containsAll((pts[v] ?: emptySet()) - root) }
@@ -77,12 +77,12 @@ class CutShortcutTest {
     }
 
     @Test
-    fun productionRsmSolverGivesTheSameVerdicts() {
+    fun reducedRsmSolverGivesTheSameVerdicts() {
         rsm = true
         try {
             for (p in POSITIVE + NEGATIVE) {
                 val r = run(p)
-                assertSound("$p (rsm v2+s+nf, reduce)", r)
+                assertSound("$p (rsm v2, reduce)", r)
                 for (c in r.checks.filter { !it.may }) assertTrue(c.holds, "$p (rsm): notAlias must hold: ${c.where}")
             }
         } finally { rsm = false }
