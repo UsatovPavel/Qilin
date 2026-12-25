@@ -183,6 +183,7 @@ public class ExportFiltered {
                     physical++;
                 }
         }
+        var loopCounts = new TreeMap<String, Long>();
         try (var w = Files.newBufferedWriter(d.resolve("masks.tsv"))) {
             for (var mask : g.getCallLoops())
                 if (live.get(mask.getVertex())) {
@@ -194,8 +195,13 @@ public class ExportFiltered {
                                     + Base64.getEncoder().encodeToString(mask.sites().toByteArray())
                                     + "\n");
                     loops += mask.count();
+                    var vertex = g.getVertices().get(mask.getVertex());
+                    var variable = ((VarNode) vertex.getNode()).getVariable();
+                    var key = variable.getClass().getSimpleName() + "/" + vertex.getLayer();
+                    loopCounts.merge(key, (long) mask.count(), Long::sum);
                 }
         }
+        System.out.println("Loops by variable kind and layer " + loopCounts);
         for (String name : List.of("objects", "queries")) {
             try (var w = Files.newBufferedWriter(d.resolve(name + ".tsv"))) {
                 for (var e : (name.equals("objects") ? os : qs).entrySet())
@@ -213,6 +219,6 @@ public class ExportFiltered {
                         + loops);
         if (live.isEmpty() || physical == 0)
             throw new IllegalStateException("empty filtered graph");
-        Files.writeString(d.resolve("status.txt"), "complete-filtered-initial-returns-v1\n");
+        Files.writeString(d.resolve("status.txt"), "complete-filtered-partial-calls-v1\n");
     }
 }

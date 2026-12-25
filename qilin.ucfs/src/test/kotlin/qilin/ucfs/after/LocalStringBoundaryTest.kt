@@ -35,7 +35,7 @@ class LocalStringBoundaryTest {
         for (v in locals + literals) {
             assertEquals(-1, g.idOf(IdrVertex(v, Layer.F_IN)), v.toString())
             assertEquals(-1, g.idOf(IdrVertex(v, Layer.B_IN)), v.toString())
-            assertEquals(Layer.END, g.vertices[g.answerVertex(v)].layer)
+            assertEquals(Layer.F, g.vertices[g.answerVertex(v)].layer)
         }
         for (o in objects) assertEquals(Layer.OBJ, g.vertices[g.sourceVertex(o)].layer)
         assertTrue(globals.any { it.variable is SootField })
@@ -66,7 +66,10 @@ class LocalStringBoundaryTest {
                 (g.vertices[it.to].node as? LocalVarNode)?.method?.name == "main"
         }
         val end = g.answerVertex(g.vertices[read.to].node as LocalVarNode)
-        assertTrue(g.callLoops.any { it.vertex == end && !it.open && it.has(site("store")) })
+        assertEquals(read.to, end)
+        assertTrue(g.callLoops.none { it.vertex == end })
+        assertTrue(g.vertices.none { it.layer.name == "END" })
+        assertTrue(g.callLoops.all { g.vertices[it.vertex].node in globals - literals.toSet() })
 
         val explicit = IdrExport.export(pta, IdrCalls.CS)
         assertEquals(explicit.vertices, g.vertices)

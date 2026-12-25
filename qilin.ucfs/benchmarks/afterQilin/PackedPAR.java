@@ -1,4 +1,4 @@
-import static org.cfl_idr_with_gll.QueryRefinementKt.getQueryMRWithInitialReturns;
+import static org.cfl_idr_with_gll.QueryRefinementKt.getQueryMRWithPartialCalls;
 
 import org.ucfs.input.*;
 import org.ucfs.rsm.symbol.Term;
@@ -19,8 +19,8 @@ public class PackedPAR {
 
     public static void main(String[] args) throws Exception {
         Path d = Path.of(args[0]), out = Files.createDirectory(Path.of(args[1]));
-        if (!Files.readString(d.resolve("status.txt")).trim().equals("complete-filtered-initial-returns-v1"))
-            throw new IllegalArgumentException("Expected a filtered graph with object sources");
+        if (!Files.readString(d.resolve("status.txt")).trim().equals("complete-filtered-partial-calls-v1"))
+            throw new IllegalArgumentException("Expected a filtered graph with partial call boundaries");
         var graph = new CallLoopInputGraph();
         var labels = new HashMap<String, TerminalInputLabel>();
         var objects = endpoints(d.resolve("objects.tsv"));
@@ -77,7 +77,7 @@ public class PackedPAR {
                 queries.size());
         long start = System.nanoTime();
         var paths =
-                getQueryMRWithInitialReturns(
+                getQueryMRWithPartialCalls(
                         graph,
                         objects.keySet(),
                         queries.keySet(),

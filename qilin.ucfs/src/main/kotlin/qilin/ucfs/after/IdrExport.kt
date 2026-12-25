@@ -106,22 +106,20 @@ object IdrExport {
      * (p. 9-11): the call parentheses are partially balanced (returns with no matching call first,
      * calls never returned from last; the stack is kept on the objects, which gives a context-sensitive
      * heap), and the stack is erased at the context-insensitive variables (assignglobal erases it,
-     * p. 11). Use getQueryMRWithInitialReturns for this graph. The default balanced-only
+     * p. 11). Use getQueryMRWithPartialCalls for this graph. The default balanced-only
      * query would discard paths from factories to their callers.
-     * - Source: start at OBJ(o). The initial-return grammar accepts a return without a
+     * - Source: start at OBJ(o). The partial-call grammar accepts a return without a
      *   preceding call only outside a balanced call. No synthetic opens are added at the source.
-     * - END: F(v) connects to END(v) for locals and string constants. Closing loops there
-     *   discharge calls left open on the path. Qilin can share one allocation across methods
-     *   or literals, so method ancestry alone cannot determine these boundary labels.
+     * - Target: finish at F(v) for locals and literals. A pending call can remain
+     *   open at a target, but paths continuing past that vertex keep their stack.
      * - erasure: only non-string globals X (including static fields and class constants) have
      *   F_IN(X) -> F(X) and B_IN(X) -> B(X). Closing loops at the inputs and opening loops at
      *   the outputs allow context changes in either direction. The answer for X is F_IN(X).
      *
-     * [BoundarySites] computes labels for END before adding the gadgets. Global
-     * resets still use the call sites reaching methods implied by incident edges.
+     * Global resets use the call sites reaching methods implied by incident edges.
      *
      * The answer pairs are (`OBJ(o)`, `F(v)`) in [IdrCalls.ERASED] and [IdrCalls.BALANCED], (`OBJ(o)`,
-     * `END(v)`) and (`OBJ(o)`, `F_IN(X)`) in [IdrCalls.CS] ([IdrGraph.sourceVertex],
+     * `F(v)`) and (`OBJ(o)`, `F_IN(X)`) in [IdrCalls.CS] ([IdrGraph.sourceVertex],
      * [IdrGraph.answerVertex]).
      *
      * **Order** (E6-S4b). Before it is labeled, the exported edges are sorted by [StableKeys] of their
@@ -142,7 +140,7 @@ object IdrExport {
      * `scripts/cflidr/determinism.sh`);
      * in [IdrCalls.BALANCED] and [IdrCalls.CS] also `jumps` (context-insensitive variables X),
      * `cross-method-assigns` (exported
-     * assignments between local variables of two methods), `gadget-end-loops`,
+     * assignments between local variables of two methods),
      * `gadget-erase-loops` (self-loops of each gadget; `jumps` and the gadget counters are 0 in
      * [IdrCalls.BALANCED], which has no gadgets).
      */
@@ -249,11 +247,9 @@ object IdrExport {
 
         val b = Builder(calls, jumps, symbolicCallLoops)
         ops.forEach { b.add(it) }
-        var endLoops = 0
         var eraseLoops = 0
         if (calls == IdrCalls.CS) {
             val g = Gadgets(pta, b, ops, jumps)
-            endLoops = g.ends()
             eraseLoops = g.erasures()
         }
 
@@ -274,7 +270,6 @@ object IdrExport {
         if (calls != IdrCalls.ERASED) {
             counters["jumps"] = jumps.size
             counters["cross-method-assigns"] = crossMethodAssigns
-            counters["gadget-end-loops"] = endLoops
             counters["gadget-erase-loops"] = eraseLoops
         }
         return IdrGraph(b.edges.toList(), b.vertices, b.fields, b.sites, calls, counters, b.callLoops)
@@ -559,11 +554,10 @@ object IdrExport {
     }
 
     /**
-     * The END and erasure gadgets of [IdrCalls.CS] and their loops (see [IdrExport.export]),
+     * The erasure gadgets of [IdrCalls.CS] and their loops (see [IdrExport.export]),
      * added to [b] after all edges of [ops], so that the site indices are final.
      */
     private class Gadgets(pta: PTA, val b: Builder, val ops: List<Op>, val jumps: Set<Node>) {
-        private val boundary = BoundarySites(b)
         private val reach = SiteReach(pta, b.siteIds)
         private val allSites = BitSet().apply { set(0, b.sites.size) }
         private val literalUses = HashMap<Node, MutableSet<SootMethod>>()
@@ -636,18 +630,6 @@ object IdrExport {
             return n
         }
 
-        /** `F(v) -normal-> END(v)` for each variable but X, loops for possible unmatched calls. */
-        fun ends(): Int {
-            var n = 0
-            val vars = b.vertices.filter { it.layer == Layer.F && it.node !in jumps }.map { it.node }
-            for (v in vars) {
-                val end = b.id(v, Layer.END)
-                b.edge(b.id(v, Layer.F), NORMAL, end)
-                n += loops(end, false, boundary[b.id(v, Layer.F)])
-            }
-            return n
-        }
-
         /** `F_IN(X) -> F(X)`, `B_IN(X) -> B(X)` and their loops by the sites of M(X), for each X. */
         fun erasures(): Int {
             val ms = LinkedHashMap<Node, Methods>()
@@ -672,44 +654,6 @@ object IdrExport {
             }
             return n
         }
-    }
-
-    /**
-     * If a call is still open at F(v), its opening edge must reach F(v) in the physical
-     * graph. Propagate site ids ignoring labels, before linking the two sides of a reset.
-     * This is a necessary condition only. GLL still checks the brackets along the path.
-     */
-    private class BoundarySites(b: Builder) {
-        private val sites = Array(b.vertices.size) { BitSet() }
-
-        init {
-            val next = Array(sites.size) { ArrayList<Int>() }
-            for (edge in b.edges) {
-                next[edge.from].add(edge.to)
-                if (edge.label.startsWith("op--")) {
-                    sites[edge.to].set(edge.label.substring(4).toInt())
-                }
-            }
-            val work = ArrayDeque<Int>()
-            val queued = BooleanArray(sites.size) { i ->
-                if (!sites[i].isEmpty) work.addLast(i)
-                !sites[i].isEmpty
-            }
-            while (work.isNotEmpty()) {
-                val u = work.removeFirst()
-                queued[u] = false
-                for (v in next[u]) {
-                    val before = sites[v].cardinality()
-                    sites[v].or(sites[u])
-                    if (!queued[v] && sites[v].cardinality() != before) {
-                        queued[v] = true
-                        work.addLast(v)
-                    }
-                }
-            }
-        }
-
-        operator fun get(vertex: Int): BitSet = sites[vertex]
     }
 
     /**

@@ -35,9 +35,9 @@ enum class IdrCalls {
     BALANCED,
 
     /**
-     * Call parentheses per call site with the initial-return grammar, END and context erasure. The language
+     * Call parentheses per call site with the partial-call grammar and context erasure. The language
      * L_F ∩ R_C of `Sridharan2006Refinement` (partially balanced calls, the stack erased at the
-     * context-insensitive variables) requires the initial-return query mode in cfl-idr
+     * context-insensitive variables) requires the partial-call query mode in cfl-idr
      * (E6.md D6; E6-S4; details in [IdrExport.export]).
      */
     CS,
@@ -47,12 +47,12 @@ enum class IdrCalls {
  * Layer of a vertex of the IDR graph (E6.md D4, D6).
  *
  * [OBJ] is an object; [F] and [B] are the two phases of a variable in L_FT (flowsTo and the
- * reversed flowsTo-bar). [END], [F_IN] and [B_IN] are the gadget vertices of [IdrCalls.CS]
- * (E6-S4): where the paths to a variable end, and where the edges
+ * reversed flowsTo-bar). [F_IN] and [B_IN] are the gadget vertices of [IdrCalls.CS]
+ * (E6-S4): where the edges
  * into a context-insensitive variable enter (F and B layer); the [IdrCalls.ERASED] and
  * [IdrCalls.BALANCED] exports have only [OBJ], [F] and [B].
  */
-enum class Layer { OBJ, F, B, END, F_IN, B_IN }
+enum class Layer { OBJ, F, B, F_IN, B_IN }
 
 /** A vertex of the IDR graph: a CI PAG node (`AllocNode`, `LocalVarNode`, `GlobalVarNode`) in one [layer]. */
 data class IdrVertex(val node: Node, val layer: Layer)
@@ -127,18 +127,11 @@ class IdrGraph(
     /** Sources are the objects themselves, including when a path can revisit an object. */
     fun sourceVertex(o: AllocNode): Int = idOf(IdrVertex(o.base(), Layer.OBJ))
 
-    /**
-     * The vertex where the paths to variable [v] end: [Layer.F] in [IdrCalls.ERASED] and
-     * [IdrCalls.BALANCED]; in [IdrCalls.CS] [Layer.END], and [Layer.F_IN] for a context-insensitive
-     * variable (no END vertex); -1 if the export has no such vertex. [v] is projected with `base()`.
-     */
+    /** A query ends before any global context change, or directly at the forward vertex. */
     fun answerVertex(v: VarNode): Int {
         val ci = v.base()
-        if (calls != IdrCalls.CS) {
-            return idOf(IdrVertex(ci, Layer.F))
-        }
-        val end = idOf(IdrVertex(ci, Layer.END))
-        return if (end >= 0) end else idOf(IdrVertex(ci, Layer.F_IN))
+        val entry = idOf(IdrVertex(ci, Layer.F_IN))
+        return if (entry >= 0) entry else idOf(IdrVertex(ci, Layer.F))
     }
 
     private companion object {
