@@ -109,63 +109,17 @@ object IdrExport {
      * p. 11). cfl-idr only solves the fully balanced language and drops unmatched labels (E6.md D1), so
      * partial balance and erasure are encoded with extra vertices and self-loops:
      * - START: for each object `o`, `START(o) -normal-> OBJ(o)` and a loop `op--c` on `START(o)` per
-     *   site `c` of `sites(M(o))` (below); a path from `START(o)` opens there the parentheses that it
+     *   possible unmatched return site `c`; a path from `START(o)` opens there the parentheses that it
      *   later closes by returns without a matching call;
-     * - END: for each variable `v` that is not context-insensitive, `F(v) -normal-> END(v)` and a loop
-     *   `cp--c` on `END(v)` per site of `sites({method of v})`; a path to `END(v)` closes there the calls
-     *   it never returned from;
-     * - erasure: the context-insensitive variables X are every `GlobalVarNode` (static fields, the
-     *   variables of string and class constants), every target of a cross-method `new` of the kernel
-     *   (an object of method `m` into a local variable of another method; the edges into `this` and
-     *   into exception targets are not exported, ROOT and objects without a method do not count;
-     *   `Solver.handleImplicitCallToFinalizerRegister` adds such edges), and every local target of an
-     *   object without a method outside the home method of that object ([homes]: the method with most
-     *   of its local targets). The last are the merged heap of `-mh` (`HeuristicAbstractor.abstractHeap`
-     *   merges every `StringBuilder`/`StringBuffer` and each `Throwable` type into one `MergedNewExpr`
-     *   object with no method, and `Solver.addToPAG` adds its `new` edges into the locals of every
-     *   method that allocated one); they are the cross-method `new` of an object whose method is its
-     *   home (ticket E6-S4, Verifier MAJOR-V1, iteration 1). An exported edge that would
-     *   end in `F(X)` or `B(X)` ends in `F_IN(X)` or `B_IN(X)` instead (the edges out of X leave `F(X)`
-     *   and `B(X)`); `F_IN(X) -normal-> F(X)` and `B_IN(X) -normal-> B(X)`; loops `cp--c` on `F_IN(X)`
-     *   and `B_IN(X)` close whatever the path had on its stack, loops `op--c` on `F(X)` and `B(X)` open
-     *   what it closes later by unmatched returns. All four loop sets are `sites(M(X))`. The answer of X
-     *   is `F_IN(X)` (it has no END).
+     * - END: F(v) connects to END(v) for locals and string constants. Closing loops there
+     *   discharge calls left open on the path. Qilin can share one allocation across methods
+     *   or literals, so method ancestry alone cannot determine these boundary labels.
+     * - erasure: only non-string globals X (including static fields and class constants) have
+     *   F_IN(X) -> F(X) and B_IN(X) -> B(X). Closing loops at the inputs and opening loops at
+     *   the outputs allow context changes in either direction. The answer for X is F_IN(X).
      *
-     * **Which sites loop** (docs/ai/tickets/E6-S4.md, DoD; E6.md D6 and "Решение лида" of round 2, item 1). `sites(M)` are the
-     * call sites `c` (exported, i.e. in [IdrGraph.sites]) one of whose callees reaches a method of `M` in
-     * the call graph (`PTA.getCallGraph()`, transitively, a method reaches itself); `M` without a method
-     * (null) gives every site. Cut a path of the language at its context-insensitive vertices (and at
-     * START, END) into segments. Between two of them the method of the path changes only along call
-     * edges: an assignment, load or store connects two variables of one method (a global is X), and
-     * `B(v) -> OBJ(o) -> F(w)` with `v`, `w` not X stays in one method, because the local targets of `o`
-     * that are not X all lie in the method of `o`, or in its home if `o` has no method (the targets in
-     * other methods are X, see erasure above). Without that, a path through an object without a method
-     * (the merged heap) went from the method of `v` to the one of `w` with the stack of the first: a
-     * parenthesis of a site that reaches only the method of `v` stayed open in `w`, and no loop by the
-     * method of `w` closed it (MAJOR-V1: pairs of `E6Reference.CsModel` lost). Within a segment, the
-     * parentheses it closes with no matching open are sites whose callee reaches the method where the
-     * segment starts, and those it leaves open are sites whose callee reaches the method where it ends
-     * (each unmatched return leaves the callee of its site for a caller; each unmatched call enters the
-     * callee). The loops at the two ends of the segment (the sets below) contain those, and erasing more
-     * than `CsModel` does only adds paths. For other cross-method edges see below. Hence:
-     * - `M(o)` of an object is its method; for an object without a method (the merged heap, string and
-     *   class constants, ROOT) it is the set of methods of its local targets that are not
-     *   context-insensitive (the path from `START(o)` or from `B(v)` through `OBJ(o)` goes on to `F` of
-     *   a target; that is its home method, or nothing when all its targets are X), and a target
-     *   without a method gives null;
-     * - `M(X)` of a context-insensitive variable is the union over every exported edge incident to X
-     *   (assignments, call edges, exception assignments, `new` edges - including the cross-method
-     *   object -> X and the `new` into a `GlobalVarNode` of `addGlobalPAGEdge` -, loads and stores
-     *   whose base or value is X) of the methods of both its ends: a local variable gives its method,
-     *   another `GlobalVarNode` gives null (every site), an object gives `M(o)`, X itself gives its
-     *   method if X is a local variable and nothing if it is global. The object end is needed: on
-     *   `OBJ(o) -> F_IN(X)` and `B(X) -> OBJ(o)` the method of the path changes from the method of `o`
-     *   to the one of X without a call edge, so a parenthesis of a site that reaches only the method of
-     *   `o` can be open at `F_IN(X)` or closed after `B(X)` (probe P5 of critic-E6, MAJOR-1; the rule of
-     *   round 1, by the method of X alone, loses those pairs).
-     * Paths through other cross-method edges (an assignment between locals of two methods that is not
-     * a call edge, e.g. of a reflective call) keep their stack (as `E6Reference.CsModel`), and the loop
-     * sets above may miss their unmatched parentheses: their number is the counter `cross-method-assigns`.
+     * [BoundarySites] computes labels for START and END before adding the gadgets. Global
+     * resets still use the call sites reaching methods implied by incident edges.
      *
      * The answer pairs are (`OBJ(o)`, `F(v)`) in [IdrCalls.ERASED] and [IdrCalls.BALANCED], (`START(o)`,
      * `END(v)`) and (`START(o)`, `F_IN(X)`) in [IdrCalls.CS] ([IdrGraph.sourceVertex],
@@ -188,9 +142,7 @@ object IdrExport {
      * order of their edges, and so the graph, may still differ between runs; 0 on the programs of
      * `scripts/cflidr/determinism.sh`);
      * in [IdrCalls.BALANCED] and [IdrCalls.CS] also `jumps` (context-insensitive variables X),
-     * `cross-method-new-targets` (the X that are local targets of an object with a method),
-     * `methodless-new-targets` (the other local X: targets of objects without a method outside their
-     * home), `cross-method-assigns` (exported
+     * `cross-method-assigns` (exported
      * assignments between local variables of two methods), `gadget-start-loops`, `gadget-end-loops`,
      * `gadget-erase-loops` (self-loops of each gadget; `jumps` and the gadget counters are 0 in
      * [IdrCalls.BALANCED], which has no gadgets).
@@ -284,23 +236,10 @@ object IdrExport {
                 .filter { it > 1 }.sum()
 
         val jumps = LinkedHashSet<Node>()
-        var crossMethodNewTargets = 0
-        var methodlessNewTargets = 0
         var crossMethodAssigns = 0
         if (calls == IdrCalls.CS) {
             for (op in ops) {
-                op.ends().filterTo(jumps) { it is GlobalVarNode }
-                if (op is Op.Alloc && isCrossMethodNew(op.o, op.v, root) && jumps.add(op.v)) {
-                    crossMethodNewTargets++
-                }
-            }
-            val homes = homes(ops, keys)
-            for (op in ops) {
-                if (op is Op.Alloc && op.o.method == null && op.v is LocalVarNode && homes[op.o] != op.v.method
-                    && jumps.add(op.v)
-                ) {
-                    methodlessNewTargets++
-                }
+                op.ends().filterTo(jumps) { it is GlobalVarNode && it.variable !is StringConstant }
             }
         }
         if (calls != IdrCalls.ERASED) {
@@ -337,42 +276,12 @@ object IdrExport {
         )
         if (calls != IdrCalls.ERASED) {
             counters["jumps"] = jumps.size
-            counters["cross-method-new-targets"] = crossMethodNewTargets
-            counters["methodless-new-targets"] = methodlessNewTargets
             counters["cross-method-assigns"] = crossMethodAssigns
             counters["gadget-start-loops"] = startLoops
             counters["gadget-end-loops"] = endLoops
             counters["gadget-erase-loops"] = eraseLoops
         }
         return IdrGraph(b.edges.toList(), b.vertices, b.fields, b.sites, calls, counters, b.callLoops)
-    }
-
-    /**
-     * A `new o -> v` of the kernel from an object of one method into a local variable of another
-     * (`Finalizer.register`): `v` is then context-insensitive in [IdrCalls.CS]. ROOT and objects without
-     * a method do not count (as `E6Reference.CsModel`).
-     */
-    private fun isCrossMethodNew(o: AllocNode, v: Node, root: AllocNode): Boolean =
-        v is LocalVarNode && o != root && o.method != null && o.method != v.method
-
-    /**
-     * The home method of each object without a method that has `new` edges in [ops] into local
-     * variables: the method with the most of its distinct local targets; on a tie, the one with the
-     * least signature (`SootMethod.getSignature()`, compared as strings; E6-S4b: not the order of the
-     * PAG maps, which changes between runs of the JVM). Its local targets in other methods are
-     * context-insensitive in [IdrCalls.CS]; with one home, the object is treated as an object of that
-     * method (any choice is sound, see [IdrExport.export], ticket E6-S4 iteration 1; the choice only
-     * changes the precision: the largest group keeps the most targets context-sensitive).
-     */
-    private fun homes(ops: List<Op>, keys: StableKeys): Map<AllocNode, SootMethod> {
-        val targets = LinkedHashMap<AllocNode, LinkedHashMap<SootMethod, MutableSet<Node>>>()
-        for (op in ops) {
-            if (op is Op.Alloc && op.o.method == null && op.v is LocalVarNode) {
-                targets.getOrPut(op.o) { LinkedHashMap() }.getOrPut(op.v.method) { HashSet() }.add(op.v)
-            }
-        }
-        val rule = compareByDescending<Map.Entry<SootMethod, Set<Node>>> { it.value.size }.thenBy { keys.method(it.key) }
-        return targets.mapValues { (_, byMethod) -> byMethod.entries.minWith(rule).key }
     }
 
     /**
@@ -658,14 +567,20 @@ object IdrExport {
      * added to [b] after all edges of [ops], so that the site indices are final.
      */
     private class Gadgets(pta: PTA, val b: Builder, val ops: List<Op>, val jumps: Set<Node>) {
+        private val boundary = BoundarySites(b)
         private val reach = SiteReach(pta, b.siteIds)
         private val allSites = BitSet().apply { set(0, b.sites.size) }
+        private val literalUses = HashMap<Node, MutableSet<SootMethod>>()
         private val allocTargets = HashMap<Node, MutableList<Node>>()
 
         init {
             for (op in ops) {
                 if (op is Op.Alloc) {
                     allocTargets.getOrPut(op.o) { ArrayList() }.add(op.v)
+                } else if (op is Op.Assign && op.u is GlobalVarNode && op.u.variable is StringConstant &&
+                    op.v is LocalVarNode
+                ) {
+                    literalUses.getOrPut(op.u) { LinkedHashSet() }.add(op.v.method)
                 }
             }
         }
@@ -689,26 +604,22 @@ object IdrExport {
             return out
         }
 
-        /**
-         * M(o): the method of [o], or the methods of its local targets that are not context-insensitive
-         * (its home method, or none).
-         */
+        private fun variableMethods(v: Node, into: Methods) {
+            if (v is LocalVarNode) into.add(v.method)
+            else into.methods.addAll(literalUses[v].orEmpty())
+        }
+
         private fun objectMethods(o: AllocNode, into: Methods) {
-            if (o.method != null) {
-                into.add(o.method)
-                return
-            }
+            o.method?.let { into.add(it) }
             for (v in allocTargets[o].orEmpty()) {
-                if (v is LocalVarNode && v !in jumps) {
-                    into.add(v.method)
-                }
+                if (v !in jumps) variableMethods(v, into)
             }
         }
 
         /** Adds the methods that end [n] of an edge incident to the context-insensitive [x] gives to M(x). */
         private fun endMethods(n: Node, x: Node, into: Methods) {
             when (n) {
-                x -> if (n is LocalVarNode) into.add(n.method)
+                x -> Unit
                 is AllocNode -> objectMethods(n, into)
                 is LocalVarNode -> into.add(n.method)
                 else -> into.all = true // another GlobalVarNode
@@ -729,26 +640,26 @@ object IdrExport {
             return n
         }
 
-        /** `START(o) -normal-> OBJ(o)`, loops `op--c` by the sites of M(o). Returns the number of loops. */
+        /** `START(o) -normal-> OBJ(o)`, loops for possible unmatched returns. Returns the number of loops. */
         fun starts(): Int {
             var n = 0
             val objects = b.vertices.filter { it.layer == Layer.OBJ }.map { it.node as AllocNode }
             for (o in objects) {
                 val start = b.id(o, Layer.START)
                 b.edge(start, NORMAL, b.id(o, Layer.OBJ))
-                n += loops(start, true, sites(Methods().also { objectMethods(o, it) }))
+                n += loops(start, true, boundary[b.id(o, Layer.OBJ)])
             }
             return n
         }
 
-        /** `F(v) -normal-> END(v)` for each variable but X, loops `cp--c` by the sites of its method. */
+        /** `F(v) -normal-> END(v)` for each variable but X, loops for possible unmatched calls. */
         fun ends(): Int {
             var n = 0
-            val vars = b.vertices.filter { it.layer == Layer.F && it.node !in jumps }.map { it.node as LocalVarNode }
+            val vars = b.vertices.filter { it.layer == Layer.F && it.node !in jumps }.map { it.node }
             for (v in vars) {
                 val end = b.id(v, Layer.END)
                 b.edge(b.id(v, Layer.F), NORMAL, end)
-                n += loops(end, false, sites(Methods().also { it.add(v.method) }))
+                n += loops(end, false, boundary[b.id(v, Layer.F)])
             }
             return n
         }
@@ -777,6 +688,49 @@ object IdrExport {
             }
             return n
         }
+    }
+
+    /**
+     * If a call is still open at F(v), its opening edge must reach F(v) in the physical
+     * graph. Propagate site ids ignoring labels, before linking the two sides of a reset.
+     * This is a necessary condition only. GLL still checks the brackets along the path.
+     *
+     * The same pass covers START(o): reverse the prefix up to an unmatched return and
+     * swap F and B. Each call edge has its opposite bracket on the reverse edge, every
+     * non-call edge has a reverse counterpart, and OBJ(o) is its own mirror. Thus that
+     * return's site reaches OBJ(o) from an opening edge, even through a shared literal.
+     */
+    private class BoundarySites(b: Builder) {
+        private val sites = Array(b.vertices.size) { BitSet() }
+
+        init {
+            val next = Array(sites.size) { ArrayList<Int>() }
+            for (edge in b.edges) {
+                next[edge.from].add(edge.to)
+                if (edge.label.startsWith("op--")) {
+                    sites[edge.to].set(edge.label.substring(4).toInt())
+                }
+            }
+            val work = ArrayDeque<Int>()
+            val queued = BooleanArray(sites.size) { i ->
+                if (!sites[i].isEmpty) work.addLast(i)
+                !sites[i].isEmpty
+            }
+            while (work.isNotEmpty()) {
+                val u = work.removeFirst()
+                queued[u] = false
+                for (v in next[u]) {
+                    val before = sites[v].cardinality()
+                    sites[v].or(sites[u])
+                    if (!queued[v] && sites[v].cardinality() != before) {
+                        queued[v] = true
+                        work.addLast(v)
+                    }
+                }
+            }
+        }
+
+        operator fun get(vertex: Int): BitSet = sites[vertex]
     }
 
     /**
