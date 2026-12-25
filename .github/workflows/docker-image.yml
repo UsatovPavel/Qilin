@@ -28,5 +28,6 @@ jobs:
         uses: docker/build-push-action@v2
         with:
           context: .
+          file: ./qilin/Dockerfile
           push: true
           tags: hdjay2013/qilin:latest

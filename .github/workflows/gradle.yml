@@ -26,12 +26,13 @@ jobs:
       - uses: actions/checkout@v2
         with:
           submodules: 'true'
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v2
         with:
-          java-version: '17'
-          distribution: 'adopt'
+          java-version: '21'
+          distribution: 'temurin'
       - name: Setup and execute Gradle 'test' task
         uses: gradle/gradle-build-action@937999e9cc2425eddc7fd62d1053baf041147db7
         with:
+          build-root-directory: qilin
           arguments: test
