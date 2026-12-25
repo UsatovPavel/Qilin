@@ -1,0 +1,147 @@
+package qilin.ucfs.after
+
+import qilin.core.pag.AllocNode
+import qilin.core.pag.Node
+import qilin.core.pag.VarNode
+import soot.jimple.spark.pag.SparkField
+import soot.Unit as SootUnit
+import java.util.BitSet
+
+/** A compact set of call-site self-loops on one vertex. The site mask is shared and never exposed mutably. */
+class CallLoopMask internal constructor(val vertex: Int, val open: Boolean, private val bits: BitSet) {
+    fun has(site: Int): Boolean = bits.get(site)
+    fun count(): Int = bits.cardinality()
+    fun sites(): BitSet = bits.clone() as BitSet
+}
+
+/**
+ * How [IdrExport.export] labels the interprocedural edges (argument -> parameter, receiver -> `this`,
+ * return -> result, callee throw node -> throw variable of the call statement) (E6.md D4-D6).
+ */
+enum class IdrCalls {
+    /**
+     * Call edges are `normal`; fields are brackets of one family (`ob--i`/`cb--i`, `ob--ir`/`cb--ir`).
+     * The language is then a plain Dyck language over the field brackets (L_FT of
+     * `Sridharan2005Demand`), so cfl-idr's under- and over-approximation coincide (E6.md D4, D7 (a)).
+     */
+    ERASED,
+
+    /**
+     * Call edges as parentheses `op--c`/`cp--c` per call site, without gadgets: cfl-idr's own semantics,
+     * where both bracket families are fully balanced (E6.md D6). For points-to it loses the pairs whose
+     * path returns from a method it did not enter (factories, constructors) or ends inside a callee;
+     * a diagnostic mode (E6-S4).
+     */
+    BALANCED,
+
+    /**
+     * Call parentheses per call site with the partial-call grammar and context erasure. The language
+     * L_F ∩ R_C of `Sridharan2006Refinement` (partially balanced calls, the stack erased at the
+     * context-insensitive variables) requires the partial-call query mode in cfl-idr
+     * (E6.md D6; E6-S4; details in [IdrExport.export]).
+     */
+    CS,
+}
+
+/**
+ * Layer of a vertex of the IDR graph (E6.md D4, D6).
+ *
+ * [OBJ] is an object; [F] and [B] are the two phases of a variable in L_FT (flowsTo and the
+ * reversed flowsTo-bar). [F_IN] and [B_IN] are the gadget vertices of [IdrCalls.CS]
+ * (E6-S4): where the edges
+ * into a context-insensitive variable enter (F and B layer); the [IdrCalls.ERASED] and
+ * [IdrCalls.BALANCED] exports have only [OBJ], [F] and [B].
+ */
+enum class Layer { OBJ, F, B, F_IN, B_IN }
+
+/** A vertex of the IDR graph: a CI PAG node (`AllocNode`, `LocalVarNode`, `GlobalVarNode`) in one [layer]. */
+data class IdrVertex(val node: Node, val layer: Layer)
+
+/**
+ * Labeled graph for cfl-idr-with-gll over dense vertex ids, made by [IdrExport.export].
+ *
+ * Vertex `i` (`0 <= i < vertices.size`) is `vertices[i]`; field index `i` (`0 <= i < fields.size`) is
+ * the field `fields[i]` of the labels `ob--i`, `cb--i`, `ob--ir`, `cb--ir`; site index `c` is the call
+ * statement `sites[c]` of the labels `op--c`/`cp--c` (in [IdrCalls.ERASED] no label uses it, the list
+ * holds the call statements of the exported call edges all the same). The constructor rejects
+ * repeated vertices, fields, sites or edges and edges whose ends are not vertex ids.
+ *
+ * @property edges labeled edges in the format of cfl-idr (`normal`, `ob--i`, ...), without repeats
+ * @property vertices vertex id -> vertex, without repeats
+ * @property fields field index -> instance field or `ArrayElement`
+ * @property sites site index -> call statement
+ * @property calls how the call edges are labeled
+ * @property counters sizes of the export and the number of PAG edges dropped or replaced per reason
+ *   (keys in [IdrExport.export])
+ */
+class IdrGraph(
+    edges: List<LabeledEdge>,
+    vertices: List<IdrVertex>,
+    fields: List<SparkField>,
+    sites: List<SootUnit>,
+    val calls: IdrCalls,
+    counters: Map<String, Int>,
+    callLoops: List<CallLoopMask> = emptyList(),
+) {
+    val edges: List<LabeledEdge> = java.util.Collections.unmodifiableList(ArrayList(edges))
+    val vertices: List<IdrVertex> = java.util.Collections.unmodifiableList(ArrayList(vertices))
+    val fields: List<SparkField> = java.util.Collections.unmodifiableList(ArrayList(fields))
+    val sites: List<SootUnit> = java.util.Collections.unmodifiableList(ArrayList(sites))
+    val counters: Map<String, Int> = java.util.Collections.unmodifiableMap(LinkedHashMap(counters))
+    val callLoops: List<CallLoopMask> = java.util.Collections.unmodifiableList(ArrayList(callLoops))
+    val logicalCallLoops: Long = this.callLoops.sumOf { it.count().toLong() }
+
+    private val vertexIds: Map<IdrVertex, Int> = indexOf(this.vertices, "vertex")
+
+    init {
+        indexOf(this.fields, "field")
+        indexOf(this.sites, "site")
+        indexOf(this.edges, "edge")
+        val n = this.vertices.size
+        for (e in this.edges) {
+            require(e.from in 0 until n && e.to in 0 until n) { "edge end is not a vertex id (n=$n): $e" }
+        }
+        for (loop in this.callLoops) {
+            require(loop.vertex in 0 until n) { "call-loop vertex is not a vertex id: ${loop.vertex}" }
+        }
+    }
+
+    /** Diagnostic only: virtual expansion for small equivalence tests. Never call on a JRE CS graph. */
+    fun expandedEdgesForTesting(): List<LabeledEdge> {
+        val expanded = LinkedHashSet(edges)
+        for (loop in callLoops) {
+            val prefix = if (loop.open) "op--" else "cp--"
+            val sites = loop.sites()
+            var site = sites.nextSetBit(0)
+            while (site >= 0) {
+                expanded.add(LabeledEdge(loop.vertex, "$prefix$site", loop.vertex))
+                site = sites.nextSetBit(site + 1)
+            }
+        }
+        return expanded.toList()
+    }
+
+    /** Id of [v], or -1 if [v] is not a vertex. The node is not projected: a context node gives -1. */
+    fun idOf(v: IdrVertex): Int = vertexIds[v] ?: -1
+
+    /** Sources are the objects themselves, including when a path can revisit an object. */
+    fun sourceVertex(o: AllocNode): Int = idOf(IdrVertex(o.base(), Layer.OBJ))
+
+    /** A query ends before any global context change, or directly at the forward vertex. */
+    fun answerVertex(v: VarNode): Int {
+        val ci = v.base()
+        val entry = idOf(IdrVertex(ci, Layer.F_IN))
+        return if (entry >= 0) entry else idOf(IdrVertex(ci, Layer.F))
+    }
+
+    private companion object {
+        fun <T : Any> indexOf(list: List<T>, what: String): Map<T, Int> {
+            val ids = HashMap<T, Int>(list.size * 2)
+            list.forEachIndexed { i, x ->
+                val old = ids.put(x, i)
+                require(old == null) { "$what $x occurs twice (ids $old and $i)" }
+            }
+            return ids
+        }
+    }
+}

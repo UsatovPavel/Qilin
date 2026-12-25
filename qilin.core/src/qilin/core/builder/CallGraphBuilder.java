@@ -21,6 +21,7 @@ package qilin.core.builder;
 import qilin.CoreConfig;
 import qilin.core.PTA;
 import qilin.core.PTAScene;
+import qilin.core.pag.ContextualTransferTrace;
 import qilin.core.pag.AllocNode;
 import qilin.core.pag.CallSite;
 import qilin.core.pag.LocalVarNode;
@@ -249,7 +250,7 @@ public class CallGraphBuilder {
             argNode = pta.parameterize(argNode, srcContext);
             Node parm = tgtnf.caseParm(i);
             parm = pta.parameterize(parm, tgtContext);
-            pag.addEdge(argNode, parm);
+            pag.addCallTransfer(argNode, parm, e, ContextualTransferTrace.Kind.ARGUMENT);
 
             // Call detail recording for MOON
             CallDetails.v().addArgToParamToRecvValue(argNode, parm, e.srcStmt());
@@ -264,7 +265,7 @@ public class CallGraphBuilder {
                 if (tgtmtd.getReturnType() instanceof RefLikeType) {
                     Node retNode = tgtnf.caseRet();
                     retNode = pta.parameterize(retNode, tgtContext);
-                    pag.addEdge(retNode, destNode);
+                    pag.addCallTransfer(retNode, destNode, e, ContextualTransferTrace.Kind.RETURN);
                 }
             }
 
@@ -282,7 +283,7 @@ public class CallGraphBuilder {
             MethodNodeFactory mnf = srcmpag.nodeFactory();
             Node dst = mnf.makeInvokeStmtThrowVarNode(s, srcmpag.getMethod());
             dst = pta.parameterize(dst, srcContext);
-            pag.addEdge(throwNode, dst);
+            pag.addCallTransfer(throwNode, dst, e, ContextualTransferTrace.Kind.EXCEPTION);
         }
     }
 }
