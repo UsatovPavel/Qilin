@@ -1,0 +1,19 @@
+name: CFL-IDR CI
+on:
+  push:
+    branches: ['**']
+    paths: ['cfl-idr/**']
+  pull_request:
+    paths: ['cfl-idr/**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./cfl-idr/.github/actions/ci

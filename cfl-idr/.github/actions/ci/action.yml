@@ -1,0 +1,15 @@
+name: CFL-IDR CI
+description: Build and test CFL-IDR
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: |
+          11
+          21
+    - name: Build and test CFL-IDR
+      working-directory: cfl-idr
+      shell: bash
+      run: bash gradlew --no-daemon build
