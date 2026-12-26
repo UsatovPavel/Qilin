@@ -27,7 +27,7 @@ runs:
           if (( attempt == 3 )) || ! grep -Eq "Could not (GET|HEAD) 'https://repo\.maven\.apache\.org/.*Received status code 429" "$log"; then
             exit "$status"
           fi
-          delay=$((30 * attempt))
+          delay=$((attempt == 1 ? 10 : 30))
           echo "Maven Central returned HTTP 429. Retrying in ${delay}s."
           sleep "$delay"
         done
