@@ -54,10 +54,12 @@ def wait(gh, pr, timeout=2700):
     deadline = time.monotonic() + timeout
     start = time.monotonic()
     while time.monotonic() < deadline:
-        if not gh.current(pr):
+        # A dev push can advance the base without starting a replacement PR workflow.
+        current = gh.call('/pulls/%d' % pr['number'])
+        if not r.eligible(current) or current['head']['sha'] != pr['head']['sha']:
             raise SystemExit('Revision changed. This run no longer represents the open PR.')
-        url = find_review(pr, gh.reviews(pr['number']), gh)
-        if url:
+        url = find_review(current, gh.reviews(pr['number']), gh)
+        if url and gh.current(current):
             print('Stage 1 confirmed after %.1f s' % (time.monotonic() - start), url)
             return url
         print('Waiting for Stage 1 on', pr['head']['sha'][:12], flush=True)

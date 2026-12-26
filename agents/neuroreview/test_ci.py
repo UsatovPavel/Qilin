@@ -37,12 +37,13 @@ class ActionsTest(unittest.TestCase):
     def test_wait_uses_current_revision(self):
         gh = Mock()
         gh.review_comments.return_value = []
+        gh.call.return_value = self.pr
         gh.current.return_value = True
         gh.reviews.side_effect = [[], [self.review]]
         with patch.object(ci.time, 'sleep') as sleep, patch('builtins.print'):
             self.assertEqual(ci.wait(gh, self.pr), self.review['html_url'])
             sleep.assert_called_once()
-        gh.current.return_value = False
+        gh.call.return_value = dict(self.pr, head=dict(self.pr['head'], sha='e' * 40))
         with self.assertRaises(SystemExit):
             ci.wait(gh, self.pr)
         with self.assertRaises(SystemExit):
@@ -80,3 +81,14 @@ class ActionsTest(unittest.TestCase):
             self.assertIsNone(ci.find_review(self.pr, [submitted], gh))
         gh.review_comments.return_value = [root, dict(root, id=102, in_reply_to_id=99)]
         self.assertEqual(ci.find_review(self.pr, [submitted], gh), submitted['html_url'])
+
+    def test_follow_dev_while_head_stays_fixed(self):
+        fresh = dict(self.pr, base=dict(self.pr['base'], sha='d' * 40))
+        next_review = delivered('/pulls/18/reviews', r.review_payload(r.revision(fresh), []))
+        gh = self.gh
+        gh.current.return_value = True
+        gh.call.side_effect = [self.pr, fresh, fresh]
+        gh.reviews.side_effect = [[], [self.review, next_review]]
+        with patch.object(ci.time, 'sleep') as sleep, patch('builtins.print'):
+            self.assertEqual(ci.wait(gh, self.pr), next_review['html_url'])
+            sleep.assert_called_once()

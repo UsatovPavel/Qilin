@@ -354,3 +354,54 @@ class QueueTest(unittest.TestCase):
         self.assertEqual(len(last['comments']), 1)
         self.assertIn('second bug', last['comments'][0]['body'])
         self.assertEqual(len(json.loads(r.job(self.db, self.key)['answer'])), 2)
+
+    def test_publish_saved_local_result_after_unavailable_cloud(self):
+        self.agent.side_effect = [
+            json.dumps(dict(head=self.key[2], findings=[dict(ITEM, title='local')], checks=[ITEM])),
+            self.response('unavailable'),
+        ]
+        self.poll()
+        self.gh.pulls.return_value = [self.pr]
+        queue = self.path.parent / 'pending.json'
+        r.poll(self.db, self.gh, queue, publish=True)
+        self.assertTrue(queue.exists())
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'incomplete')
+        self.gh.call.assert_called_once()
+        self.assertIn('local', self.gh.call.call_args.args[1]['comments'][0]['body'])
+        self.assertEqual(self.agent.call_count, 2)
+
+    def test_cached_waiters_do_not_get_scheduled_without_login(self):
+        self.gh.pulls.return_value = [self.pr, dict(self.pr, number=23)]
+        queue = self.path.parent / 'pending.json'
+        for pr in self.gh.pulls.return_value:
+            r.process(self.db, self.gh, pr, ready=False, publish=False)
+        r.poll(self.db, self.gh, queue, publish=False, ready=False)
+        self.assertFalse(queue.exists())
+        r.poll(self.db, self.gh, queue, publish=False, ready=True)
+        self.assertTrue(queue.exists())
+
+    def test_preview_uses_saved_diff_path(self):
+        self.gh.files.return_value = [dict(F, filename='B.kt', status='renamed')]
+        left = dict(ITEM, side='LEFT', triggerPath='B.kt')
+        self.agent.side_effect = [json.dumps(dict(head=self.key[2], findings=[left]))]
+        self.poll()
+        with patch.object(r, 'STATE', self.path.parent), patch.object(
+            r, 'connect', return_value=self.db
+        ), patch('sys.argv', ['reviewer.py', '--preview', '18']), patch('builtins.print') as output:
+            r.main()
+        self.poll(publish=True)
+        posted = self.gh.call.call_args.args[1]
+        self.assertEqual(posted['comments'][0]['path'], 'B.kt')
+        self.assertEqual(output.call_args_list[0].args[0], posted['body'])
+        self.assertEqual(output.call_args_list[1].args[0], 'B.kt')
+
+    def test_drain_waits_for_foreground_lock(self):
+        token = patch.object(r, 'TOKEN', self.path.parent / 'absent.token')
+        token.start()
+        self.addCleanup(token.stop)
+        with patch.object(r, 'STATE', self.path.parent), patch.object(
+            r, 'connect', return_value=self.db
+        ), patch('sys.argv', ['reviewer.py', '--drain']), patch.object(r.fcntl, 'flock') as flock:
+            r.main()
+        self.assertEqual(flock.call_args.args[1], r.fcntl.LOCK_EX)

@@ -6,6 +6,7 @@ import datetime
 import fcntl
 import hashlib
 import html
+import http.client
 import json
 import os
 import re
@@ -93,7 +94,10 @@ class Github:
                 and body.get('event') == 'COMMENT',
                 'unsupported write',
             )
-            self.check_publisher(token)
+            try:
+                self.check_publisher(token)
+            except (OSError, http.client.HTTPException) as exc:
+                raise BeforePost() from exc
         return self.request(URL + path, token, body)
 
     def check_publisher(self, token):
@@ -578,12 +582,15 @@ def model_error(exc):
     return str(exc) if isinstance(exc, Invalid) else type(exc).__name__
 
 
+def preflight(db, key):
+    pf = db.execute('SELECT summary FROM preflight WHERE pr=? AND base=? AND head=?', key).fetchone()
+    return json.loads(pf['summary']) if pf else {}
+
+
 def local_stage(db, gh, pr, ready, limit, runner, env_id, directory):
     key = revision(pr)
-    if not ready:
-        pf = db.execute('SELECT summary FROM preflight WHERE pr=? AND base=? AND head=?', key).fetchone()
-        if pf and 'verified_head_files' in json.loads(pf['summary']):
-            return
+    if not ready and 'verified_head_files' in preflight(db, key):
+        return
     if not budget(db, limit):
         return
     try:
@@ -695,8 +702,7 @@ def publish_review(db, gh, pr, row, phase='main'):
             return
     posting = 'first_posting' if phase == 'first' else 'posting'
     try:
-        pf = db.execute('SELECT summary FROM preflight WHERE pr=? AND base=? AND head=?', key).fetchone()
-        renames = json.loads(pf['summary']).get('renames') if pf else None
+        renames = preflight(db, key).get('renames')
         marker, body = render(key, items, phase, renames)
     except Invalid as exc:
         put(db, key, 'held', answer, str(exc))
@@ -779,7 +785,8 @@ def process(db, gh, pr, *, ready, publish, env_id='', limit=8, runner=invoke, di
         results = json.loads(stored['results']) if stored else []
         partial = any(rec['status'] == 'unavailable' for rec in results)
         fresh = any(rec['status'] == 'confirmed' and not rec.get('published') for rec in results)
-        put(db, key, 'incomplete' if partial and not fresh else 'draft', row['answer'])
+        # A saved local review must still be delivered when switching to publish mode.
+        put(db, key, 'incomplete' if first and partial and not fresh else 'draft', row['answer'])
         row = job(db, key)
     if publish and row['state'] in ('draft', 'posting'):
         publish_review(db, gh, pr, row, 'cloud' if first else 'main')
@@ -846,7 +853,7 @@ def poll_due(db, *, authenticated):
         )
 
 
-def poll(db, gh, queue, *, publish):
+def poll(db, gh, queue, *, publish, ready=True):
     """Timer only. Never fetch diffs, invoke a model or submit reviews here."""
     with (queue.parent / 'daemon.lock').open('a') as lock:
         try:
@@ -868,6 +875,8 @@ def poll(db, gh, queue, *, publish):
             log('#%d' % key[0], key[2][:12], 'waiting')
         row = job(db, key)
         state = row['note'] if row['state'] == 'stale' else row['state']
+        if state == 'waiting' and not ready and 'verified_head_files' in preflight(db, key):
+            continue
         if state in ('waiting', 'cloud_pending', 'cloud_retry', 'verifying') or (
             publish and state in ('first_posting', 'draft', 'posting')
         ):
@@ -953,7 +962,8 @@ def main():
         ).fetchone()
         if not row or row['state'] not in ('draft', 'posted'):
             raise SystemExit('No publishable draft: ' + (row['state'] if row else 'unknown PR'))
-        payload = review_payload((row['pr'], row['base'], row['head']), json.loads(row['answer']))
+        key = (row['pr'], row['base'], row['head'])
+        payload = review_payload(key, json.loads(row['answer']), preflight(db, key).get('renames'))
         print(payload['body'], end='')
         for thread in payload['comments']:
             print(thread['path'], thread['side'], thread['line'])
@@ -968,19 +978,20 @@ def main():
     queue = STATE / 'pending.json'
     publish = os.getenv('REVIEW_MODE', 'draft') == 'publish' and TOKEN.is_file()
     gh = PublisherClient() if TOKEN.is_file() else Github()
+    ready = (STATE / '.codex/auth.json').is_file()
     try:
         if args.poll:
             if poll_due(db, authenticated=isinstance(gh, PublisherClient)):
-                poll(db, gh, queue, publish=publish)
+                poll(db, gh, queue, publish=publish, ready=ready)
             return
         with open(STATE / 'daemon.lock', 'a') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # A path-triggered worker must not leave the trigger in place on lock contention.
+            fcntl.flock(lock, fcntl.LOCK_EX if args.drain else fcntl.LOCK_EX | fcntl.LOCK_NB)
             recover(db)
             if paused(db):
                 if args.drain:
                     queue.unlink(missing_ok=True)
                 return
-            ready = (STATE / '.codex/auth.json').is_file()
             limit = int(os.getenv('REVIEW_DAILY_LIMIT', '8'))
             env_id = os.getenv('REVIEW_ENV', '')
             for pr in take_pending(gh, queue) if args.drain else gh.pulls():

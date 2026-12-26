@@ -87,3 +87,11 @@ class AuthTest(unittest.TestCase):
             with self.assertRaises(r.Invalid):
                 self.api.call('/pulls/18/reviews', dict(body='text', event='COMMENT'))
         self.api.http.open.assert_not_called()
+
+    def test_identity_read_timeout_is_before_post(self):
+        r.TOKEN.write_text('fixture')
+        self.api.http.open.side_effect = TimeoutError()
+        with self.assertRaises(r.BeforePost):
+            self.api.call('/pulls/14/reviews', dict(event='COMMENT'))
+        self.assertEqual(self.api.http.open.call_count, 1)
+        self.assertEqual(self.api.http.open.call_args.args[0].get_method(), 'GET')
