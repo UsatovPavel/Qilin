@@ -16,9 +16,7 @@ Environment=HOME=/var/lib/qilin-review
 Environment=CODEX_HOME=/var/lib/qilin-review/.codex
 Environment=PYTHONDONTWRITEBYTECODE=1
 EnvironmentFile=-/etc/qilin-review/settings
-ExecStart=/usr/bin/python3 -u /opt/qilin-review/reviewer.py
-Restart=on-failure
-RestartSec=30
+ExecStart=/usr/bin/python3 -u /opt/qilin-review/reviewer.py --drain
 TimeoutStopSec=15
 KillMode=control-group
 MemoryAccounting=yes
@@ -39,6 +37,3 @@ RestrictSUIDSGID=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 LimitCORE=0
-
-[Install]
-WantedBy=multi-user.target

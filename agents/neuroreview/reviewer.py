@@ -467,6 +467,8 @@ def connect(path):
     CREATE TABLE IF NOT EXISTS first_reviews(
       pr INTEGER, base TEXT, head TEXT, url TEXT, PRIMARY KEY(pr,base,head));
     CREATE TABLE IF NOT EXISTS charges(started INTEGER);
+    CREATE TABLE IF NOT EXISTS quota(id INTEGER PRIMARY KEY, resume INTEGER);
+    INSERT OR IGNORE INTO quota VALUES(1,0);
     """)
     return db
 
@@ -588,7 +590,7 @@ def cloud_stage(db, gh, pr, row, limit, runner, env_id, directory):
     if retrying and not budget(db, limit):
         return
     if not gh.current(pr):
-        put(db, key, 'stale', row['answer'], 'changed before cloud')
+        put(db, key, 'stale', row['answer'], row['state'])
         return
     stored = cloud_job(db, key)
     proposals = json.loads(stored['proposals'])
@@ -656,7 +658,7 @@ def publish_review(db, gh, pr, row, phase='main'):
         if row['state'] == posting:
             return
         if not gh.current(pr):
-            put(db, key, 'stale', answer)
+            put(db, key, 'stale', answer, row['state'])
             return
         put(db, key, posting, answer, 'awaiting GitHub confirmation')
         try:
@@ -684,6 +686,10 @@ def process(db, gh, pr, *, ready, publish, env_id='', limit=8, runner=invoke, di
     if not row:
         put(db, key, 'waiting')
         row = job(db, key)
+    # A reopened PR can have exactly the same base and head. Keep the paid result.
+    if row['state'] == 'stale' and row['note'] in ('cloud_pending', 'cloud_retry', 'verifying', 'draft'):
+        put(db, key, row['note'], row['answer'])
+        row = job(db, key)
     if row['state'] == 'waiting':
         local_stage(db, gh, pr, ready, limit, runner, env_id, directory)
         row = job(db, key)
@@ -697,7 +703,7 @@ def process(db, gh, pr, *, ready, publish, env_id='', limit=8, runner=invoke, di
         row = job(db, key)
     if row['state'] == 'verifying':
         if not gh.current(pr):
-            put(db, key, 'stale', row['answer'])
+            put(db, key, 'stale', row['answer'], row['state'])
             return
         stored = cloud_job(db, key)
         partial = bool(stored and any(r['status'] == 'unavailable' for r in json.loads(stored['results'])))
@@ -745,6 +751,67 @@ def status(db):
                 print(f.get('proof') or (f['title'] + ' ' + f['scenario']), f['impact'])
 
 
+def pause(db, until):
+    with db:
+        db.execute('UPDATE quota SET resume=max(resume,?)', (until,))
+    log('GitHub rate limit until', datetime.datetime.fromtimestamp(until, datetime.timezone.utc).isoformat())
+
+
+def paused(db):
+    return db.execute('SELECT resume FROM quota').fetchone()[0] > time.time()
+
+
+def poll(db, gh, queue, *, publish):
+    """Timer only. Never fetch diffs, invoke a model or submit reviews here."""
+    with (queue.parent / 'daemon.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            pass  # The worker owns its running jobs.
+        else:
+            recover(db)
+    pulls = gh.pulls()
+    pending = []
+    for pr in pulls:
+        key = revision(pr)
+        with db:
+            added = db.execute(
+                "INSERT OR IGNORE INTO jobs(pr,base,head,state,updated) VALUES(?,?,?,'waiting',?)",
+                (*key, int(time.time())),
+            ).rowcount
+        if added:
+            log('#%d' % key[0], key[2][:12], 'waiting')
+        row = job(db, key)
+        state = row['note'] if row['state'] == 'stale' else row['state']
+        if state in ('waiting', 'cloud_pending', 'cloud_retry', 'verifying') or (
+            publish and state in ('first_posting', 'draft', 'posting')
+        ):
+            pending.append(key)
+    log('eligible', len(pulls), 'pending', len(pending))
+    if pending:
+        # Keep only the most recent snapshot while the previous review is running.
+        tmp = queue.with_suffix('.tmp')
+        tmp.write_text(json.dumps(pending))
+        tmp.replace(queue)
+    else:
+        queue.unlink(missing_ok=True)
+
+
+def take_pending(gh, queue):
+    # Claim the file atomically. A poll during a review can wake the path unit again.
+    claimed = queue.with_suffix('.claimed')
+    try:
+        queue.replace(claimed)
+    except FileNotFoundError:
+        return
+    keys = json.loads(claimed.read_text())
+    claimed.unlink()
+    for number, base, head in keys:
+        pr = gh.call('/pulls/%d' % number)
+        if eligible(pr) and revision(pr) == (number, base, head):
+            yield pr
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--status', action='store_true')
@@ -755,7 +822,10 @@ def main():
     parser.add_argument(
         '--inspect', action='store_true', help='check matching PR diffs without Codex or write access'
     )
-    parser.add_argument('--once', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--once', action='store_true', help='run one foreground pass')
+    mode.add_argument('--poll', action='store_true', help='discover revisions without invoking a model')
+    mode.add_argument('--drain', action='store_true', help='process a pending snapshot')
     parser.add_argument('--retry', type=int, help='return a failed revision to the queue')
     args = parser.parse_args()
     gh = Github()
@@ -807,45 +877,38 @@ def main():
     if args.status:
         status(connect(STATE / 'queue.db'))
         return
-    with open(STATE / 'daemon.lock', 'a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        db = connect(STATE / 'queue.db')
-        recover(db)
-        enabled = os.getenv('REVIEW_MODE', 'draft') == 'publish'
-        interval = max(120, int(os.getenv('REVIEW_INTERVAL', '180')))
-        limit = int(os.getenv('REVIEW_DAILY_LIMIT', '8'))
-        env_id = os.getenv('REVIEW_ENV', '')
-        while True:
-            try:
-                ready = (STATE / '.codex/auth.json').is_file()
-                publish = enabled and TOKEN.is_file()
-                gh = PublisherClient() if TOKEN.is_file() else Github()
-                pulls = gh.pulls()
-                log('eligible', len(pulls), 'auth_file', ready, 'publish', publish)
-                for pr in pulls:
-                    try:
-                        process(db, gh, pr, ready=ready, publish=publish, env_id=env_id, limit=limit)
-                    except (OSError, Invalid, ValueError) as err:
-                        log('PR', pr['number'], 'failed', type(err).__name__, getattr(err, 'code', ''))
-                        if args.once:
-                            raise
-            except RateLimited as exc:
-                until = exc.args[0]
-                log(
-                    'GitHub rate limit until',
-                    datetime.datetime.fromtimestamp(until, datetime.timezone.utc).isoformat(),
-                )
-                if args.once:
-                    raise
-                time.sleep(max(1, until - time.time()))
-                continue
-            except Exception as exc:
-                log('poll failed', type(exc).__name__, getattr(exc, 'code', ''))
-                if args.once:
-                    raise
-            if args.once:
+    if not (args.poll or args.drain or args.once):
+        parser.error('choose --poll, --drain or --once')
+    db = connect(STATE / 'queue.db')
+    queue = STATE / 'pending.json'
+    publish = os.getenv('REVIEW_MODE', 'draft') == 'publish' and TOKEN.is_file()
+    gh = PublisherClient() if TOKEN.is_file() else Github()
+    try:
+        if args.poll:
+            if not paused(db):
+                poll(db, gh, queue, publish=publish)
+            return
+        with open(STATE / 'daemon.lock', 'a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            recover(db)
+            if paused(db):
+                if args.drain:
+                    queue.unlink(missing_ok=True)
                 return
-            time.sleep(interval)
+            ready = (STATE / '.codex/auth.json').is_file()
+            limit = int(os.getenv('REVIEW_DAILY_LIMIT', '8'))
+            env_id = os.getenv('REVIEW_ENV', '')
+            for pr in take_pending(gh, queue) if args.drain else gh.pulls():
+                try:
+                    process(db, gh, pr, ready=ready, publish=publish, env_id=env_id, limit=limit)
+                except (OSError, Invalid, ValueError) as err:
+                    log('PR', pr['number'], 'failed', type(err).__name__, getattr(err, 'code', ''))
+                    if args.once:
+                        raise
+    except RateLimited as exc:
+        pause(db, exc.args[0])
+        if args.once:
+            raise
 
 
 if __name__ == '__main__':

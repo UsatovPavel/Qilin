@@ -1,0 +1,5 @@
+[Unit]
+Description=Start one reviewer when a Qilin revision needs work
+
+[Path]
+PathExists=/var/lib/qilin-review/pending.json

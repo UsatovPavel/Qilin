@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Qilin pull requests every 30 seconds
+Requires=qilin-review.path
+After=qilin-review.path
+
+[Timer]
+OnCalendar=*-*-* *:*:00,30
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

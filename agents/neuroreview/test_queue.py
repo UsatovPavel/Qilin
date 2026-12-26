@@ -211,3 +211,69 @@ class QueueTest(unittest.TestCase):
     def test_reject_oversized_comment(self):
         with self.assertRaises(r.Invalid):
             r.review_payload(self.key, [dict(ITEM, impact='а' * 70000)])
+
+    def test_poll_while_busy_only_schedules_new_work(self):
+        new = dict(self.pr, number=23)
+        self.gh.pulls.return_value = [self.pr, new]
+        r.put(self.db, self.key, 'running')
+        queue = self.path.parent / 'pending.json'
+        with (self.path.parent / 'daemon.lock').open('a') as lock:
+            r.fcntl.flock(lock, r.fcntl.LOCK_EX)
+            for _ in range(2):
+                r.poll(self.db, self.gh, queue, publish=True)
+        self.assertEqual(self.state(), 'running')
+        self.assertEqual(r.job(self.db, r.revision(new))['state'], 'waiting')
+        self.gh.files.assert_not_called()
+        self.gh.call.side_effect = None
+        self.gh.call.return_value = new
+        self.assertEqual(list(r.take_pending(self.gh, queue)), [new])
+        self.assertFalse(queue.exists())
+
+    def test_poll_ignores_posted_and_withdrawn_work(self):
+        queue = self.path.parent / 'pending.json'
+        self.gh.pulls.return_value = [self.pr]
+        r.poll(self.db, self.gh, queue, publish=True)
+        self.assertTrue(queue.exists())
+        self.gh.call.side_effect = None
+        self.gh.call.return_value = dict(self.pr, draft=True)
+        self.assertEqual(list(r.take_pending(self.gh, queue)), [])
+        r.put(self.db, self.key, 'posted')
+        r.poll(self.db, self.gh, queue, publish=True)
+        self.assertFalse(queue.exists())
+        self.gh.files.assert_not_called()
+
+    def test_poll_replaces_obsolete_head_and_recovers_interrupt(self):
+        queue = self.path.parent / 'pending.json'
+        r.put(self.db, self.key, 'running')
+        self.gh.pulls.return_value = [self.pr]
+        r.poll(self.db, self.gh, queue, publish=True)
+        self.assertFalse(queue.exists())
+        self.assertEqual(self.state(), 'failed')
+        other = dict(self.pr, head=dict(self.pr['head'], sha='c' * 40))
+        self.gh.pulls.return_value = [other]
+        r.poll(self.db, self.gh, queue, publish=True)
+        self.gh.call.side_effect = None
+        self.gh.call.return_value = self.pr
+        self.assertEqual(list(r.take_pending(self.gh, queue)), [])
+
+    def test_rate_limit_survives_timer_invocations(self):
+        with patch.object(r.time, 'time', return_value=200):
+            r.pause(self.db, 400)
+            r.pause(self.db, 250)
+            self.restart()
+            self.assertTrue(r.paused(self.db))
+        with patch.object(r.time, 'time', return_value=401):
+            self.assertFalse(r.paused(self.db))
+
+    def test_return_from_draft_resumes_saved_result_without_rebilling(self):
+        self.agent.side_effect = [json.dumps(dict(head=self.key[2], findings=[]))]
+        self.gh.current.side_effect = [False, True, True]
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'stale')
+        self.gh.pulls.return_value = [self.pr]
+        queue = self.path.parent / 'pending.json'
+        r.poll(self.db, self.gh, queue, publish=True)
+        self.assertTrue(queue.exists())
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.agent.assert_called_once()
