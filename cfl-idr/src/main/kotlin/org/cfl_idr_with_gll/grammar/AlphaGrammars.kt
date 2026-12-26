@@ -1,5 +1,6 @@
 package org.cfl_idr_with_gll.grammar
 
+import org.cfl_idr_with_gll.CallBoundary
 import org.cfl_idr_with_gll.terminal.ITerminalFormat
 import org.cfl_idr_with_gll.terminal.ITerminalFormat.BracketType
 import org.ucfs.grammar.combinator.Grammar
@@ -77,7 +78,8 @@ internal fun dyckAlphaGrammarKParity(
 	terminalFormat: ITerminalFormat,
 	parenthesesIds: List<String>,
 	bracketsIds: List<String>,
-	k: Int
+	k: Int,
+	boundary: CallBoundary = CallBoundary.BALANCED
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -167,8 +169,44 @@ internal fun dyckAlphaGrammarKParity(
 				}
 			}
 
-			// The starting rule S must lead to a fully balanced state (mask 0)
-			S /= Smap.getValue(0)
+			if (boundary != CallBoundary.BALANCED && parenthesesIds.isNotEmpty()) {
+				// D is Smap. P = D (return D)* (call D)*. Once a pending call is
+				// chosen, only the suffix Q = D (call D)* can follow. An actual
+				// matched call still contains only D, so mismatches cannot escape.
+				fun site(name: String, open: Boolean): Nt {
+					val nt = Nt().also { initNtReflectively(grammar, it, name) }
+					nt /= parenthesesIds.map<String, Regexp> {
+						Term(terminalFormat.generateLabel(BracketType.Parentheses, it, open))
+					}.reduce { a, b -> a or b }
+					return nt
+				}
+				fun states(name: String) = List(numStates) { mask ->
+					Nt().also { initNtReflectively(grammar, it, "$name$mask") }
+				}
+				val ret = site("Return", false)
+				val partial = states("P")
+				val call = if (boundary == CallBoundary.PARTIAL) site("Call", true) else null
+				val suffix = if (call != null) states("Q") else emptyList()
+				for (mask in partial.indices) {
+					var rule: Regexp = Smap.getValue(mask)
+					var tail: Regexp = Smap.getValue(mask)
+					for (prefix in partial.indices) {
+						val balanced = Smap.getValue(prefix)
+						val rest = mask xor prefix
+						rule = rule or (balanced * ret * partial[rest])
+						if (call != null) {
+							val pending = balanced * call * suffix[rest]
+							tail = tail or pending
+							rule = rule or pending
+						}
+					}
+					if (call != null) suffix[mask] /= tail
+					partial[mask] /= rule
+				}
+				S /= partial[0]
+			} else {
+				S /= Smap.getValue(0)
+			}
 		}
 	}
 }

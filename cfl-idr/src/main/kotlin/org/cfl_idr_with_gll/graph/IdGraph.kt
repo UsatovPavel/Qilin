@@ -1,5 +1,6 @@
 package org.cfl_idr_with_gll.graph
 
+import org.cfl_idr_with_gll.CallBoundary
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.cfl_idr_with_gll.terminal.ITerminalFormat
 import org.ucfs.input.ILabel
@@ -24,6 +25,13 @@ import java.util.BitSet
 fun <V, L : ILabel> parseDyckComponent(
 	graph: InputGraph<V, L>,
 	terminalFormat: ITerminalFormat = DefaultTerminalFormat
+): Triple<List<String>, List<String>, InputGraph<V, L>> =
+	parseDyckComponent(graph, terminalFormat, CallBoundary.BALANCED)
+
+internal fun <V, L : ILabel> parseDyckComponent(
+	graph: InputGraph<V, L>,
+	terminalFormat: ITerminalFormat,
+	boundary: CallBoundary
 ): Triple<List<String>, List<String>, InputGraph<V, L>> {
 	val processedLabels = HashSet<String>()
 	val parIds = mutableListOf<String>()
@@ -31,6 +39,13 @@ fun <V, L : ILabel> parseDyckComponent(
 
 	fun record(label: String) {
 		if (label.isEmpty() || label == "normal" || !processedLabels.add(label)) return
+		// Supply the mate only in the alphabet. No graph edges are synthesized.
+		if (terminalFormat.getType(label) == BracketType.Parentheses &&
+			(boundary == CallBoundary.PARTIAL ||
+				boundary == CallBoundary.INITIAL_RETURNS && terminalFormat.isOpen(label) == false)
+		) {
+			processedLabels.add(terminalFormat.matchingLabel(label))
+		}
 		if (terminalFormat.matchingLabel(label) in processedLabels) {
 			when (terminalFormat.getType(label)) {
 				BracketType.Parentheses -> parIds.add(terminalFormat.extractId(label))
