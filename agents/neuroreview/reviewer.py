@@ -49,6 +49,14 @@ def check(ok, reason):
         raise Invalid(reason)
 
 
+class StaleRevision(Invalid):
+    pass
+
+
+class BeforePost(OSError):
+    """The publisher could not prepare the review. No write was attempted."""
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
@@ -160,7 +168,8 @@ class Github:
             item['head_source'] = raw.decode('utf-8')
             remaining -= len(raw)
         detail = self.call('/pulls/%d' % pr['number'])
-        check(eligible(detail) and revision(detail) == revision(pr), 'stale revision')
+        if not eligible(detail) or revision(detail) != revision(pr):
+            raise StaleRevision('stale revision')
         check(len(patches) == detail['changed_files'], 'incomplete file list')
         for metric in ('additions', 'deletions'):
             check(sum(f[metric] for f in patches) == detail[metric], 'partial diff')
@@ -186,8 +195,18 @@ class PublisherClient(Github):
             conn.sendall(json.dumps(packet, ensure_ascii=False).encode() + b'\n')
             with conn.makefile('rb') as stream:
                 raw = stream.readline(8000001)
-        check(len(raw) <= 8000000 and raw.endswith(b'\n'), 'publisher disconnected')
+        return self.decode(raw)
+
+    @staticmethod
+    def decode(raw):
+        if not raw.endswith(b'\n'):
+            raise ConnectionError('publisher disconnected')
+        check(len(raw) <= 8000000, 'oversized publisher response')
         message = json.loads(raw)
+        if message.get('before_post'):
+            raise BeforePost('publisher could not prepare the review')
+        if message.get('transient'):
+            raise OSError('publisher network failure')
         if 'rate_limit' in message:
             raise RateLimited(message['rate_limit'])
         if 'http_status' in message:
@@ -468,7 +487,7 @@ def connect(path):
       pr INTEGER, base TEXT, head TEXT, url TEXT, PRIMARY KEY(pr,base,head));
     CREATE TABLE IF NOT EXISTS charges(started INTEGER);
     CREATE TABLE IF NOT EXISTS quota(id INTEGER PRIMARY KEY, resume INTEGER);
-    INSERT OR IGNORE INTO quota VALUES(1,0);
+    INSERT OR IGNORE INTO quota VALUES(1,0),(2,0);
     """)
     return db
 
@@ -546,6 +565,9 @@ def local_stage(db, gh, pr, ready, limit, runner, env_id, directory):
         files = gh.files(pr)
         anchors = locations(files)
         summary = stages.local_checks(files)
+    except StaleRevision:
+        # Keep waiting until this exact revision is eligible again.
+        return
     except (Invalid, ValueError, subprocess.TimeoutExpired) as exc:
         put(db, key, 'failed', note=model_error(exc))
         return
@@ -666,8 +688,8 @@ def publish_review(db, gh, pr, row, phase='main'):
                 result = gh.publish(key, items, phase)
             else:
                 result = gh.call('/pulls/%d/reviews' % key[0], review_payload(key, items, phase=phase))
-        except RateLimited:
-            put(db, key, row['state'], answer, 'GitHub rate limit')
+        except (RateLimited, BeforePost):
+            put(db, key, row['state'], answer, 'retrying publication')
             raise
         url = receipt(key, body, result)
     if phase == 'first':
@@ -753,12 +775,25 @@ def status(db):
 
 def pause(db, until):
     with db:
-        db.execute('UPDATE quota SET resume=max(resume,?)', (until,))
+        db.execute('UPDATE quota SET resume=max(resume,?) WHERE id=1', (until,))
     log('GitHub rate limit until', datetime.datetime.fromtimestamp(until, datetime.timezone.utc).isoformat())
 
 
 def paused(db):
-    return db.execute('SELECT resume FROM quota').fetchone()[0] > time.time()
+    return db.execute('SELECT resume FROM quota WHERE id=1').fetchone()[0] > time.time()
+
+
+def poll_due(db, *, authenticated):
+    if paused(db):
+        return False
+    if authenticated:
+        return True
+    # Reserve anonymous requests for reading diffs and checking revisions.
+    now = int(time.time())
+    with db:
+        return bool(
+            db.execute('UPDATE quota SET resume=? WHERE id=2 AND resume<=?', (now + 120, now)).rowcount
+        )
 
 
 def poll(db, gh, queue, *, publish):
@@ -885,7 +920,7 @@ def main():
     gh = PublisherClient() if TOKEN.is_file() else Github()
     try:
         if args.poll:
-            if not paused(db):
+            if poll_due(db, authenticated=isinstance(gh, PublisherClient)):
                 poll(db, gh, queue, publish=publish)
             return
         with open(STATE / 'daemon.lock', 'a') as lock:

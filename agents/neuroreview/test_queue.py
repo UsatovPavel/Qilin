@@ -277,3 +277,57 @@ class QueueTest(unittest.TestCase):
         self.poll(publish=True)
         self.assertEqual(self.state(), 'posted')
         self.agent.assert_called_once()
+
+    def test_preflight_withdrawal_can_resume(self):
+        gh = r.Github()
+        gh.call = Mock(side_effect=[[], dict(self.pr, draft=True)])
+        r.process(self.db, gh, self.pr, ready=True, publish=True, runner=self.agent)
+        self.assertEqual(self.state(), 'waiting')
+        self.agent.assert_not_called()
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+
+    def test_publisher_timeout_before_model_or_during_readback(self):
+        gh = r.PublisherClient()
+        gh.files = Mock(side_effect=[TimeoutError(), [F]])
+        gh.current = Mock(return_value=True)
+        gh.reviews = Mock(return_value=[])
+        gh.publish = Mock(side_effect=TimeoutError())
+        self.gh = gh
+        self.agent.side_effect = [json.dumps(dict(head=self.key[2], findings=[ITEM]))]
+        with self.assertRaises(TimeoutError):
+            self.poll(publish=True)
+        self.assertEqual(self.state(), 'waiting')
+        self.agent.assert_not_called()
+        with self.assertRaises(TimeoutError):
+            self.poll(publish=True)
+        posted = delivered('/pulls/18/reviews', r.review_payload(self.key, [ITEM]))
+        gh.reviews.return_value = [posted]
+        gh.verify_review = Mock(side_effect=[TimeoutError(), posted])
+        with self.assertRaises(TimeoutError):
+            self.poll(publish=True)
+        self.assertEqual(self.state(), 'posting')
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.agent.assert_called_once()
+        gh.publish.assert_called_once()
+
+    def test_anonymous_poll_budget_does_not_delay_authenticated_polls(self):
+        with patch.object(r.time, 'time', return_value=200):
+            self.assertTrue(r.poll_due(self.db, authenticated=False))
+            self.restart()
+        with patch.object(r.time, 'time', return_value=230):
+            self.assertFalse(r.poll_due(self.db, authenticated=False))
+            self.assertTrue(r.poll_due(self.db, authenticated=True))
+        with patch.object(r.time, 'time', return_value=320):
+            self.assertTrue(r.poll_due(self.db, authenticated=False))
+
+    def test_definitely_unsent_publication_retries_without_another_model_call(self):
+        self.gh.call.side_effect = r.BeforePost()
+        with self.assertRaises(r.BeforePost):
+            self.poll(publish=True)
+        self.assertEqual(self.state(), 'cloud_pending')
+        self.gh.call.side_effect = delivered
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.assertEqual(self.agent.call_count, 2)

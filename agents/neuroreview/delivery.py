@@ -1,5 +1,6 @@
 """VPS-only GitHub publisher. Only this process can read the publisher's token."""
 
+import http.client
 import json
 import os
 import pwd
@@ -26,6 +27,24 @@ READ = re.compile(
 
 
 def handle(gh, request, enabled):
+    try:
+        result = prepare(gh, request, enabled)
+    except (OSError, http.client.HTTPException) as exc:
+        if request.get('op') == 'publish':
+            raise r.BeforePost() from exc
+        raise
+    if not isinstance(result, tuple):
+        return result
+    key, payload = result
+    posted = gh.call('/pulls/%d/reviews' % key[0], payload)
+    url = r.receipt(key, payload['body'], posted)
+    copy = gh.call('/pulls/%d/reviews/%d' % (key[0], posted['id']))
+    r.check(r.receipt(key, payload['body'], copy) == url, 'readback differs')
+    r.verify_threads(gh, key, copy['id'], payload['comments'])
+    return copy
+
+
+def prepare(gh, request, enabled):
     r.check(type(request) is dict, 'invalid message')
     if request.get('op') == 'get':
         r.check(set(request) == {'op', 'path'} and READ.fullmatch(request['path']), 'unsupported request')
@@ -47,7 +66,8 @@ def handle(gh, request, enabled):
         'invalid revision',
     )
     pr = gh.call('/pulls/%d' % key[0])
-    r.check(r.eligible(pr) and r.revision(pr) == key, 'unsupported PR or stale revision')
+    if not r.eligible(pr) or r.revision(pr) != key:
+        raise r.StaleRevision('unsupported PR or stale revision')
     items = request['items']
     r.check(type(items) is list and len(items) <= 15, 'bad report')
     clean = []
@@ -73,13 +93,9 @@ def handle(gh, request, enabled):
             r.verify_threads(gh, key, existing['id'], payload['comments'])
             return existing
     r.check(request['op'] == 'publish', 'review not found during readback')
-    r.check(gh.current(pr), 'stale before writing')
-    posted = gh.call('/pulls/%d/reviews' % key[0], payload)
-    url = r.receipt(key, body, posted)
-    copy = gh.call('/pulls/%d/reviews/%d' % (key[0], posted['id']))
-    r.check(r.receipt(key, body, copy) == url, 'readback differs')
-    r.verify_threads(gh, key, copy['id'], payload['comments'])
-    return copy
+    if not gh.current(pr):
+        raise r.StaleRevision('stale before writing')
+    return key, payload
 
 
 def accept_one(conn, gh, enabled):
@@ -91,8 +107,12 @@ def accept_one(conn, gh, enabled):
         result = {'ok': handle(gh, json.loads(raw), enabled)}
     except r.RateLimited as exc:
         result = {'rate_limit': int(exc.args[0])}
+    except (r.BeforePost, r.StaleRevision):
+        result = {'before_post': True}
     except urllib.error.HTTPError as exc:
         result = {'http_status': exc.code}
+    except (OSError, http.client.HTTPException):
+        result = {'transient': True}
     except Exception as exc:
         # Never pass exception text, request headers, or the actor credential to the reviewer.
         result = {'error': type(exc).__name__}

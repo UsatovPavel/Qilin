@@ -155,3 +155,18 @@ class DeliveryTest(unittest.TestCase):
                     self.assertEqual(answer, {'ok': self.comment})
                 else:
                     self.assertEqual(answer, {'error': 'Invalid'})
+
+    def test_publisher_reports_network_errors_as_retryable(self):
+        for op in ['get', 'verify', 'publish']:
+            with self.subTest(op=op):
+                req = dict(op='get', path='/pulls/18') if op == 'get' else dict(self.req, op=op)
+                self.gh.call.side_effect = TimeoutError('secret')
+                client, server = socket.socketpair()
+                with client, server:
+                    client.sendall(json.dumps(req).encode() + b'\n')
+                    d.accept_one(server, self.gh, True)
+                    with client.makefile('rb') as stream:
+                        raw = stream.readline()
+                    self.assertNotIn(b'secret', raw)
+                    with self.assertRaises(OSError):
+                        r.PublisherClient.decode(raw)
