@@ -380,7 +380,14 @@ def quote(text):
     return re.sub(r'([\\`*_{}\[\]<>#!|~])', r'\\\1', safe)
 
 
-def render(key, rows, phase='main'):
+def with_checksum(summary, comments):
+    # CI can verify the exact submitted text and anchors without access to the VPS.
+    threads = sorted(json.dumps(c, sort_keys=True) for c in comments)
+    digest = hashlib.sha256(json.dumps([summary, threads]).encode()).hexdigest()
+    return summary.replace('\n</details>', f'\n<!-- delivery:{digest} -->\n\n</details>')
+
+
+def render(key, rows, phase='main', renames=None):
     marker = '<!-- qilin-review:%d:%s:%s -->' % key
     if phase == 'cloud':
         # A retry may confirm another subset on the same revision.
@@ -399,6 +406,7 @@ def render(key, rows, phase='main'):
         loc = quote('%s:%s' % (f['path'].rsplit('/', 1)[-1], f['line']))
         body.append('- **%s** · %s' % (f['priority'], loc))
     content = '\n'.join(body + ['', '</details>', ''])
+    content = with_checksum(content, inline_comments(rows, renames))
     check(len(content.encode()) <= 65536, 'oversized summary')
     return marker, content
 
@@ -424,14 +432,23 @@ def thread_body(f):
     return content
 
 
-def review_payload(key, rows, renames=None, phase='main'):
+def inline_comments(rows, renames):
     # A deleted line on a renamed file uses its original line number, but GitHub's diff path.
     renames = renames or {}
     comments = []
     for f in rows:
         path = renames.get(f['path'], f['path']) if f['side'] == 'LEFT' else f['path']
         comments.append(dict(path=path, line=f['line'], side=f['side'], body=thread_body(f)))
-    return dict(commit_id=key[2], event='COMMENT', body=render(key, rows, phase)[1], comments=comments)
+    return comments
+
+
+def review_payload(key, rows, renames=None, phase='main'):
+    return dict(
+        commit_id=key[2],
+        event='COMMENT',
+        body=render(key, rows, phase, renames)[1],
+        comments=inline_comments(rows, renames),
+    )
 
 
 def receipt(key, body, post):
@@ -448,8 +465,7 @@ def receipt(key, body, post):
     return url
 
 
-def verify_threads(gh, key, review_id, expected):
-    pending = list(expected)
+def read_threads(gh, key, review_id):
     roots = set()
     for c in gh.review_comments(key[0], review_id):
         if c.get('in_reply_to_id'):
@@ -469,9 +485,15 @@ def verify_threads(gh, key, review_id, expected):
             side=c.get('side'),
             body=c.get('body'),
         )
+        roots.add(cid)
+        yield observed
+
+
+def verify_threads(gh, key, review_id, expected):
+    pending = list(expected)
+    for observed in read_threads(gh, key, review_id):
         check(observed in pending, 'thread outside expected diff or altered text')
         pending.remove(observed)
-        roots.add(cid)
     check(not pending, 'missing inline comments')
 
 
@@ -568,6 +590,9 @@ def local_stage(db, gh, pr, ready, limit, runner, env_id, directory):
         files = gh.files(pr)
         anchors = locations(files)
         summary = stages.local_checks(files)
+        summary['renames'] = {
+            f['previous_filename']: f['filename'] for f in files if f['status'] == 'renamed'
+        }
     except StaleRevision:
         # Keep waiting until this exact revision is eligible again.
         return
@@ -670,7 +695,9 @@ def publish_review(db, gh, pr, row, phase='main'):
             return
     posting = 'first_posting' if phase == 'first' else 'posting'
     try:
-        marker, body = render(key, items, phase)
+        pf = db.execute('SELECT summary FROM preflight WHERE pr=? AND base=? AND head=?', key).fetchone()
+        renames = json.loads(pf['summary']).get('renames') if pf else None
+        marker, body = render(key, items, phase, renames)
     except Invalid as exc:
         put(db, key, 'held', answer, str(exc))
         return
@@ -697,7 +724,7 @@ def publish_review(db, gh, pr, row, phase='main'):
             if isinstance(gh, PublisherClient):
                 result = gh.publish(key, items, phase)
             else:
-                result = gh.call('/pulls/%d/reviews' % key[0], review_payload(key, items, phase=phase))
+                result = gh.call('/pulls/%d/reviews' % key[0], review_payload(key, items, renames, phase))
         except (RateLimited, BeforePost):
             put(db, key, row['state'], answer, 'retrying publication')
             raise

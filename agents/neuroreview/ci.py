@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -26,7 +27,7 @@ class ActionsReader(r.Github):
         return self.request(r.URL + path, os.environ['GH_TOKEN'])
 
 
-def find_review(pr, reviews):
+def find_review(pr, reviews, gh):
     key = r.revision(pr)
     marker = r.render(key, [])[0]
     for review in reviews:
@@ -36,7 +37,15 @@ def find_review(pr, reviews):
             and review.get('commit_id') == key[2]
             and marker in (review.get('body') or '')
         ):
-            return r.receipt(key, review['body'], review)
+            # A matching marker alone does not establish that GitHub has all threads.
+            summary = re.sub(r'\n<!-- delivery:[0-9a-f]{64} -->\n', '', review['body'], count=1)
+            if summary == review['body']:
+                continue
+            try:
+                threads = r.read_threads(gh, key, review['id'])
+                return r.receipt(key, r.with_checksum(summary, threads), review)
+            except r.Invalid:
+                continue
     return None
 
 
@@ -47,7 +56,7 @@ def wait(gh, pr, timeout=2700):
     while time.monotonic() < deadline:
         if not gh.current(pr):
             raise SystemExit('Revision changed. This run no longer represents the open PR.')
-        url = find_review(pr, gh.reviews(pr['number']))
+        url = find_review(pr, gh.reviews(pr['number']), gh)
         if url:
             print('Stage 1 confirmed after %.1f s' % (time.monotonic() - start), url)
             return url

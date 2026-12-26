@@ -3,11 +3,13 @@ from unittest.mock import Mock, patch
 
 import ci
 import reviewer as r
-from test_reviewer import delivered, example
+from test_reviewer import ITEM, delivered, example
 
 
 class ActionsTest(unittest.TestCase):
     def setUp(self):
+        self.gh = Mock()
+        self.gh.review_comments.return_value = []
         self.pr = example()
         self.key = r.revision(self.pr)
         self.review = delivered('/pulls/18/reviews', r.review_payload(self.key, []))
@@ -19,7 +21,7 @@ class ActionsTest(unittest.TestCase):
                 ci.check_model(day)
 
     def test_exact_bot_review(self):
-        self.assertEqual(ci.find_review(self.pr, [self.review]), self.review['html_url'])
+        self.assertEqual(ci.find_review(self.pr, [self.review], self.gh), self.review['html_url'])
 
     def test_reject_other_head_base_author_event_and_cloud(self):
         for other in (
@@ -30,10 +32,11 @@ class ActionsTest(unittest.TestCase):
             dict(body=self.review['body'].replace('a' * 40, 'c' * 40)),
             dict(body=self.review['body'].replace('qilin-review', 'qilin-cloud')),
         ):
-            self.assertIsNone(ci.find_review(self.pr, [dict(self.review, **other)]))
+            self.assertIsNone(ci.find_review(self.pr, [dict(self.review, **other)], self.gh))
 
     def test_wait_uses_current_revision(self):
         gh = Mock()
+        gh.review_comments.return_value = []
         gh.current.return_value = True
         gh.reviews.side_effect = [[], [self.review]]
         with patch.object(ci.time, 'sleep') as sleep, patch('builtins.print'):
@@ -48,3 +51,32 @@ class ActionsTest(unittest.TestCase):
     def test_ci_write_forbidden(self):
         with self.assertRaises(r.Invalid):
             ci.ActionsReader().call('/pulls/18/reviews', dict(event='COMMENT'))
+
+    def test_summary_cannot_be_edited_while_retaining_marker(self):
+        changed = dict(self.review, body=self.review['body'] + 'x')
+        self.assertIsNone(ci.find_review(self.pr, [changed], self.gh))
+
+    def test_all_inline_comments_must_match_the_review(self):
+        payload = r.review_payload(self.key, [dict(ITEM, side='LEFT')], {'A.kt': 'B.kt'}, phase='first')
+        submitted = delivered('/pulls/18/reviews', payload)
+        root = dict(
+            payload['comments'][0],
+            id=99,
+            pull_request_review_id=101,
+            original_commit_id=self.key[2],
+            user=dict(login=r.PUBLISHER),
+            html_url='https://github.com/UsatovPavel/Qilin/pull/18#discussion_r99',
+        )
+        gh = Mock()
+        for rows in [
+            [],
+            [dict(root, body='changed')],
+            [dict(root, line=2)],
+            [dict(root, path='A.kt')],
+            [dict(root, side='RIGHT')],
+            [dict(root, user=dict(login=r.OWNER))],
+        ]:
+            gh.review_comments.return_value = rows
+            self.assertIsNone(ci.find_review(self.pr, [submitted], gh))
+        gh.review_comments.return_value = [root, dict(root, id=102, in_reply_to_id=99)]
+        self.assertEqual(ci.find_review(self.pr, [submitted], gh), submitted['html_url'])

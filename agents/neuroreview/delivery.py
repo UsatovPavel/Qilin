@@ -83,7 +83,7 @@ def prepare(gh, request, enabled):
         r.validate(json.dumps(dict(head=key[2], findings=clean)), pr, r.locations(files))
     renames = {f['previous_filename']: f['filename'] for f in files if f['status'] == 'renamed'}
     payload = r.review_payload(key, items, renames, phase)
-    marker, body = r.render(key, items, phase)
+    marker, body = r.render(key, items, phase, renames)
     for existing in gh.reviews(key[0]):
         if (
             marker in (existing.get('body') or '')
