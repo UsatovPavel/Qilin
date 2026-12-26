@@ -20,8 +20,7 @@ jobs:
       github.repository == 'UsatovPavel/Qilin' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'UsatovPavel' &&
-      startsWith(github.head_ref, 'feature/') &&
-      !github.event.pull_request.draft
+      startsWith(github.head_ref, 'feature/')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     defaults:

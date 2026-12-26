@@ -92,3 +92,11 @@ class ActionsTest(unittest.TestCase):
         with patch.object(ci.time, 'sleep') as sleep, patch('builtins.print'):
             self.assertEqual(ci.wait(gh, self.pr), next_review['html_url'])
             sleep.assert_called_once()
+
+    def test_stage_one_can_finish_on_a_draft(self):
+        draft = dict(self.pr, draft=True)
+        self.gh.call.return_value = draft
+        self.gh.current.return_value = True
+        self.gh.reviews.return_value = [self.review]
+        with patch('builtins.print'):
+            self.assertEqual(ci.wait(self.gh, draft), self.review['html_url'])

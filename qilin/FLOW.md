@@ -25,3 +25,20 @@ For 2–5, the first link is the UCFS-typed change and the second is the full GL
 | `+s+nf` (dropped) | Dropped because CFL-IDR is the primary target. | UCFS-typed | [7f089ba](https://github.com/UsatovPavel/Qilin/commit/7f089bab9d5c3585e7c0ff63913efe7d0f609a15) | `v2` → `v2+s+nf`, JVM wall time and peak RSS (one run each)<br>pmd 68.64 → 63.08 s, 16.43 → 14.84 GiB |
 
 “Both” covers UCFS-typed points-to analysis and context-sensitive CFL-IDR. Changes in JVM wall time and peak RSS compare geometric means across three programs against the previous version for each step. Farmer wall times and peak RSS are medians of five single JVM runs on the exported graph for two independent grammar queries. They exclude the full CFL-IDR refinement loop.
+
+### Neuroreview
+draft -> ai-review -> fixes/drop -> ready to review.
+
+<details>
+<summary>Details</summary>
+
+CI-action: agent review.
+When: feature/name-of-branch PR -> dev
+What: agent with clear context writes comment to PR with P1/P0/P2 issues.
+Each need to accept and fix or reject. Synthetic cases must be ignored.
+
+Review pipeline:
+Stage 1: must VPS agent review with some shell/bash local checks. P0/P1/P2. VPS agent delegating hypotheses to Codex Cloud agents.
+Stage 2: Codex Cloud for delegating hardware-requirement hypotheses checks.
+
+</details>

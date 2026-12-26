@@ -72,7 +72,7 @@ class Tests(unittest.TestCase):
 
     def test_owner_only(self):
         self.assertTrue(r.eligible(self.pr))
-        for key, value in [('draft', True), ('state', 'closed'), ('user', {'login': 'someone'})]:
+        for key, value in [('state', 'closed'), ('user', {'login': 'someone'})]:
             self.assertFalse(r.eligible(dict(self.pr, **{key: value})))
         for key, field, value in [
             ('head', 'repo', None),
@@ -141,9 +141,15 @@ class Tests(unittest.TestCase):
         self.check(publish=True)
         self.gh.call.assert_not_called()
 
-    def test_limit(self):
-        self.assertEqual(self.check(limit=0), 'waiting')
-        self.model.assert_not_called()
+    def test_more_than_eight_revisions_without_rebilling(self):
+        for i in range(10):
+            head = '%040x' % i
+            self.pr['head']['sha'] = head
+            self.model.return_value = json.dumps(dict(head=head, findings=[]))
+            self.assertEqual(self.check(publish=True), 'posted')
+            self.assertEqual(self.check(publish=True), 'posted')
+        self.assertEqual(self.model.call_count, 10)
+        self.assertEqual(self.gh.call.call_count, 10)
 
     def test_toss_synthetic_triggers(self):
         for item in [

@@ -235,7 +235,6 @@ class PublisherClient(Github):
 def eligible(pr):
     return (
         pr['state'] == 'open'
-        and not pr.get('draft')
         and pr['user']['login'] == OWNER
         and pr['base']['ref'] == 'dev'
         and pr['head']['ref'].startswith('feature/')
@@ -514,7 +513,6 @@ def connect(path):
       pr INTEGER, base TEXT, head TEXT, summary TEXT, PRIMARY KEY(pr,base,head));
     CREATE TABLE IF NOT EXISTS first_reviews(
       pr INTEGER, base TEXT, head TEXT, url TEXT, PRIMARY KEY(pr,base,head));
-    CREATE TABLE IF NOT EXISTS charges(started INTEGER);
     CREATE TABLE IF NOT EXISTS quota(id INTEGER PRIMARY KEY, resume INTEGER);
     INSERT OR IGNORE INTO quota VALUES(1,0),(2,0);
     """)
@@ -571,13 +569,6 @@ def retry(db, number):
         ).rowcount
 
 
-def budget(db, limit):
-    now = int(time.time())
-    with db:
-        db.execute('DELETE FROM charges WHERE started<=?', (now - 86400,))
-    return db.execute('SELECT count(*) FROM charges').fetchone()[0] < limit
-
-
 def model_error(exc):
     return str(exc) if isinstance(exc, Invalid) else type(exc).__name__
 
@@ -587,11 +578,9 @@ def preflight(db, key):
     return json.loads(pf['summary']) if pf else {}
 
 
-def local_stage(db, gh, pr, ready, limit, runner, env_id, directory):
+def local_stage(db, gh, pr, ready, runner, env_id, directory):
     key = revision(pr)
     if not ready and 'verified_head_files' in preflight(db, key):
-        return
-    if not budget(db, limit):
         return
     try:
         files = gh.files(pr)
@@ -626,7 +615,6 @@ def local_stage(db, gh, pr, ready, limit, runner, env_id, directory):
     task = prompt(pr, files, (ROOT / 'rules.md').read_text(), summary)
     with db:
         db.execute('DELETE FROM checks WHERE pr=? AND base=? AND head=?', key)
-        db.execute('INSERT INTO charges VALUES(?)', (int(time.time()),))
         put(db, key, 'running')
     try:
         items, proposals = local_result(runner(task, env_id, directory, remote=False), pr, anchors)
@@ -641,11 +629,8 @@ def local_stage(db, gh, pr, ready, limit, runner, env_id, directory):
         put(db, key, 'cloud_pending' if proposals else 'verifying', json.dumps(items, ensure_ascii=False))
 
 
-def cloud_stage(db, gh, pr, row, limit, runner, env_id, directory):
+def cloud_stage(db, gh, pr, row, runner, env_id, directory):
     key = revision(pr)
-    retrying = row['state'] == 'cloud_retry'
-    if retrying and not budget(db, limit):
-        return
     if not gh.current(pr):
         put(db, key, 'stale', row['answer'], row['state'])
         return
@@ -655,10 +640,7 @@ def cloud_stage(db, gh, pr, row, limit, runner, env_id, directory):
     pending = [i for i, rec in enumerate(previous) if not rec or rec['status'] == 'unavailable']
     batch = [proposals[i] for i in pending]
     task = stages.cloud_prompt(pr, batch)
-    with db:
-        if retrying:
-            db.execute('INSERT INTO charges VALUES(?)', (int(time.time()),))
-        put(db, key, 'cloud_running', row['answer'])
+    put(db, key, 'cloud_running', row['answer'])
     log('#%d' % key[0], 'cloud checks', len(batch))
     try:
         raw = runner(task, env_id, directory, remote=True)
@@ -754,7 +736,7 @@ def publish_review(db, gh, pr, row, phase='main'):
         put(db, key, 'posted', answer, url)
 
 
-def process(db, gh, pr, *, ready, publish, env_id='', limit=8, runner=invoke, directory=STATE):
+def process(db, gh, pr, *, ready, publish, env_id='', runner=invoke, directory=STATE):
     if not eligible(pr):
         return
     key = revision(pr)
@@ -767,7 +749,7 @@ def process(db, gh, pr, *, ready, publish, env_id='', limit=8, runner=invoke, di
         put(db, key, row['note'], row['answer'])
         row = job(db, key)
     if row['state'] == 'waiting':
-        local_stage(db, gh, pr, ready, limit, runner, env_id, directory)
+        local_stage(db, gh, pr, ready, runner, env_id, directory)
         row = job(db, key)
     first = db.execute('SELECT url FROM first_reviews WHERE pr=? AND base=? AND head=?', key).fetchone()
     if publish and row['state'] in ('cloud_pending', 'first_posting') and not first:
@@ -775,7 +757,7 @@ def process(db, gh, pr, *, ready, publish, env_id='', limit=8, runner=invoke, di
         row = job(db, key)
         first = db.execute('SELECT url FROM first_reviews WHERE pr=? AND base=? AND head=?', key).fetchone()
     if row['state'] in ('cloud_pending', 'cloud_retry') and ready:
-        cloud_stage(db, gh, pr, row, limit, runner, env_id, directory)
+        cloud_stage(db, gh, pr, row, runner, env_id, directory)
         row = job(db, key)
     if row['state'] == 'verifying':
         if not gh.current(pr):
@@ -992,11 +974,10 @@ def main():
                 if args.drain:
                     queue.unlink(missing_ok=True)
                 return
-            limit = int(os.getenv('REVIEW_DAILY_LIMIT', '8'))
             env_id = os.getenv('REVIEW_ENV', '')
             for pr in take_pending(gh, queue) if args.drain else gh.pulls():
                 try:
-                    process(db, gh, pr, ready=ready, publish=publish, env_id=env_id, limit=limit)
+                    process(db, gh, pr, ready=ready, publish=publish, env_id=env_id)
                 except (OSError, Invalid, ValueError) as err:
                     log('PR', pr['number'], 'failed', type(err).__name__, getattr(err, 'code', ''))
                     if args.once:
