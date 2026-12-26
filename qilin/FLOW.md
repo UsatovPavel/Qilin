@@ -27,18 +27,18 @@ For 2–5, the first link is the UCFS-typed change and the second is the full GL
 “Both” covers UCFS-typed points-to analysis and context-sensitive CFL-IDR. Changes in JVM wall time and peak RSS compare geometric means across three programs against the previous version for each step. Farmer wall times and peak RSS are medians of five single JVM runs on the exported graph for two independent grammar queries. They exclude the full CFL-IDR refinement loop.
 
 ### Neuroreview
-draft -> ai-review-> fixes/drop -> ready to review.
+draft -> ai-review -> fixes/drop -> ready to review.
 
 <details>
 <summary>Details</summary>
 
 CI-action: agent review.
-When:  feature/name-of-branch PR -> dev 
-What: agent with clear context writes comment to PR with p1/p0/p2 issues. 
-Each need to accept and fix or reject. Syntetic cases must be ignored
+When: feature/name-of-branch PR -> dev
+What: agent with clear context writes comment to PR with P1/P0/P2 issues.
+Each need to accept and fix or reject. Synthetic cases must be ignored.
 
 Review pipeline:
-Stage 1: must vps  agent  review with some shell/bash local checks. p0/p1/p2 . Vps agent delegating hypotesis to codex cloud agents.
-Stage 2: codex cloud for delegating hardware-requirement hypotesyses checks. 
+Stage 1: must VPS agent review with some shell/bash local checks. P0/P1/P2. VPS agent delegating hypotheses to Codex Cloud agents.
+Stage 2: Codex Cloud for delegating hardware-requirement hypotheses checks.
 
 </details>
