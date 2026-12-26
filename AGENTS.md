@@ -8,4 +8,4 @@
 
 Use the human-specs-as-source rule.
 
-List of human files: this, [FLOW.md](qilin/FLOW.md), [BENCHMARK.md](qilin/qilin.ucfs/BENCHMARK.md), [INTEGRATIONS.md](qilin/qilin.ucfs/INTEGRATIONS.md), [README.md](qilin/qilin.ucfs/README.md), [REPORT_PROGRESS.md](qilin/qilin.ucfs/REPORT_PROGRESS.md), [qilin/AGENTS.md](qilin/AGENTS.md), [UCFS/AGENTS.md](UCFS/AGENTS.md).
+List of human files: [this](AGENTS.md), [FLOW.md](qilin/FLOW.md), [BENCHMARK.md](qilin/qilin.ucfs/BENCHMARK.md), [INTEGRATIONS.md](qilin/qilin.ucfs/INTEGRATIONS.md), [README.md](qilin/qilin.ucfs/README.md), [REPORT_PROGRESS.md](qilin/qilin.ucfs/REPORT_PROGRESS.md), [qilin/AGENTS.md](qilin/AGENTS.md), [UCFS/AGENTS.md](UCFS/AGENTS.md).
