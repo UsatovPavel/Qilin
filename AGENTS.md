@@ -6,12 +6,6 @@
 
 ## Human specifications
 
-Use the human-specs-as-source rule. Follow the relevant human-written specification below. Repository skills in [`.agents/skills/`](.agents/skills/) describe when to use a document and link to its sections. Keep the rules in the documents.
+Use the human-specs-as-source rule.
 
-- [Development flow](qilin/FLOW.md)
-- [Benchmark protocol and results](qilin/qilin.ucfs/BENCHMARK.md)
-- [Integration diagrams and domain language](qilin/qilin.ucfs/INTEGRATIONS.md)
-- [UCFS module, analyses and build instructions](qilin/qilin.ucfs/README.md)
-- [Progress report](qilin/qilin.ucfs/REPORT_PROGRESS.md)
-
-Before editing a specification, follow the manual review policy in [qilin/AGENTS.md](qilin/AGENTS.md) or [UCFS/AGENTS.md](UCFS/AGENTS.md) for the corresponding subproject.
+List of human files: this, [FLOW.md](qilin/FLOW.md), [BENCHMARK.md](qilin/qilin.ucfs/BENCHMARK.md), [INTEGRATIONS.md](qilin/qilin.ucfs/INTEGRATIONS.md), [README.md](qilin/qilin.ucfs/README.md), [REPORT_PROGRESS.md](qilin/qilin.ucfs/REPORT_PROGRESS.md), [qilin/AGENTS.md](qilin/AGENTS.md), [UCFS/AGENTS.md](UCFS/AGENTS.md).
