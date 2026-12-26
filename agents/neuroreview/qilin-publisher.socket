@@ -1,0 +1,13 @@
+[Unit]
+Description=Private Qilin publication socket
+
+[Socket]
+ListenStream=/run/qilin-publisher.sock
+SocketUser=root
+SocketGroup=qilin-review
+SocketMode=0660
+Accept=no
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

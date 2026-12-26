@@ -1,0 +1,213 @@
+"""Outages, revision races and billing, including reopen of a real SQLite database."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import reviewer as r
+from test_reviewer import ITEM, F, delivered, example
+
+
+class QueueTest(unittest.TestCase):
+    def setUp(self):
+        stop = patch.object(r, 'log')
+        stop.start()
+        self.addCleanup(stop.stop)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / 'queue.db'
+        self.db = r.connect(self.path)
+        self.addCleanup(lambda: self.db.close())
+        self.pr = example()
+        self.key = r.revision(self.pr)
+        self.gh = Mock()
+        self.gh.files.return_value = [F]
+        self.gh.call.side_effect = delivered
+        self.gh.current.return_value = True
+        self.gh.reviews.return_value = []
+        self.local = json.dumps(dict(head=self.key[2], findings=[], checks=[ITEM]))
+        self.cloud = self.response('confirmed')
+        self.agent = Mock(side_effect=[self.local, self.cloud])
+
+    def response(self, status):
+        result = dict(index=0, status=status, command='gradle test', evidence='verified by test')
+        return json.dumps(dict(head=self.key[2], checks=[result]))
+
+    def restart(self):
+        self.db.close()
+        self.db = r.connect(self.path)
+        r.recover(self.db)
+
+    def state(self):
+        return self.db.execute(
+            'SELECT state FROM jobs WHERE pr=? AND base=? AND head=?', self.key
+        ).fetchone()[0]
+
+    def poll(self, publish=False, ready=True, limit=8):
+        r.process(self.db, self.gh, self.pr, ready=ready, publish=publish, limit=limit, runner=self.agent)
+
+    def test_quota_between_local_and_cloud_keeps_both_parts(self):
+        local = dict(head=self.key[2], findings=[dict(ITEM, title='local')], checks=[ITEM])
+        self.agent.side_effect = [json.dumps(local), self.cloud]
+        self.gh.current.side_effect = [r.RateLimited(1234), True, True]
+        with self.assertRaises(r.RateLimited):
+            self.poll()
+        self.assertEqual(self.state(), 'cloud_pending')
+        self.restart()
+        self.poll(ready=False)
+        self.assertEqual(self.agent.call_count, 1)
+        self.poll(limit=1)
+        self.assertEqual(self.state(), 'draft')
+        self.assertEqual(self.db.execute('select count(*) from charges').fetchone()[0], 1)
+        persisted = json.loads(self.db.execute('select answer from jobs').fetchone()[0])
+        self.assertEqual(len(persisted), 2)
+        self.assertEqual(persisted[0]['title'], 'local')
+        self.assertEqual(persisted[1]['proof'], 'verified by test')
+        self.gh.files.assert_called_once()
+        self.assertEqual([x.kwargs['remote'] for x in self.agent.call_args_list], [False, True])
+
+    def test_quota_after_cloud_then_new_head(self):
+        self.gh.current.side_effect = [True, True, r.RateLimited(1234), False]
+        with self.assertRaises(r.RateLimited):
+            self.poll(publish=True)
+        self.assertEqual(self.state(), 'verifying')
+        self.restart()
+        self.poll(publish=True, ready=False)
+        self.assertEqual(self.state(), 'stale')
+        self.assertEqual(self.agent.call_count, 2)
+        self.gh.call.assert_called_once()
+        self.assertEqual(self.gh.call.call_args.args[1]['comments'], [])
+
+    def test_network_failure_before_cloud_is_safe_to_retry(self):
+        self.gh.current.side_effect = [TimeoutError(), True, True]
+        with self.assertRaises(TimeoutError):
+            self.poll()
+        self.restart()
+        self.poll()
+        self.assertEqual(self.state(), 'draft')
+        self.assertEqual(self.agent.call_count, 2)
+
+    def test_lost_publish_response_has_single_side_effect(self):
+        self.gh.call.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            self.poll(publish=True)
+        self.assertEqual(self.state(), 'first_posting')
+        body = self.gh.call.call_args.args[1]
+        self.gh.reviews.return_value = [delivered('/pulls/18/reviews', body)]
+        self.restart()
+        self.gh.call.side_effect = delivered
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.assertEqual(self.gh.call.call_count, 2)
+        self.assertEqual(self.agent.call_count, 2)
+        self.assertIn('qilin-cloud:', self.gh.call.call_args.args[1]['body'])
+
+    def test_ambiguous_post_does_not_repeat_when_comment_is_not_visible(self):
+        self.gh.call.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            self.poll(publish=True)
+        self.restart()
+        self.poll(publish=True)
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'first_posting')
+        self.gh.call.assert_called_once()
+        self.assertEqual(r.retry(self.db, self.key[0]), 1)
+        self.gh.call.side_effect = delivered
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.assertEqual(self.agent.call_count, 2)
+
+    def test_known_rate_limit_at_publish_is_safe_to_retry(self):
+        self.gh.call.side_effect = r.RateLimited(1234)
+        with self.assertRaises(r.RateLimited):
+            self.poll(publish=True)
+        self.restart()
+        self.gh.call.side_effect = delivered
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.assertEqual(self.agent.call_count, 2)
+
+    def test_retry_cloud_only(self):
+        self.agent.side_effect = [self.local, self.response('unavailable'), self.cloud]
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'incomplete')
+        self.restart()
+        self.assertEqual(r.retry(self.db, self.key[0]), 1)
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.assertEqual([x.kwargs['remote'] for x in self.agent.call_args_list], [False, True, True])
+        self.assertNotIn('    bug\n', self.gh.call.call_args.args[1]['comments'][0]['body'])
+        self.assertIn('verified by test', self.gh.call.call_args.args[1]['comments'][0]['body'])
+
+    def test_posted_revision_does_not_create_new_threads(self):
+        self.poll(publish=True)
+        self.restart()
+        self.poll(publish=True)
+        self.assertEqual(self.gh.call.call_count, 2)
+        self.assertEqual(self.state(), 'posted')
+        self.assertEqual([len(x.args[1]['comments']) for x in self.gh.call.call_args_list], [0, 1])
+
+    def test_first_review_precedes_cloud(self):
+        events = []
+
+        def post(path, payload):
+            events.append('review')
+            return delivered(path, payload)
+
+        def run(*args, remote, **kwargs):
+            events.append('cloud' if remote else 'local')
+            return self.response('unavailable') if remote else self.local
+
+        self.gh.call.side_effect = post
+        r.process(self.db, self.gh, self.pr, ready=True, publish=True, runner=run)
+        self.assertEqual(events, ['local', 'review', 'cloud'])
+        self.assertEqual(self.state(), 'incomplete')
+
+    def test_empty_cloud_does_not_post_second_review(self):
+        self.agent.side_effect = [self.local, self.response('refuted')]
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.gh.call.assert_called_once()
+
+    def test_local_and_cloud_findings_are_disjoint(self):
+        local = dict(head=self.key[2], findings=[dict(ITEM, title='local')], checks=[ITEM])
+        self.agent.side_effect = [json.dumps(local), self.cloud]
+        self.poll(publish=True)
+        first, last = [x.args[1] for x in self.gh.call.call_args_list]
+        self.assertEqual(len(first['comments']), 1)
+        self.assertEqual(len(last['comments']), 1)
+        self.assertIn('local', first['comments'][0]['body'])
+        self.assertIn('verified by test', last['comments'][0]['body'])
+        self.assertNotIn('local', last['comments'][0]['body'])
+
+    def test_no_review_when_first_response_invalid(self):
+        self.agent.side_effect = ['invalid']
+        self.poll(publish=True)
+        self.gh.call.assert_not_called()
+        self.assertEqual(self.state(), 'failed')
+
+    def test_interrupt_never_rebills_automatically(self):
+        for state in ('running', 'cloud_running'):
+            r.put(self.db, self.key, state)
+            self.restart()
+            self.poll(publish=True)
+            self.assertEqual(self.state(), 'failed')
+            self.agent.assert_not_called()
+
+    def test_bad_anchor_and_unowned_request(self):
+        self.pr['draft'] = True
+        self.poll(publish=True)
+        self.agent.assert_not_called()
+        self.gh.files.assert_not_called()
+        with self.assertRaises(r.Invalid):
+            r.validate(
+                json.dumps(dict(head=self.key[2], findings=[dict(ITEM, side='CONTEXT', line=6)])),
+                self.pr,
+                r.locations([F]),
+            )
+
+    def test_reject_oversized_comment(self):
+        with self.assertRaises(r.Invalid):
+            r.review_payload(self.key, [dict(ITEM, impact='а' * 70000)])

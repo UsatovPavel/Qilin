@@ -1,0 +1,8 @@
+[Unit]
+Description=Shared resource limit for Qilin review and publication
+
+[Slice]
+MemoryAccounting=yes
+MemoryMax=512M
+CPUQuota=70%
+TasksMax=95
