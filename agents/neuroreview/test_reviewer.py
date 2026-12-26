@@ -150,6 +150,7 @@ class Tests(unittest.TestCase):
             dict(ITEM, trigger='old'),
             dict(ITEM, trigger='nonexistent()'),
             dict(ITEM, scenario='Добавьте вызов get()'),
+            dict(ITEM, scenario='If you add a call to get()'),
             dict(ITEM, triggerPath='other.kt'),
         ]:
             self.assertRaises(

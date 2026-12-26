@@ -311,7 +311,7 @@ def validate(raw, pr, anchors):
         check((item['triggerPath'], item['trigger']) in triggers, 'unverified trigger')
         check(
             not re.search(
-                r'(?i)\b(добавьте|добавим|дописать|допишите|вставьте|если добавить|если ввести|если изменить|измените)\b',
+                r'(?i)\b(добавьте|добавим|дописать|допишите|вставьте|если добавить|если ввести|если изменить|измените|if you (?:add|insert|modify)|add a (?:new )?(?:call|method|fixture))\b',
                 item['scenario'],
             ),
             'synthetic input',
@@ -368,11 +368,11 @@ def render(key, rows, phase='main'):
     title = f'AI review · {count} issue' + ('' if count == 1 else 's')
     body = ['<details>', '<summary>' + title + '</summary>', '', marker, '']
     if phase == 'first':
-        body.extend(['Первый этап завершён. Оставшиеся гипотезы проверяет Codex Cloud.', ''])
+        body.extend(['Stage 1 complete. Any findings confirmed by Codex Cloud will appear separately.', ''])
     elif phase == 'cloud':
-        body.extend(['Замечания, подтверждённые в Codex Cloud.', ''])
+        body.extend(['Confirmed by Codex Cloud.', ''])
     elif not rows:
-        body.append('Замечаний P0–P2 по изменённым строкам нет.')
+        body.append('No P0–P2 issues found on the changed lines.')
     for f in rows:
         loc = quote('%s:%s' % (f['path'].rsplit('/', 1)[-1], f['line']))
         body.append('- **%s** · %s' % (f['priority'], loc))

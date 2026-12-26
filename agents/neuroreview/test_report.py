@@ -65,3 +65,9 @@ class ReportTest(unittest.TestCase):
         ]:
             with self.assertRaises(r.Invalid):
                 r.receipt(self.key, body, bad)
+
+    def test_both_stages_and_summaries_use_english(self):
+        for name in ('rules.md', 'cloud.md'):
+            self.assertIn('English', (r.ROOT / name).read_text())
+        for phase, phrase in [('first', 'Stage 1'), ('main', 'No P0'), ('cloud', 'Confirmed')]:
+            self.assertIn(phrase, r.render(self.key, [], phase)[1])

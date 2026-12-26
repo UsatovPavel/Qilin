@@ -6,7 +6,7 @@ is unavailable, execution is blocked, or dependencies are missing, report unavai
 Use a scratch checkout, no external writes, no GitHub posting, no credentials. Restrict work to
 the relevant module. Do not run full benchmarks. Use JDK 21, at most two workers, no daemon.
 Only mark confirmed if a check reproduces the defect and ties it to a change in the PR.
-A build failure caused by the environment is not evidence against the PR. Use Russian prose.
+A build failure caused by the environment is not evidence against the PR. Write all evidence in English.
 Return one JSON object with "head" (exact supplied SHA) and "checks" (one item per hypothesis,
 in input order, zero-based indices). Each item has exactly "index" (integer), "status"
 (confirmed, refuted or unavailable), "command" (single line, actual command or empty),
