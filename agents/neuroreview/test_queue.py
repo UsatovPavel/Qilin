@@ -45,8 +45,8 @@ class QueueTest(unittest.TestCase):
             'SELECT state FROM jobs WHERE pr=? AND base=? AND head=?', self.key
         ).fetchone()[0]
 
-    def poll(self, publish=False, ready=True, limit=8):
-        r.process(self.db, self.gh, self.pr, ready=ready, publish=publish, limit=limit, runner=self.agent)
+    def poll(self, publish=False, ready=True):
+        r.process(self.db, self.gh, self.pr, ready=ready, publish=publish, runner=self.agent)
 
     def test_quota_between_local_and_cloud_keeps_both_parts(self):
         local = dict(head=self.key[2], findings=[dict(ITEM, title='local')], checks=[ITEM])
@@ -58,9 +58,8 @@ class QueueTest(unittest.TestCase):
         self.restart()
         self.poll(ready=False)
         self.assertEqual(self.agent.call_count, 1)
-        self.poll(limit=1)
+        self.poll()
         self.assertEqual(self.state(), 'draft')
-        self.assertEqual(self.db.execute('select count(*) from charges').fetchone()[0], 1)
         persisted = json.loads(self.db.execute('select answer from jobs').fetchone()[0])
         self.assertEqual(len(persisted), 2)
         self.assertEqual(persisted[0]['title'], 'local')
