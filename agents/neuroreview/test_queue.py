@@ -197,7 +197,7 @@ class QueueTest(unittest.TestCase):
             self.agent.assert_not_called()
 
     def test_bad_anchor_and_unowned_request(self):
-        self.pr['draft'] = True
+        self.pr['user']['login'] = 'other'
         self.poll(publish=True)
         self.agent.assert_not_called()
         self.gh.files.assert_not_called()
@@ -235,7 +235,7 @@ class QueueTest(unittest.TestCase):
         r.poll(self.db, self.gh, queue, publish=True)
         self.assertTrue(queue.exists())
         self.gh.call.side_effect = None
-        self.gh.call.return_value = dict(self.pr, draft=True)
+        self.gh.call.return_value = dict(self.pr, state='closed')
         self.assertEqual(list(r.take_pending(self.gh, queue)), [])
         r.put(self.db, self.key, 'posted')
         r.poll(self.db, self.gh, queue, publish=True)
@@ -265,7 +265,7 @@ class QueueTest(unittest.TestCase):
         with patch.object(r.time, 'time', return_value=401):
             self.assertFalse(r.paused(self.db))
 
-    def test_return_from_draft_resumes_saved_result_without_rebilling(self):
+    def test_reopening_resumes_saved_result_without_rebilling(self):
         self.agent.side_effect = [json.dumps(dict(head=self.key[2], findings=[]))]
         self.gh.current.side_effect = [False, True, True]
         self.poll(publish=True)
@@ -280,7 +280,7 @@ class QueueTest(unittest.TestCase):
 
     def test_preflight_withdrawal_can_resume(self):
         gh = r.Github()
-        gh.call = Mock(side_effect=[[], dict(self.pr, draft=True)])
+        gh.call = Mock(side_effect=[[], dict(self.pr, state='closed')])
         r.process(self.db, gh, self.pr, ready=True, publish=True, runner=self.agent)
         self.assertEqual(self.state(), 'waiting')
         self.agent.assert_not_called()
@@ -405,3 +405,19 @@ class QueueTest(unittest.TestCase):
         ), patch('sys.argv', ['reviewer.py', '--drain']), patch.object(r.fcntl, 'flock') as flock:
             r.main()
         self.assertEqual(flock.call_args.args[1], r.fcntl.LOCK_EX)
+
+    def test_draft_review_survives_ready_transition_and_reruns_only_for_new_head(self):
+        self.pr['draft'] = True
+        self.agent.side_effect = [json.dumps(dict(head=self.key[2], findings=[ITEM]))]
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        self.pr['draft'] = False
+        self.restart()
+        self.poll(publish=True)
+        self.agent.assert_called_once()
+        self.gh.call.assert_called_once()
+        self.pr['head']['sha'] = 'c' * 40
+        self.agent.side_effect = [json.dumps(dict(head='c' * 40, findings=[]))]
+        self.poll(publish=True)
+        self.assertEqual(self.agent.call_count, 2)
+        self.assertEqual(self.gh.call.call_count, 2)

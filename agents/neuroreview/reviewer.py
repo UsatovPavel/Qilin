@@ -235,7 +235,6 @@ class PublisherClient(Github):
 def eligible(pr):
     return (
         pr['state'] == 'open'
-        and not pr.get('draft')
         and pr['user']['login'] == OWNER
         and pr['base']['ref'] == 'dev'
         and pr['head']['ref'].startswith('feature/')

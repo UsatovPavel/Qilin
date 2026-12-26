@@ -170,3 +170,8 @@ class DeliveryTest(unittest.TestCase):
                     self.assertNotIn(b'secret', raw)
                     with self.assertRaises(OSError):
                         r.PublisherClient.decode(raw)
+
+    def test_owner_draft_is_publishable(self):
+        self.pr['draft'] = True
+        self.assertEqual(d.handle(self.gh, self.req, True), self.comment)
+        self.assertEqual(len(self.actions), 1)

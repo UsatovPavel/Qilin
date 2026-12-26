@@ -72,7 +72,7 @@ class Tests(unittest.TestCase):
 
     def test_owner_only(self):
         self.assertTrue(r.eligible(self.pr))
-        for key, value in [('draft', True), ('state', 'closed'), ('user', {'login': 'someone'})]:
+        for key, value in [('state', 'closed'), ('user', {'login': 'someone'})]:
             self.assertFalse(r.eligible(dict(self.pr, **{key: value})))
         for key, field, value in [
             ('head', 'repo', None),
