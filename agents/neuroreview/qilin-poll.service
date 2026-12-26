@@ -1,0 +1,39 @@
+[Unit]
+Description=Discover eligible Qilin pull requests
+After=network-online.target
+Wants=network-online.target
+Requires=qilin-publisher.socket
+After=qilin-publisher.socket
+
+[Service]
+Slice=qilin.slice
+User=qilin-review
+Group=qilin-review
+WorkingDirectory=/opt/qilin-review
+StateDirectory=qilin-review
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/qilin-review
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/qilin-review/settings
+Type=oneshot
+ExecStart=/usr/bin/python3 -u /opt/qilin-review/reviewer.py --poll
+TimeoutStopSec=15
+KillMode=control-group
+MemoryAccounting=yes
+MemoryMax=96M
+CPUQuota=70%
+Nice=10
+TasksMax=4
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LimitCORE=0

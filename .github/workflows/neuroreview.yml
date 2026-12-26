@@ -1,0 +1,40 @@
+name: AI review
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  stage-one:
+    name: Stage 1
+    concurrency:
+      group: neuroreview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    if: >-
+      (github.event.action != 'edited' || github.event.changes.base.ref.from != null) &&
+      github.repository == 'UsatovPavel/Qilin' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'UsatovPavel' &&
+      startsWith(github.head_ref, 'feature/') &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: agents/neuroreview
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: agents/neuroreview
+      - name: Test the reviewer
+        run: python3 -B -m unittest -q
+      - name: Confirm the VPS review for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B ci.py

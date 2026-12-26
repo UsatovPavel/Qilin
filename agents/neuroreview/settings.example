@@ -1,0 +1,5 @@
+# Empty selects the default Cloud environment.
+REVIEW_ENV=
+# draft or publish. Publication also requires /etc/qilin-review/github.token.
+REVIEW_MODE=draft
+REVIEW_DAILY_LIMIT=8
