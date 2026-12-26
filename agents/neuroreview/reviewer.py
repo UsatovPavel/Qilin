@@ -4,6 +4,7 @@ import argparse
 import base64
 import datetime
 import fcntl
+import hashlib
 import html
 import json
 import os
@@ -382,7 +383,9 @@ def quote(text):
 def render(key, rows, phase='main'):
     marker = '<!-- qilin-review:%d:%s:%s -->' % key
     if phase == 'cloud':
-        marker = marker.replace('qilin-review', 'qilin-cloud')
+        # A retry may confirm another subset on the same revision.
+        batch = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+        marker = '<!-- qilin-cloud:%d:%s:%s:%s -->' % (*key, batch)
     count = len(rows)
     title = f'AI review · {count} issue' + ('' if count == 1 else 's')
     body = ['<details>', '<summary>' + title + '</summary>', '', marker, '']
@@ -650,13 +653,20 @@ def publish_review(db, gh, pr, row, phase='main'):
     key = revision(pr)
     answer = row['answer']
     items = json.loads(answer)
+    stored = cloud_job(db, key)
+    results = json.loads(stored['results']) if stored and stored['results'] else []
+    partial = any(rec['status'] == 'unavailable' for rec in results)
     if phase == 'cloud':
-        items = [f for f in items if 'proof' in f]
+        items = [
+            dict(proposal, proof=rec['evidence'])
+            for proposal, rec in zip(json.loads(stored['proposals']), results)
+            if rec['status'] == 'confirmed' and not rec.get('published')
+        ]
         if not items:
             first = db.execute(
                 'SELECT url FROM first_reviews WHERE pr=? AND base=? AND head=?', key
             ).fetchone()
-            put(db, key, 'posted', answer, first['url'])
+            put(db, key, 'incomplete' if partial else 'posted', answer, first['url'])
             return
     posting = 'first_posting' if phase == 'first' else 'posting'
     try:
@@ -696,6 +706,17 @@ def publish_review(db, gh, pr, row, phase='main'):
         with db:
             db.execute('INSERT OR REPLACE INTO first_reviews VALUES(?,?,?,?)', (*key, url))
             put(db, key, 'cloud_pending', answer, url)
+    elif partial:
+        # Keep the confirmed threads visible while unavailable checks await manual retry.
+        for rec in results:
+            if rec['status'] == 'confirmed':
+                rec['published'] = True
+        with db:
+            db.execute('INSERT OR IGNORE INTO first_reviews VALUES(?,?,?,?)', (*key, url))
+            db.execute(
+                'UPDATE checks SET results=? WHERE pr=? AND base=? AND head=?', (json.dumps(results), *key)
+            )
+            put(db, key, 'incomplete', answer, url)
     else:
         put(db, key, 'posted', answer, url)
 
@@ -728,8 +749,10 @@ def process(db, gh, pr, *, ready, publish, env_id='', limit=8, runner=invoke, di
             put(db, key, 'stale', row['answer'], row['state'])
             return
         stored = cloud_job(db, key)
-        partial = bool(stored and any(r['status'] == 'unavailable' for r in json.loads(stored['results'])))
-        put(db, key, 'incomplete' if partial else 'draft', row['answer'])
+        results = json.loads(stored['results']) if stored else []
+        partial = any(rec['status'] == 'unavailable' for rec in results)
+        fresh = any(rec['status'] == 'confirmed' and not rec.get('published') for rec in results)
+        put(db, key, 'incomplete' if partial and not fresh else 'draft', row['answer'])
         row = job(db, key)
     if publish and row['state'] in ('draft', 'posting'):
         publish_review(db, gh, pr, row, 'cloud' if first else 'main')

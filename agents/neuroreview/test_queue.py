@@ -331,3 +331,26 @@ class QueueTest(unittest.TestCase):
         self.poll(publish=True)
         self.assertEqual(self.state(), 'posted')
         self.assertEqual(self.agent.call_count, 2)
+
+    def test_partial_cloud_publishes_confirmations_only_once_across_retry(self):
+        second = dict(ITEM, title='second bug')
+        both = dict(head=self.key[2], findings=[], checks=[ITEM, second])
+        mixed = json.loads(self.response('confirmed'))
+        mixed['checks'].append(dict(index=1, status='unavailable', command='', evidence='offline'))
+        self.agent.side_effect = [json.dumps(both), json.dumps(mixed), self.cloud]
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'incomplete')
+        self.assertEqual(self.gh.call.call_count, 2)
+        first = self.gh.call.call_args.args[1]
+        self.assertEqual(len(first['comments']), 1)
+        self.assertNotIn('second bug', first['comments'][0]['body'])
+        self.gh.reviews.return_value = [delivered('/pulls/18/reviews', first)]
+        self.restart()
+        self.assertEqual(r.retry(self.db, self.key[0]), 1)
+        self.poll(publish=True)
+        self.assertEqual(self.state(), 'posted')
+        last = self.gh.call.call_args.args[1]
+        self.assertEqual(self.gh.call.call_count, 3)
+        self.assertEqual(len(last['comments']), 1)
+        self.assertIn('second bug', last['comments'][0]['body'])
+        self.assertEqual(len(json.loads(r.job(self.db, self.key)['answer'])), 2)
