@@ -1,13 +1,11 @@
-# Project documentation
+# Monorepo
 
-- [FLOW.md](FLOW.md)
-- [BENCHMARK.md](qilin.ucfs/BENCHMARK.md)
-- [INTEGRATIONS.md](qilin.ucfs/INTEGRATIONS.md)
-- [README.md](qilin.ucfs/README.md)
-- [REPORT_PROGRESS.md](qilin.ucfs/REPORT_PROGRESS.md)
+- Each PR changes only one subproject.
+- Use `[Qilin]`, `[UCFS]` or `[cfl-idr]` followed by `: ` and a short description as the PR title.
+- Keep skills at the root of the monorepo.
 
-## Documentation changes
+## Human specifications
 
-`AGENTS.md`, `FLOW.md`, `BENCHMARK.md`, `INTEGRATIONS.md`, `README.md`, and `REPORT_PROGRESS.md` are maintained manually. A human writes the content. An agent may correct wording and punctuation in human-written text.
+Use the human-specs-as-source rule.
 
-Before applying an edit, the agent must show the exact proposed diff and receive approval from a human in a separate message. Apply only the approved diff.
+List of human files: [this](AGENTS.md), [FLOW.md](qilin/FLOW.md), [BENCHMARK.md](qilin/qilin.ucfs/BENCHMARK.md), [INTEGRATIONS.md](qilin/qilin.ucfs/INTEGRATIONS.md), [README.md](qilin/qilin.ucfs/README.md), [REPORT_PROGRESS.md](qilin/qilin.ucfs/REPORT_PROGRESS.md), [qilin/AGENTS.md](qilin/AGENTS.md), [UCFS/AGENTS.md](UCFS/AGENTS.md).

@@ -1,0 +1,15 @@
+name: UCFS CI
+description: Build and test UCFS
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: |
+          11
+          21
+    - name: Build and test UCFS
+      working-directory: UCFS
+      shell: bash
+      run: bash gradlew --no-daemon build

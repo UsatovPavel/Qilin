@@ -1,0 +1,33 @@
+[Unit]
+Description=Qilin GitHub comment publisher
+Requires=qilin-publisher.socket
+After=qilin-publisher.socket network-online.target
+
+[Service]
+Slice=qilin.slice
+User=qilin-publisher
+Group=qilin-publisher
+SupplementaryGroups=qilin-review
+WorkingDirectory=/opt/qilin-review
+ExecStart=/usr/bin/python3 -I -B -c "import sys; sys.path.insert(0, '/opt/qilin-review'); import delivery; delivery.main()"
+Restart=on-failure
+RestartSec=10
+MemoryAccounting=yes
+MemoryMax=96M
+CPUQuota=35%
+TasksMax=8
+Nice=10
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=/var/lib/qilin-review
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LimitCORE=0

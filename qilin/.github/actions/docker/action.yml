@@ -1,0 +1,23 @@
+name: Qilin Docker release
+description: Publish the Qilin image for a release tag
+inputs:
+  password:
+    description: Docker Hub credential
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Fetch Qilin inputs
+      shell: bash
+      run: git submodule update --init -- qilin/qilin.microben qilin/artifact/benchmarks
+    - uses: docker/setup-buildx-action@v3
+    - uses: docker/login-action@v3
+      with:
+        username: hdjay2013
+        password: ${{ inputs.password }}
+    - uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: ./qilin/Dockerfile
+        push: true
+        tags: hdjay2013/qilin:latest
