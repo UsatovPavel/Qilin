@@ -10,6 +10,8 @@ import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.parser.Gll
+import org.ucfs.parser.IncrementalForest
+import org.cfl_idr_with_gll.models.SppfEdge
 import java.util.Collections
 import java.util.function.Consumer
 
@@ -25,7 +27,7 @@ internal enum class CallBoundary { BALANCED, INITIAL_RETURNS, PARTIAL }
 
 private typealias QueryGraph = InputGraph<Int, TerminalInputLabel>
 
-private data class QuerySummary(val paths: Set<Path<Int>>, val graph: QueryGraph)
+internal data class QuerySummary(val paths: Set<Path<Int>>, val graph: QueryGraph)
 
 /**
  * Run PAR (k = 1) with full GLL forests. Only the requested sources seed the parser.
@@ -78,12 +80,14 @@ private fun refineQueries(
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
 	if (sources.isEmpty() || targets.isEmpty()) return emptySet()
+	val calls = QueryPhase(sources, targets, true, boundary, onPhase)
+	val fields = QueryPhase(sources, targets, false, boundary, onPhase)
 	var current = graph
 	while (true) {
 		val before = logicalEdgeCount(current)
-		val alpha = parseQueryPhase(current, sources, targets, true, boundary, onPhase)
+		val alpha = calls.parse(current)
 		if (alpha.paths.isEmpty()) return emptySet()
-		val beta = parseQueryPhase(alpha.graph, sources, targets, false, boundary, onPhase)
+		val beta = fields.parse(alpha.graph)
 		if (beta.paths.isEmpty()) return emptySet()
 		// Each phase retains a subset of the input edges, including each mask bit.
 		val after = logicalEdgeCount(beta.graph)
@@ -93,41 +97,66 @@ private fun refineQueries(
 	}
 }
 
-private fun parseQueryPhase(
-	input: QueryGraph,
-	sources: Set<Int>,
-	targets: Set<Int>,
-	alpha: Boolean,
-	boundary: CallBoundary,
-	onPhase: Consumer<QueryPhaseStats>?
-): QuerySummary {
-	val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
-	val starts = sources.filterTo(HashSet()) { it in graph.vertices }
-	if (starts.isEmpty() || targets.none { it in graph.vertices }) {
-		return QuerySummary(emptySet(), InputGraph())
-	}
-	starts.forEach(graph::addStartVertex)
-	val grammar = if (alpha) {
-		dyckAlphaGrammarKParity(DefaultTerminalFormat, calls, fields, 1, boundary)
-	} else if (boundary != CallBoundary.BALANCED) {
-		// The omitted boundary calls may have either parity. Requiring even
-		// parity of the visible calls would reject a single valid return.
-		dyckBetaGrammar(DefaultTerminalFormat, calls, fields)
-	} else {
-		dyckBetaGrammarKParity(DefaultTerminalFormat, calls, fields, 1)
-	}
-	val completed = Gll.gll(grammar.rsm, graph).parse()
-	val roots = completed.filterTo(HashSet()) {
-		val range = checkNotNull(it.inputRange)
-		range.from in starts && range.to in targets && range.from != range.to
-	}
-	onPhase?.accept(
-		QueryPhaseStats(
-			if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
-			graph.vertices.size, logicalEdgeCount(graph), roots.size
+/**
+ * One session per grammar and refinement run. Subsequent inputs are subgraphs of the
+ * first phase input. With k = 1 every remaining label keeps its parity bit, so the first
+ * RSM recognizes exactly the same paths on the remaining alphabet. Still repeat the
+ * mate filter before updating the forest: losing one bracket can remove its partner.
+ */
+internal class QueryPhase(
+	private val sources: Set<Int>,
+	private val targets: Set<Int>,
+	private val alpha: Boolean,
+	private val boundary: CallBoundary,
+	private val onPhase: Consumer<QueryPhaseStats>?
+) {
+	private var forest: IncrementalForest<Int>? = null
+
+	fun parse(input: QueryGraph): QuerySummary {
+		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
+		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
+		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
+			return QuerySummary(emptySet(), InputGraph())
+		}
+		val index = forest
+		val active = if (index == null) {
+			starts.forEach(graph::addStartVertex)
+			buildForest(graph, calls, fields).also { forest = it }
+		} else {
+			val edges = HashSet<SppfEdge<Int>>()
+			for ((u, outgoing) in graph.edges) {
+				for (e in outgoing) edges.add(SppfEdge(u, e.label.terminal, e.targetVertex))
+			}
+			index.update { u, label, v ->
+				SppfEdge(u, label, v) in edges || (u == v && graph is CallLoopInputGraph && graph.hasVirtualLoop(u, label))
+			}
+			index
+		}
+
+		val paths = HashSet<Path<Int>>()
+		val witnesses = witnessGraph(graph) { emit ->
+			val roots = active.visit({ it.from != it.to && it.from in starts }, emit)
+			for (root in roots) if (root.to in targets) paths.add(Path(root.from, root.to))
+		}
+		onPhase?.accept(
+			QueryPhaseStats(
+				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
+				graph.vertices.size, logicalEdgeCount(graph), paths.size
+			)
 		)
-	)
-	return QuerySummary(extractNonTrivialPaths(roots), extractWitnessGraph(completed, graph))
+		return QuerySummary(paths, witnesses)
+	}
+
+	private fun buildForest(graph: QueryGraph, calls: List<String>, fields: List<String>): IncrementalForest<Int> {
+		val format = DefaultTerminalFormat
+		val grammar = when {
+			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary)
+			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
+			// Omitted boundary calls may have either parity.
+			else -> dyckBetaGrammar(format, calls, fields)
+		}
+		return IncrementalForest(Gll.gll(grammar.rsm, graph).parse())
+	}
 }
 
 private fun logicalEdgeCount(graph: QueryGraph): Long {
