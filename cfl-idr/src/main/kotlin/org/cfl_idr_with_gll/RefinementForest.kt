@@ -2,6 +2,10 @@ package org.cfl_idr_with_gll
 
 import org.cfl_idr_with_gll.models.Path
 import org.cfl_idr_with_gll.models.SppfEdge
+import org.cfl_idr_with_gll.grammar.dyckAlphaGrammarKParity
+import org.cfl_idr_with_gll.grammar.dyckBetaGrammarKParity
+import org.cfl_idr_with_gll.terminal.ITerminalFormat
+import org.ucfs.parser.Gll
 import org.ucfs.input.ILabel
 import org.ucfs.input.InputGraph
 import org.ucfs.parser.IncrementalForest
@@ -9,22 +13,32 @@ import org.ucfs.sppf.node.RangeSppfNode
 
 /** Keep separate derivations for each grammar while following a single component down the recursion. */
 internal class RefinementForests<V> {
-	val calls = RefinementForest<V>()
-	val fields = RefinementForest<V>()
+	val calls = RefinementForest<V>(alpha = true)
+	val fields = RefinementForest<V>(alpha = false)
 }
 
-internal class RefinementForest<V> {
+internal class RefinementForest<V>(private val alpha: Boolean) {
 	private var index: Lazy<IncrementalForest<V>>? = null
 
 	// All vertices of the first graph were starts. Any new nontrivial range in a
 	// subgraph must already occur in that forest. Index only on a second pass.
 	fun <L : ILabel> parse(
 		graph: InputGraph<V, L>,
-		fresh: () -> Set<RangeSppfNode<V>>
+		calls: List<String>,
+		fields: List<String>,
+		format: ITerminalFormat
 	): PhaseEvidence<V> {
 		val previous = index
 		if (previous == null) {
-			val roots = fresh()
+			// This session owns the initial roots. Storing them in the graph hash
+			// cache as well would retain the full forest after indexing it.
+			val grammar = if (alpha) {
+				dyckAlphaGrammarKParity(format, calls, fields, 1)
+			} else {
+				dyckBetaGrammarKParity(format, calls, fields, 1)
+			}
+			graph.vertices.forEach(graph::addStartVertex)
+			val roots = Gll.gll(grammar.rsm, graph).parse()
 			index = lazy(LazyThreadSafetyMode.NONE) { IncrementalForest(roots) }
 			return PhaseEvidence.fromRoots(roots, null)
 		}

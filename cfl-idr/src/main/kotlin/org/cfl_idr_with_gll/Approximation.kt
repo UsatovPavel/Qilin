@@ -325,13 +325,13 @@ private fun <V, L : ILabel> mutualRefinement(
 	}
 
 	val graphComponents = graph.splitIntoConnectedComponents()
-
+	// In PAR (k=1) dropping a label cannot move another label between parity groups.
+	// Only one descendant can keep the mutable session. Its siblings start independently.
+	val reuse = if (inherited == null) null else graphComponents.maxByOrNull { it.vertices.size }
 	for (graphComp in graphComponents) {
-		// In PAR (k=1) dropping a label cannot move another label between parity groups.
-		// Start a new session after a split, so sibling components never share live state.
 		val forests = when {
 			checkOnePath || curGrammar != "parity" -> null
-			graphComponents.size == 1 && inherited != null -> inherited
+			graphComp === reuse -> inherited
 			else -> RefinementForests<V>()
 		}
 		var gComp = graphComp
@@ -349,18 +349,13 @@ private fun <V, L : ILabel> mutualRefinement(
 
 		// Get alphaPaths
 
-		fun alphaRoots() =
-			sppfCache.getAlphaSppf(parsedComp, parenthesesList, bracketsList, curGrammar, curParityK, terminalFormat)
-
-		val alpha = forests?.calls?.parse(parsedComp, ::alphaRoots) ?: PhaseEvidence.fromRoots(alphaRoots(), targetPath)
-		var alphaPaths = alpha.paths
-
-		if (checkOnePath) {
-			if (!alphaPaths.contains(targetPath)) {
-				return resultPaths
-			}
-			alphaPaths = setOf(targetPath!!)
-		}
+		val alpha = forests?.calls?.parse(parsedComp, parenthesesList, bracketsList, terminalFormat)
+			?: PhaseEvidence.fromRoots(
+				sppfCache.getAlphaSppf(parsedComp, parenthesesList, bracketsList, curGrammar, curParityK, terminalFormat),
+				targetPath
+			)
+		if (checkOnePath && targetPath !in alpha.paths) return resultPaths
+		val alphaPaths = if (checkOnePath) setOf(targetPath!!) else alpha.paths
 
 		// Updating the graph
 		val updatedAlphaGraph = createGraphFromEdges(alpha.edges)
@@ -368,18 +363,13 @@ private fun <V, L : ILabel> mutualRefinement(
 
 		// Get betaPaths
 
-		fun betaRoots() =
-			sppfCache.getBetaSppf(alphaParsedComp, alphaParList, alphaBraList, curGrammar, curParityK, terminalFormat)
-
-		val beta = forests?.fields?.parse(alphaParsedComp, ::betaRoots) ?: PhaseEvidence.fromRoots(betaRoots(), targetPath)
-		var betaPaths = beta.paths
-
-		if (checkOnePath) {
-			if (!betaPaths.contains(targetPath)) {
-				return resultPaths
-			}
-			betaPaths = setOf(targetPath!!)
-		}
+		val beta = forests?.fields?.parse(alphaParsedComp, alphaParList, alphaBraList, terminalFormat)
+			?: PhaseEvidence.fromRoots(
+				sppfCache.getBetaSppf(alphaParsedComp, alphaParList, alphaBraList, curGrammar, curParityK, terminalFormat),
+				targetPath
+			)
+		if (checkOnePath && targetPath !in beta.paths) return resultPaths
+		var betaPaths = if (checkOnePath) setOf(targetPath!!) else beta.paths
 
 		val newBetaParsedComp = createGraphFromEdges(beta.edges)
 		var (betaParList, betaBraList, betaParsedComp) = parseDyckComponent(newBetaParsedComp, terminalFormat)
