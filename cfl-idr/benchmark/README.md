@@ -68,7 +68,6 @@ The benchmark suite contains two independent benchmarks:
     ```bash
     python3 comparison_go_vs_kotlin.py <input_dir>        # Go vs Kotlin benchmark
     python3 comparison_of_times.py <input_dir>            # Kotlin-only benchmark
-    python3 comparison_of_times.py <input_dir> -valueflow # Kotlin-Only benchmark (value-flow analysis)
     ```
 
 ## Output

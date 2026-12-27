@@ -15,7 +15,7 @@ from utils import (
 )
 
 
-def make_kotlin_cmd(output_dir, valueflow: bool = False):
+def make_kotlin_cmd(output_dir):
     def kotlin_command(filename, grammar):
         cmd = [
             "java",
@@ -25,9 +25,6 @@ def make_kotlin_cmd(output_dir, valueflow: bool = False):
             "-o",
             output_dir,
         ]
-
-        if valueflow:
-            cmd.append("-valueflow")
 
         cmd.extend([filename, grammar])
         return cmd
@@ -130,12 +127,10 @@ def plot_time(grammar: str, results: dict):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("input_dir")
-    parser.add_argument("-valueflow", action="store_true")
     args = parser.parse_args()
 
     input_dir = args.input_dir.rstrip("/")
     BASE_NAME = os.path.basename(os.path.normpath(input_dir))
-    valueflow = args.valueflow
 
     GRAPHS = sorted(
         [
@@ -156,7 +151,7 @@ if __name__ == "__main__":
         )
         f.write("-" * 113 + "\n")
 
-    kotlin_cmd = make_kotlin_cmd(KOTLIN_OUTPUT_DIR, valueflow)
+    kotlin_cmd = make_kotlin_cmd(KOTLIN_OUTPUT_DIR)
 
     over_under_diff = {g: [] for g in GRAMMARS}
     approx_values = {g: {} for g in GRAMMARS}
@@ -164,9 +159,7 @@ if __name__ == "__main__":
 
     for grammar in GRAMMARS:
         print("\n" + "=" * 44)
-        print(
-            f"\tGrammar: {grammar} ({GRAMMAR_LABELS[grammar]}), Value-flow: {valueflow}"
-        )
+        print(f"\tGrammar: {grammar} ({GRAMMAR_LABELS[grammar]})")
         print("=" * 44 + "\n")
 
         res = run_bench_for_grammar(

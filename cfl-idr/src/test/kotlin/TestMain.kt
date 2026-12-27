@@ -199,15 +199,21 @@ class TestMain {
 	}
 
 	@Test
-	fun `valueflow flag enabled`() {
+	fun `removed option is rejected before and after positional arguments`() {
 		val dotFile = File(tempDir.toFile(), "test.dot").apply {
-			writeText("digraph { 1 -> 2 [label=\"ob--1\"]; }")
+			writeText("digraph { 1 -> 2 [label=\"op--1\"]; 2 -> 3 [label=\"cp--1\"]; }")
 		}
 		val outputFile = File(tempDir.toFile(), "test.out")
+		val args = arrayOf(dotFile.absolutePath, "parity", "-o", outputFile.absolutePath)
 
-		Main.main(arrayOf(dotFile.absolutePath, "parity", "-valueflow", "-o", outputFile.absolutePath))
+		for (input in listOf(arrayOf("-valueflow") + args, args + "-valueflow")) {
+			val error = assertThrows(IllegalArgumentException::class.java) { Main.main(input) }
+			assertTrue(error.message.orEmpty().contains("-valueflow"))
+			assertFalse(outputFile.exists())
+		}
 
-		assertTrue(outputFile.exists())
+		Main.main(args)
+		assertTrue(outputFile.readText().contains("Path(source=1, target=3)"))
 	}
 
 	@Test

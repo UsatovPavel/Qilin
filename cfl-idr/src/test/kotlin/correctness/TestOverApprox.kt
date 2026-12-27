@@ -3,7 +3,6 @@ package correctness
 import org.cfl_idr_with_gll.models.Path
 import org.cfl_idr_with_gll.convertEdgesToGraphvizText
 import org.cfl_idr_with_gll.getMROverApprox
-import org.cfl_idr_with_gll.graph.removeValueflowUnreachable
 import org.junit.jupiter.api.Test
 import org.ucfs.input.DotParser
 import org.ucfs.input.InputGraph
@@ -841,59 +840,6 @@ class TestOverApprox {
 		assertEquals(5210, actual.size)
 
 		val expectedLines = File("$basePath/collection_slx/paths.txt").readLines()
-		val expected = expectedLines
-			.map { it.split(" ") }
-			.map { Path(it[0].toInt(), it[1].toInt()) }
-			.toSet()
-
-		assertEquals(expected, actual)
-	}
-
-	// Value-flow analysis
-
-	@Test
-	fun `parity2 on xz graph`() {
-		val graph = loadGraph("$basePath/xz/graph.dot").removeValueflowUnreachable()
-
-		val actual = getMROverApprox(graph, GRAMMAR_PARITY2, valueflow = true)
-
-		assertEquals(211, actual.size)
-
-		val expectedLines = File("$basePath/xz/paths.txt").readLines()
-		val expected = expectedLines
-			.map { it.split(" ") }
-			.map { Path(it[0].toInt(), it[1].toInt()) }
-			.toSet()
-
-		assertEquals(expected, actual)
-	}
-
-	@Test
-	fun `parity2 on nab graph`() {
-		val graph = loadGraph("$basePath/nab/graph.dot").removeValueflowUnreachable()
-
-		val actual = getMROverApprox(graph, GRAMMAR_PARITY2, valueflow = true)
-
-		assertEquals(1788, actual.size)
-
-		val expectedLines = File("$basePath/nab/paths.txt").readLines()
-		val expected = expectedLines
-			.map { it.split(" ") }
-			.map { Path(it[0].toInt(), it[1].toInt()) }
-			.toSet()
-
-		assertEquals(expected, actual)
-	}
-
-	@Test
-	fun `parity2 on leela graph`() {
-		val graph = loadGraph("$basePath/leela/graph.dot").removeValueflowUnreachable()
-
-		val actual = getMROverApprox(graph, GRAMMAR_PARITY2, valueflow = true)
-
-		assertEquals(392, actual.size)
-
-		val expectedLines = File("$basePath/leela/paths.txt").readLines()
 		val expected = expectedLines
 			.map { it.split(" ") }
 			.map { Path(it[0].toInt(), it[1].toInt()) }

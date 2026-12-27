@@ -5,7 +5,7 @@ runs:
   steps:
     - name: Fetch graphs linked from the test resources
       shell: bash
-      run: git submodule update --init -- cfl-idr/benchmark/graphs cfl-idr/benchmark/external-repos/cfl-idr
+      run: git submodule update --init -- cfl-idr/benchmark/external-repos/cfl-idr
     - uses: actions/setup-java@v5
       with:
         distribution: temurin

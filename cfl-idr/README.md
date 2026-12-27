@@ -34,7 +34,6 @@ The project is organized into two abstraction layers:
 	// Under-approximation (guaranteed reachable)
 	fun <V, L : ILabel> getUnderApprox(
 		graph: InputGraph<V, L>,
-		valueflow: Boolean = false,
 		terminalFormat: ITerminalFormat = DefaultTerminalFormat
 	): Set<Path<V>>
 
@@ -44,7 +43,6 @@ The project is organized into two abstraction layers:
 		currGrammar: String,
 		currParityK: Int = 1,
 		underApprox: Set<Path<V>> = emptySet(),
-		valueflow: Boolean = false,
 		terminalFormat: ITerminalFormat = DefaultTerminalFormat
 	): Set<Path<V>>
 
@@ -54,7 +52,6 @@ The project is organized into two abstraction layers:
 		underApprox: Set<Path<V>>,
 		overApprox: Set<Path<V>>,
 		parityD: Boolean = false,
-		valueflow: Boolean = false,
 		terminalFormat: ITerminalFormat = DefaultTerminalFormat
 	): Set<Path<V>>
 	```
@@ -66,17 +63,6 @@ The project is organized into two abstraction layers:
 	```bash
 	java -jar cfl-idr-with-gll-all.jar [options] <input.dot> <grammar>
 	```
-
-## Value-Flow Analysis Mode
-
-The library provides a specialized value-flow analysis mode (`-valueflow` flag) optimized for memory value-flow analysis: a valid path must start with `[` (similar to the `store` operation) and end with `]` (similar to the `load` operation) with the same id.
-
-`Recommendation` For manual preprocessing before analysis:
-
-```kotlin
-// Remove vertices unreachable from store/load operations
-val filteredGraph = inputGraph.removeValueflowUnreachable(terminalFormat)
-```
 
 ## Quick Start
 
@@ -115,9 +101,6 @@ java -jar build/libs/cfl-idr-with-gll-all.jar graph.dot parityK 3 -o taint-out
 
 # Quiet mode (disable path recording)
 java -jar build/libs/cfl-idr-with-gll-all.jar graph.dot parity -q -o result
-
-# Value-flow analysis with parity grammar
-java -jar build/libs/cfl-idr-with-gll-all.jar -valueflow graph.dot parity
 ```
 
 ### API Integration
@@ -379,9 +362,9 @@ This can be explained by the fact that as the graph size and the number of uniqu
 
 ## Data set analysis
 
-### Value-flow
+### Value-flow (historical results)
 
-The comparison was conducted on the [`valueflow dataset`](benchmark/valueflow/).
+These results used a retired filter on the [`valueflow` dataset](benchmark/valueflow/). Current runs on these graphs include all paths admitted by the selected grammar.
 
 #### Per-Graph Trade-off Analysis (Time vs. Precision)
 
@@ -400,9 +383,7 @@ Each benchmark in the `valueflow` dataset was executed 3 times; reported values 
 
 All grammars exhibit almost identical runtime behavior. At the same time, the `imagick` and `perlbench` graphs did meet the time-out.
 
-This suggests that in the meaning value-flow mode, all grammars work approximately the same way, regardless of their complexity.
-
-This happens because in value-flow mode, the analysis is limited to only those paths that start with `[` and end with `]`. For these graphs, this significantly narrows the search area (for example, only when preprocessing ([function removeValueflowUnreachable](src/main/kotlin/org/cfl_idr_with_gll/graph/ValueflowExtensions.kt#L24)) the `x264` graph, the number of vertices decreases from **49 806** to **13 044**, and the number of edges from **56 376** to **14 351**). Therefore, the difference between grammars becomes insignificant.
+The filter restricted paths to matching store and load endpoints. On `x264`, preprocessing reduced the graph from 49,806 to 13,044 vertices and from 56,376 to 14,351 edges.
 
 However, the approximation yielded an accurate result (as confirmed by the results of the paper). This means that this test suite is not particularly challenging.
 
