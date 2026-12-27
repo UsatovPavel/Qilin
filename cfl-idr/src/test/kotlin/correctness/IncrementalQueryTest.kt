@@ -26,8 +26,10 @@ class IncrementalQueryTest {
 		for (u in graph.vertices) {
 			add("v $u")
 			for (e in graph.getEdges(u)) add("$u ${e.label} ${e.targetVertex}")
-			if (graph is CallLoopInputGraph) for (open in listOf(true, false)) {
-				add("mask $u $open ${graph.callSites(u, open)}")
+			if (graph is CallLoopInputGraph) {
+				for (open in listOf(true, false)) {
+					add("mask $u $open ${graph.callSites(u, open)}")
+				}
 			}
 		}
 	}
