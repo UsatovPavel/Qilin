@@ -36,7 +36,13 @@ internal fun extractWitnessGraph(
 	roots: Set<RangeSppfNode<Int>>,
 	input: InputGraph<Int, TerminalInputLabel>
 ): InputGraph<Int, TerminalInputLabel> {
-	if (input !is CallLoopInputGraph) return createGraphFromEdges(extractEdgesFromSppfResults(roots))
+	return collectWitnessGraph(input) { emit -> visitTerminalEdges(roots, null, emit) }
+}
+
+internal fun collectWitnessGraph(
+	input: InputGraph<Int, TerminalInputLabel>,
+	visit: ((Int, ITerminal, Int) -> Unit) -> Unit
+): InputGraph<Int, TerminalInputLabel> {
 	val physical = mutableSetOf<SppfEdge<Int>>()
 	val masks = HashMap<Pair<Int, Boolean>, BitSet>()
 	val selfEdges = mutableSetOf<Pair<Int, ITerminal>>()
@@ -45,8 +51,8 @@ internal fun extractWitnessGraph(
 			if (edge.targetVertex == from) selfEdges.add(from to edge.label.terminal)
 		}
 	}
-	visitTerminalEdges(roots, null) { from, label, to ->
-		if (from == to && input.hasVirtualLoop(from, label)) {
+	visit { from, label, to ->
+		if (from == to && input is CallLoopInputGraph && input.hasVirtualLoop(from, label)) {
 			val text = label.toString()
 			val key = from to text.startsWith("op--")
 			masks.getOrPut(key) { BitSet() }.set(text.substringAfter("--").toInt())
@@ -55,6 +61,7 @@ internal fun extractWitnessGraph(
 			physical.add(SppfEdge(from, label, to))
 		}
 	}
+	if (input !is CallLoopInputGraph) return createGraphFromEdges(physical)
 	val result = CallLoopInputGraph()
 	for (edge in physical) {
 		result.addVertex(edge.from)

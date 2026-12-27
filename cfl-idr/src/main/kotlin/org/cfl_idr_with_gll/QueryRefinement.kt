@@ -28,7 +28,7 @@ private typealias QueryGraph = InputGraph<Int, TerminalInputLabel>
 private data class QuerySummary(val paths: Set<Path<Int>>, val graph: QueryGraph)
 
 /**
- * Run PAR (k = 1) with full GLL forests. Only the requested sources seed the parser.
+ * Run PAR (k = 1) with GLL terminal witnesses. Only the requested sources seed the parser.
  * Pass every successful nontrivial root's terminal edges to the next phase. Filtering
  * those witnesses by target would also remove paths ending at intermediate vertices.
  * Only the returned pairs and the reported root count are restricted to the targets.
@@ -116,18 +116,21 @@ private fun parseQueryPhase(
 	} else {
 		dyckBetaGrammarKParity(DefaultTerminalFormat, calls, fields, 1)
 	}
-	val completed = Gll.gll(grammar.rsm, graph).parse()
-	val roots = completed.filterTo(HashSet()) {
-		val range = checkNotNull(it.inputRange)
-		range.from in starts && range.to in targets && range.from != range.to
+	val paths = HashSet<Path<Int>>()
+	val witnesses = collectWitnessGraph(graph) { emit ->
+		Gll.visitWitnesses(grammar.rsm, graph, { from, to ->
+			if (from != to && from in starts && to in targets) paths.add(Path(from, to))
+			// Non-target roots can still contribute edges in the opposite phase.
+			from != to
+		}, emit)
 	}
 	onPhase?.accept(
 		QueryPhaseStats(
 			if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
-			graph.vertices.size, logicalEdgeCount(graph), roots.size
+			graph.vertices.size, logicalEdgeCount(graph), paths.size
 		)
 	)
-	return QuerySummary(extractNonTrivialPaths(roots), extractWitnessGraph(completed, graph))
+	return QuerySummary(paths, witnesses)
 }
 
 private fun logicalEdgeCount(graph: QueryGraph): Long {
