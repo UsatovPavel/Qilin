@@ -50,6 +50,22 @@ class PackedCallLoopForestTest {
 
         val actual = snapshotSppf(start, Gll.gll(start, packed).parse(), Int::toString) { it.toString() }
         assertEquals(expected, actual)
+
+        val terminals = mutableSetOf<Triple<Int, String, Int>>()
+        Gll.visitWitnesses(start, packed, { from, to -> from == 0 && to == 1 }) { from, label, to ->
+            terminals.add(Triple(from, label.toString(), to))
+        }
+        assertEquals(
+            setOf(
+                Triple(0, "op--7", 0), Triple(0, "op--8", 0),
+                Triple(0, "normal", 1),
+                Triple(1, "cp--7", 1), Triple(1, "cp--8", 1)
+            ),
+            terminals
+        )
+        Gll.visitWitnesses(start, packed, { _, _ -> false }) { _, _, _ ->
+            error("Excluded roots must not contribute terminals")
+        }
     }
 
     private fun rule(site: Int): Nonterminal {
