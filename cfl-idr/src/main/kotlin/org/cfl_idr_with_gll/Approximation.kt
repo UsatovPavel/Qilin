@@ -312,7 +312,8 @@ private fun <V, L : ILabel> mutualRefinement(
 	valueflow: Boolean,
 	terminalFormat: ITerminalFormat,
 	checkOnePath: Boolean = false,
-	targetPath: Path<V>? = null
+	targetPath: Path<V>? = null,
+	inherited: RefinementForests<V>? = null
 ): Set<Path<V>> {
 	val resultPaths = mutableSetOf<Path<V>>()
 
@@ -324,8 +325,15 @@ private fun <V, L : ILabel> mutualRefinement(
 	}
 
 	val graphComponents = graph.splitIntoConnectedComponents()
-
+	// In PAR (k=1) dropping a label cannot move another label between parity groups.
+	// Only one descendant can keep the mutable session. Its siblings start independently.
+	val reuse = if (inherited == null) null else graphComponents.maxByOrNull { it.vertices.size }
 	for (graphComp in graphComponents) {
+		val forests = when {
+			checkOnePath || curGrammar != "parity" -> null
+			graphComp === reuse -> inherited
+			else -> RefinementForests<V>()
+		}
 		var gComp = graphComp
 
 		if (checkOnePath) {
@@ -337,44 +345,33 @@ private fun <V, L : ILabel> mutualRefinement(
 
 		// Parsing the Dyck component
 		val (parenthesesList, bracketsList, parsedComp) = parseDyckComponent(gComp, terminalFormat)
-		var initialEdgeCount = 0
-		parsedComp.edges.forEach { initialEdgeCount += it.value.size }
+		val initialEdgeCount = parsedComp.edges.values.sumOf { it.size }
 
 		// Get alphaPaths
 
-		val alphaSppf =
-			sppfCache.getAlphaSppf(parsedComp, parenthesesList, bracketsList, curGrammar, curParityK, terminalFormat)
-
-		var alphaPaths = extractNonTrivialPaths(alphaSppf)
-
-		if (checkOnePath) {
-			if (!alphaPaths.contains(targetPath)) {
-				return resultPaths
-			}
-			alphaPaths = setOf(targetPath!!)
-		}
+		val alpha = forests?.calls?.parse(parsedComp, parenthesesList, bracketsList, terminalFormat)
+			?: PhaseEvidence.fromRoots(
+				sppfCache.getAlphaSppf(parsedComp, parenthesesList, bracketsList, curGrammar, curParityK, terminalFormat),
+				targetPath
+			)
+		if (checkOnePath && targetPath !in alpha.paths) return resultPaths
+		val alphaPaths = if (checkOnePath) setOf(targetPath!!) else alpha.paths
 
 		// Updating the graph
-		val alphaEdges = extractEdgesFromSppfResults(alphaSppf, targetPath)
-		val updatedAlphaGraph = createGraphFromEdges(alphaEdges)
+		val updatedAlphaGraph = createGraphFromEdges(alpha.edges)
 		val (alphaParList, alphaBraList, alphaParsedComp) = parseDyckComponent(updatedAlphaGraph, terminalFormat)
 
 		// Get betaPaths
 
-		val betaSppf =
-			sppfCache.getBetaSppf(alphaParsedComp, alphaParList, alphaBraList, curGrammar, curParityK, terminalFormat)
+		val beta = forests?.fields?.parse(alphaParsedComp, alphaParList, alphaBraList, terminalFormat)
+			?: PhaseEvidence.fromRoots(
+				sppfCache.getBetaSppf(alphaParsedComp, alphaParList, alphaBraList, curGrammar, curParityK, terminalFormat),
+				targetPath
+			)
+		if (checkOnePath && targetPath !in beta.paths) return resultPaths
+		var betaPaths = if (checkOnePath) setOf(targetPath!!) else beta.paths
 
-		var betaPaths = extractNonTrivialPaths(betaSppf)
-
-		if (checkOnePath) {
-			if (!betaPaths.contains(targetPath)) {
-				return resultPaths
-			}
-			betaPaths = setOf(targetPath!!)
-		}
-
-		val betaEdges = extractEdgesFromSppfResults(betaSppf, targetPath)
-		val newBetaParsedComp = createGraphFromEdges(betaEdges)
+		val newBetaParsedComp = createGraphFromEdges(beta.edges)
 		var (betaParList, betaBraList, betaParsedComp) = parseDyckComponent(newBetaParsedComp, terminalFormat)
 
 		// Optional: Project phase
@@ -440,8 +437,7 @@ private fun <V, L : ILabel> mutualRefinement(
 			betaParsedComp = betaParsedComp.removeValueflowUnreachable()
 		}
 
-		var finalEdgeCount = 0
-		betaParsedComp.edges.forEach { finalEdgeCount += it.value.size }
+		val finalEdgeCount = betaParsedComp.edges.values.sumOf { it.size }
 
 		// Check convergence
 		if (finalEdgeCount == 0 || initialEdgeCount == finalEdgeCount) {
@@ -466,7 +462,8 @@ private fun <V, L : ILabel> mutualRefinement(
 				curParityK,
 				sppfCache,
 				valueflow,
-				terminalFormat
+				terminalFormat,
+				inherited = forests
 			)
 
 			if (checkOnePath) {
