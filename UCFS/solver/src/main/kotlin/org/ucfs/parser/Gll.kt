@@ -8,6 +8,7 @@ import org.ucfs.intersection.IIntersectionEngine
 import org.ucfs.intersection.IntersectionEngine
 import org.ucfs.parser.context.Context
 import org.ucfs.rsm.RsmState
+import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.sppf.node.*
 
 /**
@@ -34,6 +35,24 @@ class Gll<VertexType, LabelType : ILabel> private constructor(
         }
 
     companion object {
+        /**
+         * Run the usual descriptor and GSS loop, retaining only enough derivation
+         * data to visit the union of terminal edges. Select roots after saturation.
+         * The same terminal may occur in multiple ranges. No forest escapes.
+         */
+        fun <V, L : ILabel> visitWitnesses(
+            startState: RsmState,
+            inputGraph: IInputGraph<V, L>,
+            includeRoot: (V, V) -> Boolean,
+            emit: (V, ITerminal, V) -> Unit
+        ) {
+            val storage = WitnessStorage<V>()
+            val finalState = startState.outgoingEdges[0].destinationState
+            val context = Context(startState, finalState, inputGraph, storage)
+            val roots = Gll(context, IntersectionEngine, false).parse()
+            storage.visit(roots, includeRoot, emit)
+        }
+
         /**
          * Creates instance of incremental Gll
          * @param startState - starting state of accepting nonterminal in RSM

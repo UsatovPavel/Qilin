@@ -40,6 +40,7 @@ internal fun <V> snapshotSppf(
             is LeafSppfNode -> "leaf"
             is BinarySppfNode -> "binary"
             is VariadicSppfNode -> "variadic"
+            is org.ucfs.sppf.node.WitnessRange -> error("Witness range escaped into a full forest")
         }
         val input = node.inputRange?.let { signature(vertexKey(it.from), vertexKey(it.to)) }
         val rsm = node.rsmRange?.let { signature(stateKey(it.from), stateKey(it.to)) }

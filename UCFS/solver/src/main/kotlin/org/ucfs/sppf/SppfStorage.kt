@@ -31,7 +31,7 @@ open class SppfStorage<InputEdgeType> {
     /**
      * Add nonterminal node after pop
      */
-    fun addNonterminalNode(
+    open fun addNonterminalNode(
         input: InputRange<InputEdgeType>,
         rsm: RsmRange,
         startState: RsmState,
@@ -41,7 +41,7 @@ open class SppfStorage<InputEdgeType> {
         else addNode(input, rsm, NonterminalType(startState), listOf(childSppf))
     }
 
-    fun addEpsilonNode(
+    open fun addEpsilonNode(
         input: InputRange<InputEdgeType>,
         rsmRange: RsmRange,
         rsmState: RsmState
@@ -54,13 +54,13 @@ open class SppfStorage<InputEdgeType> {
     /**
      * Add temrminal node
      */
-    fun addNode(
+    open fun addNode(
         input: InputRange<InputEdgeType>, rsm: RsmRange, terminal: ITerminal
     ): RangeSppfNode<InputEdgeType> {
         return addNode(input, rsm, TerminalType(terminal))
     }
 
-    fun addIntermediateNode(
+    open fun addIntermediateNode(
         leftSubtree: RangeSppfNode<InputEdgeType>,
         rightSubtree: RangeSppfNode<InputEdgeType>
     ): RangeSppfNode<InputEdgeType> {

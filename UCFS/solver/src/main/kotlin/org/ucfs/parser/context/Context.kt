@@ -15,15 +15,14 @@ import org.ucfs.sppf.node.RangeSppfNode
  * @param InputNodeType - type of vertex in input graph
  * @param LabelType - type of label on edges in input graph
  */
-class Context<InputNodeType, LabelType : ILabel>(
+class Context<InputNodeType, LabelType : ILabel> @JvmOverloads constructor(
     /**
      * Starting state of accepting Nonterminal in RSM
      */
     val fictiveStartState: RsmState,
     val fictiveFinalState: RsmState,
-    val input: IInputGraph<InputNodeType, LabelType>
-
-
+    val input: IInputGraph<InputNodeType, LabelType>,
+    val sppfStorage: SppfStorage<InputNodeType> = SppfStorage()
 ) {
 
     internal val indexedTerminalEdges =
@@ -33,11 +32,6 @@ class Context<InputNodeType, LabelType : ILabel>(
      * Collection of descriptors
      */
     val descriptors: DescriptorsStorage<InputNodeType> = DescriptorsStorage()
-
-    /**
-     * Derivation trees storage
-     */
-    val sppfStorage: SppfStorage<InputNodeType> = SppfStorage()
 
     val gss: GraphStructuredStack<InputNodeType> = GraphStructuredStack()
 
