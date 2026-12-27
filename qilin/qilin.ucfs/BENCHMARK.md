@@ -66,9 +66,9 @@ All 11 runs matched Spark on variable–object pairs and call sites. The chart r
 <details>
 <summary>Qilin microbenchmarks — 61 programs and a separate CastFail run with JRE 6</summary>
 
-Each of the 61 JVM runs used PAR on a value-flow (VF) graph and included Spark and the Qilin `2c` reference check. The last two columns show graph sizes from a separate typed run. The times apply only to VF.
+Spark vertices and edges are counted on the imported constraint graph before conversion for CFL-IDR. Each JVM run included Spark, PAR without type filtering and the Qilin `2c` reference check. The last two columns show graph sizes from a separate typed run.
 
-| Program | VF vertices | VF edges | CFL-IDR JVM wall time | Qilin 2c phase | Typed vertices | Typed edges |
+| Program | Spark vertices | Spark edges | CFL-IDR JVM wall time | Qilin 2c phase | Typed vertices | Typed edges |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | context.cfa.CFA1k0 | 39 | 35 | 1.71 | 0.004 | 322 | 556 |
 | context.cfa.CFA1k1 | 41 | 39 | 1.79 | 0.005 | 339 | 782 |
@@ -80,7 +80,7 @@ Each of the 61 JVM runs used PAR on a value-flow (VF) graph and included Spark a
 | context.obj.OBJ1k0 | 57 | 56 | 1.97 | 0.005 | 518 | 1,053 |
 | context.obj.OBJ1k1 | 60 | 59 | 1.90 | 0.009 | 543 | 1,082 |
 | context.obj.OBJ1k2 | 60 | 59 | 1.80 | 0.007 | 543 | 1,089 |
-| context.obj.OBJ1k3 | 43 | 44 | 1.67 | 0.007 | 298 | 625 |
+| context.obj.OBJ1k3 | 43 | 42 | 1.67 | 0.007 | 298 | 625 |
 | context.obj.OBJ1k4 | 50 | 49 | 1.86 | 0.005 | 422 | 791 |
 | context.obj.OBJ1k5 | 47 | 45 | 1.94 | 0.004 | 368 | 773 |
 | context.obj.OBJ2k0 | 56 | 54 | 2.02 | 0.009 | 532 | 1,087 |
@@ -88,15 +88,15 @@ Each of the 61 JVM runs used PAR on a value-flow (VF) graph and included Spark a
 | context.obj.OBJ2k2 | 59 | 58 | 1.91 | 0.005 | 541 | 1,094 |
 | context.type.Type1k0 | 63 | 60 | 1.78 | 0.005 | 552 | 1,109 |
 | context.type.Type2k0 | 79 | 78 | 1.80 | 0.008 | 796 | 1,748 |
-| core.array.ArrayCopy | 59 | 59 | 2.50 | 0.009 | 518 | 1,201 |
-| core.array.ArrayElemTypeFiltering | 45 | 47 | 2.81 | 0.006 | 392 | 738 |
+| core.array.ArrayCopy | 59 | 58 | 2.50 | 0.009 | 518 | 1,201 |
+| core.array.ArrayElemTypeFiltering | 45 | 45 | 2.81 | 0.006 | 392 | 738 |
 | core.array.ArrayIndex | 33 | 32 | 2.87 | 0.009 | 243 | 489 |
 | core.array.MultiArrayComplex | 42 | 42 | 2.79 | 0.008 | 363 | 789 |
 | core.array.MultiArraySimple | 38 | 33 | 4.88 | 0.012 | 320 | 567 |
 | core.assign.CastSucc | 30 | 24 | 3.02 | 0.005 | 165 | 239 |
 | core.assign.InterAssign | 46 | 44 | 2.76 | 0.009 | 305 | 615 |
 | core.assign.NullPointer | 28 | 22 | 2.48 | 0.004 | 183 | 273 |
-| core.assign.Receiver2This | 50 | 49 | 2.32 | 0.005 | 466 | 1,104 |
+| core.assign.Receiver2This | 50 | 48 | 2.32 | 0.005 | 466 | 1,104 |
 | core.assign.Recursion | 35 | 33 | 2.18 | 0.005 | 199 | 403 |
 | core.assign.ReturnValue0 | 33 | 30 | 3.69 | 0.010 | 255 | 483 |
 | core.assign.ReturnValue1 | 32 | 27 | 2.23 | 0.004 | 230 | 377 |
@@ -107,13 +107,13 @@ Each of the 61 JVM runs used PAR on a value-flow (VF) graph and included Spark a
 | core.call.StaticCall | 28 | 23 | 3.98 | 0.007 | 170 | 354 |
 | core.call.VirtualCall0 | 46 | 41 | 3.11 | 0.005 | 397 | 718 |
 | core.call.VirtualCall1 | 38 | 33 | 2.34 | 0.005 | 238 | 447 |
-| core.clinit.ClinitNewExpr | 237 | 283 | 2.72 | 0.023 | 2,864 | 20,254 |
-| core.clinit.ClinitStaticCall | 55 | 51 | 2.85 | 0.010 | 416 | 932 |
-| core.clinit.ClinitStaticLoad | 62 | 58 | 2.76 | 0.007 | 529 | 1,158 |
-| core.clinit.ClinitStaticStore | 58 | 54 | 2.12 | 0.008 | 457 | 1,055 |
-| core.exception.ExceptionChain | 54 | 65 | 2.34 | 0.008 | 669 | 1,581 |
+| core.clinit.ClinitNewExpr | 237 | 271 | 2.72 | 0.023 | 2,864 | 20,254 |
+| core.clinit.ClinitStaticCall | 55 | 50 | 2.85 | 0.010 | 416 | 932 |
+| core.clinit.ClinitStaticLoad | 62 | 57 | 2.76 | 0.007 | 529 | 1,158 |
+| core.clinit.ClinitStaticStore | 58 | 53 | 2.12 | 0.008 | 457 | 1,055 |
+| core.exception.ExceptionChain | 54 | 62 | 2.34 | 0.008 | 669 | 1,581 |
 | core.exception.MethodThrow | 45 | 42 | 2.29 | 0.007 | 341 | 650 |
-| core.exception.SimpleException | 56 | 53 | 6.76 | 0.018 | 553 | 1,293 |
+| core.exception.SimpleException | 56 | 52 | 6.76 | 0.018 | 553 | 1,293 |
 | core.field.FieldSensitivity1 | 42 | 41 | 2.98 | 0.006 | 369 | 693 |
 | core.field.FieldSensitivity2 | 36 | 33 | 3.83 | 0.009 | 287 | 516 |
 | core.field.InstanceLoad | 34 | 30 | 5.04 | 0.006 | 241 | 432 |
@@ -121,16 +121,16 @@ Each of the 61 JVM runs used PAR on a value-flow (VF) graph and included Spark a
 | core.global.StaticLoad | 31 | 26 | 3.00 | 0.005 | 220 | 382 |
 | core.global.StaticStore | 30 | 25 | 3.09 | 0.005 | 205 | 342 |
 | core.global.StringConstant | 32 | 26 | 2.60 | 0.005 | 171 | 274 |
-| core.natives.ArrayCopy | 57 | 54 | 4.16 | 0.011 | 489 | 1,073 |
+| core.natives.ArrayCopy | 57 | 53 | 4.16 | 0.011 | 489 | 1,073 |
 | core.natives.ObjectClone | 34 | 29 | 2.96 | 0.006 | 257 | 419 |
 | core.natives.PrivilegedActions0 | 42 | 38 | 3.14 | 0.007 | 331 | 677 |
 | core.natives.PrivilegedActions2 | 61 | 60 | 4.74 | 0.010 | 601 | 1,278 |
-| core.natives.RefArrayGet | 239 | 286 | 3.69 | 0.030 | 3,072 | 21,152 |
-| core.natives.RefArraySet | 239 | 286 | 6.75 | 0.033 | 3,072 | 21,152 |
-| core.natives.SystemIn | 270 | 313 | 3.30 | 0.041 | 2,790 | 20,679 |
+| core.natives.RefArrayGet | 239 | 272 | 3.69 | 0.030 | 3,072 | 21,152 |
+| core.natives.RefArraySet | 239 | 272 | 6.75 | 0.033 | 3,072 | 21,152 |
+| core.natives.SystemIn | 270 | 303 | 3.30 | 0.041 | 2,790 | 20,679 |
 | core.reflog.ArrayNewInstance | 56 | 45 | 2.84 | 0.006 | 338 | 514 |
-| core.reflog.ClassForName | 302 | 335 | 3.47 | 0.030 | 3,761 | 23,336 |
-| core.reflog.DoopRefBug | 396 | 450 | 2.30 | 0.032 | 4,498 | 27,834 |
+| core.reflog.ClassForName | 302 | 326 | 3.47 | 0.030 | 3,761 | 23,336 |
+| core.reflog.DoopRefBug | 396 | 433 | 2.30 | 0.032 | 4,498 | 27,834 |
 
 A separate CastFail run with JRE 6 deferred `SecurityConstants.<clinit>`. The typed graph had 3,103 vertices and 4,018 ordinary edges. The two JVM runs took 3.58 s and 8.04 s.
 
