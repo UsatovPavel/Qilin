@@ -15,7 +15,7 @@ class SharedReceiverTest {
         CutShortcutTest.setUp()
         val pta = QilinSession.runSpark("${CutShortcutTest.PKG}.SharedReceiver")
         val pag = ImportedGraph.build(pta)
-        val graph = IdrExport.build(pta, pag, IdrExport.Encoding.VF)
+        val graph = IdrExport.build(pta, pag, IdrExport.Encoding.DIRECT)
         val pointsTo = ServiceLoader.load(ParSolver::class.java).single().pointsTo(graph)
         val checks = AliasChecks.evaluate(pta, pag, pointsTo, CutShortcutTest.CHECK)
         assertEquals(2, checks.count { it.may })

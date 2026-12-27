@@ -22,21 +22,21 @@ class PartialCallParTest {
         for (program in IdrExportTest.PROGRAMS) {
             val pta = QilinSession.runSpark(program)
             val pag = ImportedGraph.build(pta)
-            val vf = IdrExport.build(pta, pag, IdrExport.Encoding.VF)
-            val old = IdrExport.build(pta, pag, IdrExport.Encoding.VFPB)
-            assertEquals(pag.nodes.size, vf.vertexCount)
-            assertTrue(old.vertexCount > vf.vertexCount)
-            assertFailsWith<IllegalArgumentException> { solver.pointsTo(old) }
+            val direct = IdrExport.build(pta, pag, IdrExport.Encoding.DIRECT)
+            val explicit = IdrExport.build(pta, pag, IdrExport.Encoding.EXPLICIT_BOUNDARIES)
+            assertEquals(pag.nodes.size, direct.vertexCount)
+            assertTrue(explicit.vertexCount > direct.vertexCount)
+            assertFailsWith<IllegalArgumentException> { solver.pointsTo(explicit) }
 
             val graph = InputGraph<Int, TerminalInputLabel>()
-            for (v in 0 until old.vertexCount) graph.addVertex(v)
-            for ((from, to, label) in old.edges) graph.addEdge(from, TerminalInputLabel(Term(label)), to)
-            fun vertices(kind: String) = old.extraKind.indices.filter { old.extraKind[it] == kind }
+            for (v in 0 until explicit.vertexCount) graph.addVertex(v)
+            for ((from, to, label) in explicit.edges) graph.addEdge(from, TerminalInputLabel(Term(label)), to)
+            fun vertices(kind: String) = explicit.extraKind.indices.filter { explicit.extraKind[it] == kind }
                 .mapTo(HashSet()) { pag.nodes.size + it }
             val paths = getQueryMROverApproxStreaming(graph, vertices("src"), vertices("sink"))
-            val expected = IdrRun.pointsTo(old, paths.mapTo(HashSet()) { it.source to it.target })
+            val expected = IdrRun.pointsTo(explicit, paths.mapTo(HashSet()) { it.source to it.target })
             assertTrue(expected.isNotEmpty(), program)
-            assertEquals(expected, solver.pointsTo(vf), program)
+            assertEquals(expected, solver.pointsTo(direct), program)
         }
     }
 }

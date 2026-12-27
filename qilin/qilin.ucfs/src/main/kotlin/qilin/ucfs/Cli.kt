@@ -37,8 +37,8 @@ import kotlin.system.exitProcess
  *  --dump-pts=<file>    : write the solver's pairs as "var<TAB>alloc" vertex ids
  *  --reach-only  : UCFS reachability-only mode (only SPPF range nodes; same pairs, less memory)
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
- *  --solver=idr-par : in-process PAR upper bound on Spark VF with partial calls (build with -PparJar=<jar>)
- *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=vf|vfpb|heappb] [--idr-grammar=parity|se|parityD|...]
+ *  --solver=idr-par : in-process PAR upper bound on the Spark graph with partial calls (build with -PparJar=<jar>)
+ *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=direct|explicit_boundaries|heappb|heapcipb] [--idr-grammar=parity|se|parityD|...]
  *               [--idr-set=under|over|ondemand] [--idr-xmx=16g] [--idr-andersen] : cfl-idr-with-gll on the exported graph (M7)
  *  --cs-oracle=<pattern> : (idr) also run Qilin's own analysis <pattern> (e.g. 2c) and classify the IDR pairs missing vs Spark
  *  --inject      : import the result into Qilin's PAG (timed phase `injectMs`, no metrics)
@@ -61,7 +61,7 @@ fun main(args: Array<String>) {
     require(solver != "typed-subset") { "typed-subset is archived; do not run it. Use --solver=typed (shared-v2)." }
     val par = if (solver == "idr-par") {
         require(own.none { it.startsWith("--idr-") || it == "--reach-only" }) {
-            "idr-par runs full GLL on VF and returns only the PAR upper bound. Use --solver=idr for --idr-* options."
+            "idr-par runs full GLL on the Spark graph and returns only the PAR upper bound. Use --solver=idr for --idr-* options."
         }
         ServiceLoader.load(ParSolver::class.java).singleOrNull()
             ?: error("Build with -PparJar=/path/to/cfl-idr-with-gll-all.jar to enable --solver=idr-par")
@@ -303,7 +303,7 @@ fun main(args: Array<String>) {
             r.pointsTo
         }
         "idr-par" -> {
-            val idr = phase("idrExport") { IdrExport.build(pta, pag, IdrExport.Encoding.VF) }
+            val idr = phase("idrExport") { IdrExport.build(pta, pag, IdrExport.Encoding.DIRECT) }
             stats["idrEncoding"] = idr.encoding.name
             stats["idrGrammar"] = "parity-partial-calls"
             stats["idrSet"] = "over"
@@ -315,7 +315,7 @@ fun main(args: Array<String>) {
         "idr" -> {
             // export -> cfl-idr-with-gll (separate JVM) -> pairs -> points-to sets (M7)
             fun opt(k: String, d: String? = null) = own.firstOrNull { it.startsWith("--$k=") }?.substringAfter("=") ?: d ?: error("--$k required")
-            val enc = IdrExport.Encoding.valueOf(opt("idr-encoding", "vf").uppercase())
+            val enc = IdrExport.Encoding.valueOf(opt("idr-encoding", IdrExport.Encoding.DIRECT.name).uppercase())
             val grammar = opt("idr-grammar", "parity")
             val set = opt("idr-set", "under")
             val dir = out ?: kotlin.io.path.createTempDirectory("idr").toFile()

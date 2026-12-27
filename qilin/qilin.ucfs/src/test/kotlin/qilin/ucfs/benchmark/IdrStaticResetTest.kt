@@ -8,7 +8,7 @@ import org.junit.BeforeClass
 import org.junit.Test
 import kotlin.test.assertTrue
 
-/** M15 A0 (verifier P1): the call-stack reset at static fields is a property of heap-CI+pb only; vf+pb and heap+pb are unchanged (M7). */
+/** M15 A0 (verifier P1): the call-stack reset at static fields is a property of heap-CI+pb only; explicit boundaries and heap+pb are unchanged (M7). */
 class IdrStaticResetTest {
     companion object {
         @JvmStatic

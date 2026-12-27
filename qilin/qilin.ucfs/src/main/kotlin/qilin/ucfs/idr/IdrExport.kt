@@ -31,11 +31,11 @@ import java.io.File
  * equal edges of different call sites, which is right for CI points-to but loses the parenthesis).
  *
  * Encodings ([Encoding], M7):
- *  - VF: the above (M6);
- *  - VFPB: VF + partially balanced calls: a source s_o per object (`s_o -normal-> o`, self-loops `op--c` for every call
+ *  - DIRECT uses the original object and variable vertices without any added loops.
+ *  - EXPLICIT_BOUNDARIES adds a source and sink layer for partially balanced calls: a source s_o per object (`s_o -normal-> o`, self-loops `op--c` for every call
  *    site c that returns) and a sink t_x per variable (`x -normal-> t_x`, self-loops `cp--c` for every call site c that
  *    passes values in). A fully balanced s_o ~> t_x path is exactly a path o ~> x of the form `cp* balanced op*` in α;
- *  - HEAPPB: VFPB, but store/load go through object-field vertices h(o,f) as in SVF value-flow graphs:
+ *  - HEAPPB: EXPLICIT_BOUNDARIES, but store/load go through object-field vertices h(o,f) as in SVF value-flow graphs:
  *    `y -ob--f-> h(o,f)` for each o ∈ pts_Spark(b) of a store b.f = y and `h(o,f) -cb--f-> x` for each o ∈ pts_Spark(b')
  *    of a load x = b'.f (empty arrays excluded, as Spark does). Fields are resolved by the CI pre-analysis;
  *  - HEAPCIPB: HEAPPB with a context-insensitive heap, as in k-CFA without heap contexts: every store goes through a
@@ -54,7 +54,7 @@ class IdrExport private constructor(
     /** call-site id -> call statement (for checks and reports) */
     val siteStmts: List<SootUnit>,
 ) {
-    enum class Encoding { VF, VFPB, HEAPPB, HEAPCIPB }
+    enum class Encoding { DIRECT, EXPLICIT_BOUNDARIES, HEAPPB, HEAPCIPB }
 
     data class IdrEdge(val src: Int, val dst: Int, val label: String)
 
@@ -64,12 +64,12 @@ class IdrExport private constructor(
 
     /**
      * Maps a reachability pair (u, v) of cfl-idr to a points-to fact (variable, object) of the CI graph, or null:
-     * VF: u object, v variable; VFPB/HEAPPB: u = s_o, v = t_x.
+     * DIRECT: u object, v variable; EXPLICIT_BOUNDARIES/HEAPPB: u = s_o, v = t_x.
      */
     fun pointsToFact(u: Int, v: Int): Pair<Int, Int>? {
         val n = pag.nodes.size
         return when (encoding) {
-            Encoding.VF -> if (u < n && v < n && pag.graph.isAlloc[u] && !pag.graph.isAlloc[v]) v to u else null
+            Encoding.DIRECT -> if (u < n && v < n && pag.graph.isAlloc[u] && !pag.graph.isAlloc[v]) v to u else null
             else -> if (u >= n && v >= n && extraKind[u - n] == "src" && extraKind[v - n] == "sink") extraBase[v - n] to extraBase[u - n] else null
         }
     }
@@ -92,7 +92,7 @@ class IdrExport private constructor(
     private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ')
 
     companion object {
-        fun build(pta: PTA, pag: ImportedGraph, encoding: Encoding = Encoding.VF): IdrExport {
+        fun build(pta: PTA, pag: ImportedGraph, encoding: Encoding = Encoding.DIRECT): IdrExport {
             val out = LinkedHashSet<IdrEdge>()
             val extraKind = ArrayList<String>()
             val extraBase = ArrayList<Int>()
@@ -107,7 +107,7 @@ class IdrExport private constructor(
                     EdgeKind.ASSIGN -> if (e.origin == EdgeOrigin.INTRA || e.origin == EdgeOrigin.ROOT || e.origin == EdgeOrigin.FINALIZER)
                         out.add(IdrEdge(e.src, e.dst, "normal"))
                     EdgeKind.STORE -> when (encoding) {
-                        Encoding.VF, Encoding.VFPB -> out.add(IdrEdge(e.src, e.dst, "ob--${e.field}")) // y -> b
+                        Encoding.DIRECT, Encoding.EXPLICIT_BOUNDARIES -> out.add(IdrEdge(e.src, e.dst, "ob--${e.field}")) // y -> b
                         Encoding.HEAPPB -> for (o in objectsOf(e.dst)) out.add(IdrEdge(e.src, heap.getOrPut(o to e.field) { extra("heap", o) }, "ob--${e.field}"))
                         Encoding.HEAPCIPB -> {
                             val y1 = extra("ciheap", e.src).also { ciHeap.add(it) }
@@ -116,7 +116,7 @@ class IdrExport private constructor(
                         }
                     }
                     EdgeKind.LOAD -> when (encoding) {
-                        Encoding.VF, Encoding.VFPB -> out.add(IdrEdge(e.src, e.dst, "cb--${e.field}"))  // b -> x
+                        Encoding.DIRECT, Encoding.EXPLICIT_BOUNDARIES -> out.add(IdrEdge(e.src, e.dst, "cb--${e.field}"))  // b -> x
                         Encoding.HEAPPB -> for (o in objectsOf(e.src)) out.add(IdrEdge(heap.getOrPut(o to e.field) { extra("heap", o) }, e.dst, "cb--${e.field}"))
                         Encoding.HEAPCIPB -> {
                             val x1 = extra("ciheap", e.dst).also { ciHeap.add(it) }
@@ -156,7 +156,7 @@ class IdrExport private constructor(
                     if (r >= 0 && t >= 0) out.add(IdrEdge(r, t, "op--$c"))
                 }
             }
-            if (encoding != Encoding.VF) {
+            if (encoding != Encoding.DIRECT) {
                 val returning = out.filter { it.label.startsWith("cp--") }.map { it.label.substringAfter("--") }.toSortedSet(compareBy { it.toInt() })
                 val entering = out.filter { it.label.startsWith("op--") }.map { it.label.substringAfter("--") }.toSortedSet(compareBy { it.toInt() })
                 for (o in pag.graph.allocIds()) {

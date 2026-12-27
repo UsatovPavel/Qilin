@@ -40,7 +40,7 @@ class IdrImportTest {
                 if (k == "src") src[b.toInt()] = i.toInt()
                 if (k == "sink") sink[b.toInt()] = i.toInt()
             }
-            val pairs = spark.flatMap { (x, os) -> os.map { o -> if (enc == IdrExport.Encoding.VF) o to x else src.getValue(o) to sink.getValue(x) } }
+            val pairs = spark.flatMap { (x, os) -> os.map { o -> if (enc == IdrExport.Encoding.DIRECT) o to x else src.getValue(o) to sink.getValue(x) } }
             val text = "Under approximation paths: ${pairs.size}\n\nOver approximation paths (parity): 0\n\n" +
                 "Under approximation path list:\n" + pairs.joinToString("") { "\t${it.first} ${it.second}\n" }
             val parsed = IdrRun.parse(text)

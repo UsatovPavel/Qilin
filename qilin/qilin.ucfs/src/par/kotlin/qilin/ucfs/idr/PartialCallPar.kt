@@ -8,7 +8,7 @@ import org.ucfs.rsm.symbol.Term
 /** PAR checks the call boundaries in its grammar. Real call and field edges retain their labels. */
 class PartialCallPar : ParSolver {
     override fun pointsTo(export: IdrExport): Map<Int, Set<Int>> {
-        require(export.encoding == IdrExport.Encoding.VF) { "Partial calls require the ordinary VF export" }
+        require(export.encoding == IdrExport.Encoding.DIRECT) { "Partial calls require the original objects and variables as endpoints" }
         val graph = InputGraph<Int, TerminalInputLabel>()
         for (v in 0 until export.vertexCount) graph.addVertex(v)
         val labels = HashMap<String, TerminalInputLabel>()
