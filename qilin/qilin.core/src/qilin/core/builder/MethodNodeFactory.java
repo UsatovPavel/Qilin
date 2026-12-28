@@ -254,7 +254,12 @@ public class MethodNodeFactory {
         mpag.addInternalEdge(prevAn, prevVn); // new
         levels.add(prevAn);
         VarNode ret = prevVn;
-        while (true) {
+        // A multianewarray instruction allocates only dimensions with a size operand.
+        // Detached expressions and methods without an active source body keep the old expansion.
+        boolean fromBody = statement != null && statement.getRightOp() == nmae
+                && method.isConcrete() && method.hasActiveBody() && method.getActiveBody() == mpag.body
+                && mpag.body.getUnits().contains(statement);
+        while (!fromBody || pos + 1 < nmae.getSizeCount()) {
             Type t = type.getElementType();
             if (!(t instanceof ArrayType)) {
                 break;
