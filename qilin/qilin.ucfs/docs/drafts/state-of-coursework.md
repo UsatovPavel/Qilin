@@ -16,7 +16,7 @@ flowchart TD
     incorrect -->|bug fixing| duration
     duration -->|more than 30| bounded
     bounded -->|"optimizations, increase<br/>depth to full"| duration
-    duration -->|less 30| limited
+    duration -->|full depth| limited
     limited -->|optimizations| limited
     limited -->|optimizations| completed
     completed --> compare
