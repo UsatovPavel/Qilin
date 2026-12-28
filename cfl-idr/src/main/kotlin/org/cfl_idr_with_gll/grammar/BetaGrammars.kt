@@ -29,7 +29,8 @@ internal fun dyckBetaGrammar(
 	terminalFormat: ITerminalFormat,
 	parenthesesIds: List<String>,
 	bracketsIds: List<String>,
-	reset: Boolean = false
+	reset: Boolean = false,
+	sharedField: String? = null
 ): Grammar {
 	return object : Grammar() {
 		private val S by Nt().asStart()
@@ -41,7 +42,15 @@ internal fun dyckBetaGrammar(
 			for (brId in bracketsIds) {
 				val open = terminalFormat.generateLabel(BracketType.Brackets, brId, true)
 				val close = terminalFormat.generateLabel(BracketType.Brackets, brId, false)
-				alternatives = alternatives or ((Term(open) * S * Term(close)) * S)
+				// Writers reaching the same base share both the read and its continuation.
+				val branch = if (brId == sharedField) {
+					val suffix = Nt(S * Term(close) * S, "FieldSuffix")
+					nonTerms.add(suffix)
+					Term(open) * suffix
+				} else {
+					Term(open) * S * Term(close) * S
+				}
+				alternatives = alternatives or branch
 			}
 
 			for (parId in parenthesesIds) {
