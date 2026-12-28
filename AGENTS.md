@@ -1,7 +1,7 @@
 # Monorepo
 
 - Each PR changes only one subproject.
-- Use `[project] [type] short description` as the PR title, for example `[Qilin] [fix] nameOfPR`.
+- Use `[project] [type]` followed by `: ` and a short description as the PR title. For example, `[Qilin] [fix]: nameOfPR`.
   - Project must be `[Qilin]`, `[UCFS]` or `[cfl-idr]`.
   - Type must be `[docs]`, `[infra]`, `[fix]` or `[optimization]`.
 - Keep skills at the root of the monorepo.
