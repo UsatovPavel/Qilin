@@ -1,5 +1,7 @@
 package org.cfl_idr_with_gll
 
+import org.cfl_idr_with_gll.grammar.PartialLabels
+import org.cfl_idr_with_gll.grammar.isTransfer
 import org.cfl_idr_with_gll.grammar.dyckAlphaGrammarKParity
 import org.cfl_idr_with_gll.grammar.dyckBetaGrammar
 import org.cfl_idr_with_gll.grammar.dyckBetaGrammarKParity
@@ -65,7 +67,9 @@ fun getQueryMRWithInitialReturns(
  * Paths can start or finish inside callees. Calls are balanced except for unmatched
  * returns at the start and pending calls at the end, with balanced segments between.
  * An explicit "reset" edge separates independent call segments. Field matching
- * and field parity span the entire path. Reaching a target alone never resets calls.
+ * and parity survive reset. A "pass" or consecutive "put" and "take" instead
+ * separates two independently valid paths. Packed transfers require a private
+ * vertex per Cartesian product, outside both query sets, with no other edges.
  */
 @JvmOverloads
 fun getQueryMRWithPartialCalls(
@@ -125,9 +129,7 @@ internal class QueryPhase(
 		}
 		starts.forEach(graph::addStartVertex)
 		val active = parser ?: run {
-			val reset = boundary == CallBoundary.PARTIAL &&
-				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
-			buildParser(calls, fields, reset).also { parser = it }
+			buildParser(calls, fields, partialLabels(graph)).also { parser = it }
 		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha)
@@ -166,13 +168,26 @@ internal class QueryPhase(
 		return QuerySummary(paths, witnesses)
 	}
 
-	private fun buildParser(calls: List<String>, fields: List<String>, reset: Boolean): QueryParser {
+	private fun partialLabels(graph: QueryGraph): PartialLabels {
+		if (boundary != CallBoundary.PARTIAL) return PartialLabels()
+		var reset = false
+		var transfer = false
+		for (edges in graph.edges.values) for (edge in edges) {
+			val label = edge.label.toString()
+			if (label == "reset") reset = true
+			if (isTransfer(label)) transfer = true
+			if (reset && transfer) return PartialLabels(reset, transfer)
+		}
+		return PartialLabels(reset, transfer)
+	}
+
+	private fun buildParser(calls: List<String>, fields: List<String>, labels: PartialLabels): QueryParser {
 		val format = DefaultTerminalFormat
 		val grammar = when {
-			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, reset)
+			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, labels)
 			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
 			// Omitted boundary calls may have either parity.
-			else -> dyckBetaGrammar(format, calls, fields, reset)
+			else -> dyckBetaGrammar(format, calls, fields, labels)
 		}
 		if (alpha && boundary == CallBoundary.PARTIAL) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)

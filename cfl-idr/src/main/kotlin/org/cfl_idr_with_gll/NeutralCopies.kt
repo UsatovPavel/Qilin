@@ -70,7 +70,14 @@ internal class NeutralCopies private constructor(
             if (input.javaClass != InputGraph::class.java) return null
             val seen = HashSet<Int>()
             val incoming = HashMap<Int, Origin>()
+            val take = Term("take")
             for ((from, edges) in input.edges) for (edge in edges) {
+                // A neutral predecessor of take cannot be erased: put and take
+                // must be adjacent even if the intermediate edge is a copy.
+                if (edge.label.terminal == take) {
+                    seen.add(from)
+                    incoming.remove(from)
+                }
                 val to = edge.targetVertex
                 if (!seen.add(to)) {
                     incoming.remove(to)

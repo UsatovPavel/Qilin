@@ -29,29 +29,31 @@ internal fun dyckBetaGrammar(
 	terminalFormat: ITerminalFormat,
 	parenthesesIds: List<String>,
 	bracketsIds: List<String>,
-	reset: Boolean = false
+	labels: PartialLabels = PartialLabels()
 ): Grammar {
 	return object : Grammar() {
 		private val S by Nt().asStart()
 
 		init {
-			var alternatives: Regexp = Epsilon or (Term("normal") * S)
-			if (reset) alternatives = alternatives or (Term("reset") * S)
+			val segment = if (labels.transfer) Nt().also { initNtReflectively(this, it, "Segment") } else S
+			var alternatives: Regexp = Epsilon or (Term("normal") * segment)
+			if (labels.reset) alternatives = alternatives or (Term("reset") * segment)
 
 			for (brId in bracketsIds) {
 				val open = terminalFormat.generateLabel(BracketType.Brackets, brId, true)
 				val close = terminalFormat.generateLabel(BracketType.Brackets, brId, false)
-				alternatives = alternatives or ((Term(open) * S * Term(close)) * S)
+				alternatives = alternatives or ((Term(open) * segment * Term(close)) * segment)
 			}
 
 			for (parId in parenthesesIds) {
 				val open = terminalFormat.generateLabel(BracketType.Parentheses, parId, true)
 				val close = terminalFormat.generateLabel(BracketType.Parentheses, parId, false)
-				alternatives = alternatives or (Term(open) * S)
-				alternatives = alternatives or (Term(close) * S)
+				alternatives = alternatives or (Term(open) * segment)
+				alternatives = alternatives or (Term(close) * segment)
 			}
 
-			S /= alternatives
+			segment /= alternatives
+			if (labels.transfer) S /= labels.startRule(segment, S)
 		}
 	}
 }
