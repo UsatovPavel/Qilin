@@ -50,7 +50,7 @@ class IncrementalQueryTest {
 		assertEquals(input.toSet(), left)
 		assertEquals(left, input.toSet())
 		assertEquals(input.toSet().hashCode(), left.hashCode())
-		val untyped: Set<*> = left
+		val untyped: Set<Any?> = left
 		assertTrue(Path<Any?>(2, null) !in untyped)
 		assertTrue(Path<Any>(2, "1") !in untyped)
 		assertTrue(Path(2L, 1L) !in untyped)
