@@ -22,6 +22,7 @@ import java.util.IdentityHashMap
  * witnesses, including alternatives added after a descriptor was first processed.
  */
 class DeltaGll<V, L : ILabel>(private val start: RsmState) {
+    private var continuation: Set<ITerminal>? = null
     private var tails: Set<RsmState> = emptySet()
     private val accept = start.outgoingEdges.first().destinationState
     private val ids = HashMap<V, Int>()
@@ -197,9 +198,16 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             }
         }
 
+        private val neededBeforeReturn by lazy {
+            val positions = GllPositions()
+            for (label in continuation.orEmpty()) byLabel[label]?.each(positions::add)
+            positions
+        }
+
         private fun resume(link: Return, ends: GllPositions) {
             val row = link.destination
-            agenda.add(row, row.known, ends, allowed(row.state))
+            val mask = if (continuation != null && row.state.isFinal) neededBeforeReturn else allowed(row.state)
+            agenda.add(row, row.known, ends, mask)
         }
 
         private fun process(row: Row, delta: GllPositions) {
@@ -231,10 +239,11 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     val child = call(pos, entry)
                     val dest = row.call.row(e.destinationState)
                     val link = Return(row, child, dest)
-                    if (entry in tails) {
+                    if (entry in tails || (continuation != null && dest.state.isFinal)) {
                         val links = row.call.tails ?: ArrayList<Return>().also { row.call.tails = it }
                         links.add(link)
-                        continue
+                        // A shared child may also be used inside a non-tail call.
+                        if (continuation == null) continue
                     }
                     dest.returns.add(link)
                     child.waiting?.add(link)
@@ -267,18 +276,25 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
 
     /** Separate session for all nontrivial pairs and their combined support.
      * The ordinary selective visitor always retains its full completions. */
-    class AllEnds<V, L : ILabel>(private val start: RsmState) {
-        private val rules = tailRules(start)
+    class AllEnds<V, L : ILabel> @JvmOverloads constructor(
+        private val start: RsmState,
+        deferReturns: Boolean = false
+    ) {
+        private val labels = if (deferReturns) continuationLabels(start) else null
+        private val rules = if (deferReturns) emptySet() else tailRules(start)
         private var parser = DeltaGll<V, L>(start)
         internal var deferred = false
             private set
 
         fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
-            val safe = rules.isNotEmpty() && graph.javaClass == InputGraph::class.java &&
+            val safe = (rules.isNotEmpty() || labels != null) && graph.javaClass == InputGraph::class.java &&
                 graph.edges.values.none { edges -> edges.any { it.targetVertex in graph.startVertices } }
             if (safe != deferred) {
                 parser = DeltaGll(start)
-                if (safe) parser.tails = rules
+                if (safe) {
+                    parser.tails = rules
+                    parser.continuation = labels
+                }
                 deferred = safe
             }
             parser.update(graph)

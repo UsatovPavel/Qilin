@@ -1,6 +1,7 @@
 package org.ucfs.parser
 
 import org.ucfs.rsm.RsmState
+import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Nonterminal
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -40,4 +41,34 @@ internal fun tailRules(start: RsmState): Set<RsmState> {
     while (blocked.isNotEmpty()) calls.remove(blocked.removeFirst())?.let(blocked::addAll)
     if (start !in calls || (wrapper.symbol as Nonterminal).startState !in calls) return emptySet()
     return calls.keys
+}
+
+/** One nullable recursive rule. A non-tail return must inspect a terminal
+ * immediately. Only positions that can supply one of these terminals need
+ * to flow through final sinks before all other ends are enumerated. */
+internal fun continuationLabels(start: RsmState): Set<ITerminal>? {
+    fun RsmState.sink() = isFinal && terminalEdgesStorage.isEmpty() && nonterminalEdgesStorage.isEmpty()
+    val wrapper = start.nonterminalEdgesStorage.singleOrNull() ?: return null
+    if (start.isFinal || start.terminalEdgesStorage.isNotEmpty() || !wrapper.destinationState.sink()) return null
+    val entry = (wrapper.symbol as Nonterminal).startState
+    if (!entry.isFinal) return null
+    val seen = Collections.newSetFromMap(IdentityHashMap<RsmState, Boolean>())
+    val todo = ArrayDeque<RsmState>()
+    val labels = HashSet<ITerminal>()
+    todo.add(entry)
+    while (todo.isNotEmpty()) {
+        val state = todo.removeFirst()
+        if (!seen.add(state)) continue
+        for (edge in state.terminalEdgesStorage) todo.add(edge.destinationState)
+        for (edge in state.nonterminalEdgesStorage) {
+            if ((edge.symbol as Nonterminal).startState !== entry) return null
+            val dest = edge.destinationState
+            if (!dest.sink()) {
+                if (dest.isFinal || dest.nonterminalEdgesStorage.isNotEmpty()) return null
+                for (next in dest.terminalEdgesStorage) labels.add(next.symbol as ITerminal)
+            }
+            todo.add(dest)
+        }
+    }
+    return labels
 }
