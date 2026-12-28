@@ -2,6 +2,7 @@ package qilin.ucfs.idr
 
 import qilin.core.PTA
 import qilin.core.pag.AllocNode
+import qilin.core.pag.GlobalVarNode
 import qilin.core.pag.LocalVarNode
 import qilin.ucfs.graph.EdgeKind
 import qilin.ucfs.graph.EdgeOrigin
@@ -54,44 +55,41 @@ internal class ReceiverChains(pta: PTA, private val vf: IdrExport) {
         return m.isConcrete && !m.isNative
     }
 
-    private val values = HashMap<Int, Boolean>()
-    private val definitions by lazy {
-        vf.edges.asSequence().filterNot { it.label.startsWith("ob--") }.groupBy { it.dst }
-    }
+    // The global exception channel can cross a method boundary without closing
+    // the throwing call. Check both the prefix of a store and the suffix of a
+    // load. Include every possible field transfer in this conservative search.
+    private val fromGlobal by lazy { affected(false) }
+    private val toGlobal by lazy { affected(true) }
 
-    // Receiver history alone is insufficient. A caught value may still carry an
-    // unmatched call into the throwing method via FakeMain.globalThrow.
-    fun valueHasOnlyLocalCopiesAndCalls(value: Int): Boolean =
-        values.getOrPut(value) { checkValue(value) }
+    fun safeEndpoint(value: Int, store: Boolean): Boolean =
+        !(if (store) fromGlobal else toGlobal)[value]
 
-    private fun checkValue(value: Int): Boolean {
-        val work = ArrayDeque<Int>()
-        val seen = HashSet<Int>()
-        var foundAllocation = false
-        work.add(value)
-        while (work.isNotEmpty()) {
-            val v = work.removeLast()
-            if (!seen.add(v)) continue
-            val dest = (pag.nodes[v] as? LocalVarNode)?.method ?: return false
-            if (!synchronous(dest)) return false
-            for (e in definitions[v] ?: return false) {
-                val n = pag.nodes[e.src]
-                if (n is AllocNode) {
-                    if (n.method != dest || n.newExpr !is NewExpr || e.label != "normal") return false
-                    foundAllocation = true
-                    continue
-                }
-                val src = (n as? LocalVarNode)?.method ?: return false
-                if (e.label == "normal") {
-                    if (src != dest) return false
-                } else {
-                    if (!e.label.startsWith("op--")) return false
-                    if (Triple(e.label.substringAfter("--").toInt(), src, dest) !in calls) return false
-                }
-                work.add(e.src)
-            }
+    private fun affected(reverse: Boolean): BooleanArray {
+        val n = pag.nodes.size
+        val adj = arrayOfNulls<MutableList<Int>>(n + pag.fields.size)
+        fun connect(x: Int, y: Int) {
+            val src = if (reverse) y else x
+            val dst = if (reverse) x else y
+            (adj[src] ?: ArrayList<Int>().also { adj[src] = it }).add(dst)
         }
-        return foundAllocation
+        for (edge in pag.edges) {
+            connect(edge.src, edge.dst)
+            // This also covers aliases with unrelated syntactic base variables.
+            if (edge.kind == EdgeKind.STORE) connect(edge.src, n + edge.field)
+            if (edge.kind == EdgeKind.LOAD) connect(n + edge.field, edge.dst)
+        }
+        val work = ArrayDeque<Int>()
+        val reached = BooleanArray(adj.size)
+        fun visit(v: Int) {
+            if (reached[v]) return
+            reached[v] = true
+            work.add(v)
+        }
+        for (v in pag.nodes.indices) if (pag.nodes[v] is GlobalVarNode) visit(v)
+        while (work.isNotEmpty()) {
+            for (v in adj[work.removeLast()].orEmpty()) visit(v)
+        }
+        return reached
     }
 
     fun path(base: Int, obj: Int): List<Int>? {

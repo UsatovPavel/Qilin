@@ -20,7 +20,7 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
             val pag = full.pag
             val chains = ReceiverChains(pta, full)
             val cache = HashMap<Int, Set<Int>?>()
-            return group(pag.nodes.size, edges, packed, chains::path, chains::valueHasOnlyLocalCopiesAndCalls) { base ->
+            return group(pag.nodes.size, edges, packed, chains::path, chains::safeEndpoint) { base ->
                 if (base !in cache) {
                     val objects = pta.reachingObjects(pag.nodes[base]).toCIPointsToSet().toCollection()
                     val ids = objects.filterNot { PTAUtils.isEmptyArray(it) }.mapTo(HashSet()) { pag.idOf(it) }
@@ -34,7 +34,7 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
         internal fun group(
             n: Int, edges: List<IdrEdge>, packed: Boolean,
             path: (Int, Int) -> List<Int>? = { _, _ -> null },
-            safeValue: (Int) -> Boolean = { true },
+            safeEndpoint: (Int, Boolean) -> Boolean = { _, _ -> true },
             bases: (Int) -> Set<Int>?,
         ): FieldTransfers {
             val extra = LinkedHashSet<IdrEdge>()
@@ -89,8 +89,8 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
                         continue
                     }
                     fun route(v: Int) = if (bases(v)?.singleOrNull() == obj) path(v, obj) else null
-                    val writes = g.stores.groupBy { edge -> route(edge.dst)?.takeIf { safeValue(edge.src) } }
-                    val reads = g.loads.groupBy { route(it.src) }
+                    val writes = g.stores.groupBy { edge -> route(edge.dst)?.takeIf { safeEndpoint(edge.src, true) } }
+                    val reads = g.loads.groupBy { edge -> route(edge.src)?.takeIf { safeEndpoint(edge.dst, false) } }
                     if (writes.keys.all { it == null } || reads.keys.all { it == null }) {
                         register(g.writes, g.reads)
                         continue
