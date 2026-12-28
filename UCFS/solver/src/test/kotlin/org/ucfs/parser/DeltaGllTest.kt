@@ -9,6 +9,7 @@ import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Nonterminal
 import org.ucfs.rsm.symbol.Term
 import org.ucfs.sppf.node.*
+import java.util.BitSet
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -184,5 +185,24 @@ class DeltaGllTest {
         val actual = mutableSetOf<Int>()
         mixed.each { actual.add(it) }
         assertEquals((0..127).toSet() + 1_000_000, actual)
+    }
+
+    @Test
+    fun bulkDeltasPreserveMembersAcrossBothDensityChanges() {
+        val ends = GllPositions()
+        fun include(lo: Int, hi: Int) {
+            val delta = BitSet().apply { set(lo, hi) }
+            ends.addDisjoint(delta, delta.cardinality())
+            delta.clear()
+        }
+        include(1024, 1026)
+        assertTrue(ends.bits == null)
+        include(0, 64)
+        assertTrue(ends.bits != null)
+        include(100_000, 100_002)
+        assertTrue(ends.bits == null)
+        val actual = mutableSetOf<Int>()
+        ends.each { actual.add(it) }
+        assertEquals((0..63).toSet() + setOf(1024, 1025, 100_000, 100_001), actual)
     }
 }
