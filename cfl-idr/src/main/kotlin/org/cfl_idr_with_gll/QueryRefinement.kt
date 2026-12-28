@@ -75,31 +75,51 @@ fun getQueryMRWithPartialCalls(
 	onPhase: Consumer<QueryPhaseStats>? = null
 ): Set<Path<Int>> = refineQueries(graph, sources, targets, onPhase, CallBoundary.PARTIAL)
 
-private fun refineQueries(
+internal fun refineQueries(
 	graph: QueryGraph,
 	sources: Set<Int>,
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>?,
-	boundary: CallBoundary
+	boundary: CallBoundary,
+	parse: (QueryPhase, QueryGraph) -> QuerySummary = QueryPhase::parse
 ): Set<Path<Int>> {
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
 	if (sources.isEmpty() || targets.isEmpty()) return emptySet()
 	val calls = QueryPhase(sources, targets, true, boundary, onPhase)
 	val fields = QueryPhase(sources, targets, false, boundary, onPhase)
+	val stable = graph.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
 	var current = graph
 	while (true) {
 		val before = logicalEdgeCount(current)
-		val alpha = calls.parse(current)
+		val alpha = parse(calls, current)
 		if (alpha.paths.isEmpty()) return emptySet()
-		val beta = fields.parse(alpha.graph)
+		// Compare raw phase inputs, before mate filtering. On a physical
+		// graph every returned edge is an input edge, duplicates removed.
+		val middle = if (stable) logicalEdgeCount(alpha.graph) else -1L
+		val beta = parse(fields, alpha.graph)
 		if (beta.paths.isEmpty()) return emptySet()
-		// Each phase retains a subset of the input edges, including each mask bit.
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
 		if (after == before) return alpha.paths.commonPaths(beta.paths)
+		if (after == middle) {
+			onPhase?.accept(stableStats("alpha", beta.graph, sources, after, alpha.paths))
+			onPhase?.accept(stableStats("beta", beta.graph, sources, after, beta.paths))
+			return alpha.paths.commonPaths(beta.paths)
+		}
 		current = beta.graph
 	}
+}
+
+// A phase returning its entire input proves that the shared mate filter
+// kept every edge. The preceding phase still has every successful path in
+// that support and cannot gain new ones. Report skipped confirmations on
+// the stable graph, whose vertices and starts may differ from earlier input.
+private fun stableStats(
+	name: String, graph: QueryGraph, sources: Set<Int>, edges: Long, paths: QueryPaths
+): QueryPhaseStats {
+	val starts = sources.filterTo(HashSet()) { it in graph.vertices }
+	return QueryPhaseStats(name, Collections.unmodifiableSet(starts), graph.vertices.size, edges, paths.size)
 }
 
 /**
