@@ -323,31 +323,75 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     if (productive.add(link.prefix.call)) queue.add(link.prefix.call)
                 }
             }
-            val ends = BitSet()
-            val seen = HashSet<Call>()
-            for (root in roots) {
-                if (root !in productive) continue
-                ends.clear()
-                seen.clear()
-                seen.add(root)
-                todo.add(root)
-                while (todo.isNotEmpty()) {
-                    val call = todo.removeFirst()
-                    for (row in call.finals) {
-                        val bits = row.known.bits
-                        if (bits != null) ends.or(bits) else row.known.each(ends::set)
-                    }
-                    for (link in call.tails.orEmpty()) {
-                        if (link.child in productive && seen.add(link.child)) todo.add(link.child)
-                    }
-                }
-                ends.clear(root.origin)
-                var end = ends.nextSetBit(0)
-                while (end >= 0) {
-                    pair(vertices[root.origin], vertices[end])
-                    end = ends.nextSetBit(end + 1)
+            visitComponents(incoming, productive, pair)
+        }
+    }
+
+    private class Component {
+        val members = ArrayList<Call>()
+        var sources = GllPositions()
+    }
+
+    /** Kosaraju on the productive GSS tail links. Calls in a cycle can all
+     * reach the same direct bases. Propagate root IDs once in topological order. */
+    private fun visitComponents(
+        incoming: Map<Call, List<Return>>,
+        productive: Set<Call>,
+        pair: (V, V) -> Unit
+    ) {
+        class Frame(val call: Call, var next: Int = 0)
+        val stack = ArrayDeque<Frame>()
+        val seen = HashSet<Call>()
+        val order = ArrayList<Call>()
+        for (root in roots) {
+            if (root !in productive || !seen.add(root)) continue
+            stack.add(Frame(root))
+            while (stack.isNotEmpty()) {
+                val frame = stack.last()
+                val tails = frame.call.tails.orEmpty()
+                if (frame.next == tails.size) {
+                    order.add(stack.removeLast().call)
+                } else {
+                    val child = tails[frame.next++].child
+                    if (child in productive && seen.add(child)) stack.add(Frame(child))
                 }
             }
+        }
+
+        val group = HashMap<Call, Component>()
+        val components = ArrayList<Component>()
+        for (call in order.asReversed()) {
+            if (call in group) continue
+            val component = Component()
+            components.add(component)
+            component.members.add(call)
+            group[call] = component
+            var i = 0
+            while (i < component.members.size) {
+                for (link in incoming.getValue(component.members[i++])) {
+                    val parent = link.prefix.call
+                    // A parent of a productive tail is itself productive.
+                    if (group.putIfAbsent(parent, component) == null) component.members.add(parent)
+                }
+            }
+        }
+        val scratch = BitSet()
+        val answers = Array(roots.size) { GllPositions() }
+        for ((i, root) in roots.withIndex()) group[root]?.sources?.add(i)
+        for (component in components) {
+            val ends = GllPositions()
+            for (call in component.members) {
+                for (row in call.finals) ends.include(row.known, scratch)
+                for (link in call.tails.orEmpty()) {
+                    val child = group[link.child] ?: continue
+                    if (child !== component) child.sources.include(component.sources, scratch)
+                }
+            }
+            if (!ends.isEmpty()) component.sources.each { answers[it].include(ends, scratch) }
+            component.sources = GllPositions()
+        }
+        for ((i, root) in roots.withIndex()) answers[i].each {
+            if (it != root.origin) pair(vertices[root.origin], vertices[it])
         }
     }
 

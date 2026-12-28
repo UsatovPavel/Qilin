@@ -77,4 +77,35 @@ class TailEndsTest {
             compare(session, setOf(1), edges.filterTo(mutableSetOf()) { random.nextBoolean() }, true)
         }
     }
+
+    @Test
+    fun sharedTailWithOneProductiveExitKeepsAllDistinctPrefixes() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val starts = (0..255).toSet()
+        val path = buildSet {
+            for (v in starts) add(Arc(v, "b", 300))
+            for (v in 300..555) add(Arc(v, "q", v + 1))
+            add(Arc(556, "q", 314))
+            add(Arc(556, "x", 557))
+        }
+        compare(session, starts, path, true)
+        compare(session, starts, path - Arc(556, "x", 557), true)
+    }
+
+    @Test
+    fun unionsPreserveSparseAndDenseEnds() {
+        val scratch = java.util.BitSet()
+        val union = GllPositions()
+        val seen = mutableSetOf<Int>()
+        for (values in listOf(listOf(1), (0..800).toList(), listOf(500000), (500..5000).toList())) {
+            val part = GllPositions()
+            values.forEach(part::add)
+            union.include(part, scratch)
+            union.include(part, scratch)
+            seen.addAll(values)
+            val actual = mutableSetOf<Int>()
+            union.each { actual.add(it) }
+            assertEquals(seen, actual)
+        }
+    }
 }

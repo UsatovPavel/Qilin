@@ -81,6 +81,19 @@ internal class GllPositions {
         }
     }
 
+    fun include(other: GllPositions, scratch: BitSet) {
+        val dense = other.bits
+        if (dense == null) {
+            other.each(::add)
+            return
+        }
+        scratch.clear()
+        scratch.or(dense)
+        val old = bits
+        if (old != null) scratch.andNot(old) else each(scratch::clear)
+        if (!scratch.isEmpty) addDisjoint(scratch, scratch.cardinality())
+    }
+
     fun intersects(other: GllPositions): Boolean {
         val left = bits
         val right = other.bits
