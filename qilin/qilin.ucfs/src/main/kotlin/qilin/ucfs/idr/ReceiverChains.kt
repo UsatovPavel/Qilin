@@ -54,6 +54,46 @@ internal class ReceiverChains(pta: PTA, private val vf: IdrExport) {
         return m.isConcrete && !m.isNative
     }
 
+    private val values = HashMap<Int, Boolean>()
+    private val definitions by lazy {
+        vf.edges.asSequence().filterNot { it.label.startsWith("ob--") }.groupBy { it.dst }
+    }
+
+    // Receiver history alone is insufficient. A caught value may still carry an
+    // unmatched call into the throwing method via FakeMain.globalThrow.
+    fun valueHasOnlyLocalCopiesAndCalls(value: Int): Boolean =
+        values.getOrPut(value) { checkValue(value) }
+
+    private fun checkValue(value: Int): Boolean {
+        val work = ArrayDeque<Int>()
+        val seen = HashSet<Int>()
+        var foundAllocation = false
+        work.add(value)
+        while (work.isNotEmpty()) {
+            val v = work.removeLast()
+            if (!seen.add(v)) continue
+            val dest = (pag.nodes[v] as? LocalVarNode)?.method ?: return false
+            if (!synchronous(dest)) return false
+            for (e in definitions[v] ?: return false) {
+                val n = pag.nodes[e.src]
+                if (n is AllocNode) {
+                    if (n.method != dest || n.newExpr !is NewExpr || e.label != "normal") return false
+                    foundAllocation = true
+                    continue
+                }
+                val src = (n as? LocalVarNode)?.method ?: return false
+                if (e.label == "normal") {
+                    if (src != dest) return false
+                } else {
+                    if (!e.label.startsWith("op--")) return false
+                    if (Triple(e.label.substringAfter("--").toInt(), src, dest) !in calls) return false
+                }
+                work.add(e.src)
+            }
+        }
+        return foundAllocation
+    }
+
     fun path(base: Int, obj: Int): List<Int>? {
         // Called only for a singleton Spark set at base.
         if (base !in cache) cache[base] = trace(base, obj)

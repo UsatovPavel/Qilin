@@ -20,7 +20,7 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
             val pag = full.pag
             val chains = ReceiverChains(pta, full)
             val cache = HashMap<Int, Set<Int>?>()
-            return group(pag.nodes.size, edges, packed, chains::path) { base ->
+            return group(pag.nodes.size, edges, packed, chains::path, chains::valueHasOnlyLocalCopiesAndCalls) { base ->
                 if (base !in cache) {
                     val objects = pta.reachingObjects(pag.nodes[base]).toCIPointsToSet().toCollection()
                     val ids = objects.filterNot { PTAUtils.isEmptyArray(it) }.mapTo(HashSet()) { pag.idOf(it) }
@@ -31,7 +31,12 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
             }
         }
 
-        internal fun group(n: Int, edges: List<IdrEdge>, packed: Boolean, path: (Int, Int) -> List<Int>? = { _, _ -> null }, bases: (Int) -> Set<Int>?): FieldTransfers {
+        internal fun group(
+            n: Int, edges: List<IdrEdge>, packed: Boolean,
+            path: (Int, Int) -> List<Int>? = { _, _ -> null },
+            safeValue: (Int) -> Boolean = { true },
+            bases: (Int) -> Set<Int>?,
+        ): FieldTransfers {
             val extra = LinkedHashSet<IdrEdge>()
             var next = n
             val products = ArrayList<Set<Int>>()
@@ -84,7 +89,7 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
                         continue
                     }
                     fun route(v: Int) = if (bases(v)?.singleOrNull() == obj) path(v, obj) else null
-                    val writes = g.stores.groupBy { route(it.dst) }
+                    val writes = g.stores.groupBy { edge -> route(edge.dst)?.takeIf { safeValue(edge.src) } }
                     val reads = g.loads.groupBy { route(it.src) }
                     if (writes.keys.all { it == null } || reads.keys.all { it == null }) {
                         register(g.writes, g.reads)
