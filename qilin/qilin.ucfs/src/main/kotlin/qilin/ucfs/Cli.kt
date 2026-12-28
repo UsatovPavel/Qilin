@@ -7,6 +7,7 @@ import qilin.ucfs.graph.EdgeKind
 import qilin.ucfs.idr.IdrExport
 import qilin.ucfs.idr.IdrRun
 import qilin.ucfs.idr.ParSolver
+import qilin.ucfs.idr.MultiArrayOrigins
 import qilin.ucfs.idr.ReceiverTypes
 import java.util.ServiceLoader
 import qilin.ucfs.ucfs.RSM_Provider
@@ -206,6 +207,7 @@ fun main(args: Array<String>) {
     fun csClassify(pats: String, sets: Map<String, Map<Int, Set<Int>>>, withMetrics: Boolean = metrics, vars: Collection<Int> = g.varIds()) {
         val spark = sparkSnap
         val root = SparkCompare.rootId(pta, pag)
+        val sparkArrays = MultiArrayOrigins(pta)
         val byNew = HashMap<Any, Int>()
         for (o in g.allocIds()) (pag.nodes[o] as? qilin.core.pag.AllocNode)?.newExpr?.let { byNew[it] = o }
         val metricsBefore = LinkedHashMap<String, Map<String, String>>()
@@ -216,16 +218,19 @@ fun main(args: Array<String>) {
         val oracles = LinkedHashMap<String, Map<Int, Set<Int>>>()
         for (pat in pats.split(",").filter { it.isNotBlank() }) {
             val pta2 = phase("csOracle_$pat") { QilinSession.runPattern(pat) }
+            val oracleArrays = MultiArrayOrigins(pta2)
+            val locals = sparkArrays.match(oracleArrays)
+            val allocations = oracleArrays.match(sparkArrays)
             val cs = HashMap<Int, Set<Int>>()
             val unknown = HashSet<Int>()
             var unmappedVars = 0; var unmappedObjs = 0
             for (v in g.varIds()) {
                 val n = pag.nodes[v] as? qilin.core.pag.VarNode ?: continue
-                val n2 = pta2.pag.findValNode(n.variable)
+                val n2 = pta2.pag.findValNode(locals[n.variable] ?: n.variable)
                 if (n2 == null) { unmappedVars++; unknown.add(v); continue }
                 val objs = HashSet<Int>()
                 for (a in pta2.reachingObjects(n2).toCIPointsToSet().toCollection()) {
-                    val o = byNew[a.newExpr]
+                    val o = byNew[allocations[a.newExpr] ?: a.newExpr]
                     if (o == null) { unmappedObjs++; unknown.add(v) } else objs.add(o)
                 }
                 cs[v] = objs
