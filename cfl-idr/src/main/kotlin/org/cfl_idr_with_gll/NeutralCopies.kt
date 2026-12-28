@@ -3,7 +3,6 @@ package org.cfl_idr_with_gll
 import org.cfl_idr_with_gll.models.SppfEdge
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
-import org.ucfs.parser.DeltaGll
 import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Term
 
@@ -23,7 +22,7 @@ internal class NeutralCopies private constructor(
     private val originals: Map<Origin, List<Origin>>
 ) {
     fun expand(
-        parser: DeltaGll<Int, TerminalInputLabel>,
+        parser: QueryParser,
         targets: Set<Int>,
         answers: QueryPaths.Builder,
         emit: (Int, ITerminal, Int) -> Unit
@@ -42,16 +41,13 @@ internal class NeutralCopies private constructor(
             }
         }
 
-        parser.visit({ from, to ->
-            if (from != to) {
-                if (to in targets) answers.add(from, to)
-                val copies = members[to]
-                if (copies != null) {
-                    val requested = accepted.getOrPut(to) { copies.filter { it in targets } }
-                    for (copy in requested) answers.add(from, copy)
-                }
+        parser.parse(graph, { from, to ->
+            if (to in targets) answers.add(from, to)
+            val copies = members[to]
+            if (copies != null) {
+                val requested = accepted.getOrPut(to) { copies.filter { it in targets } }
+                for (copy in requested) answers.add(from, copy)
             }
-            from != to
         }) { from, label, to ->
             // Multiple edges can project to one terminal. Each has a valid lift.
             for (edge in originals.getValue(Origin(from, label, to))) {
