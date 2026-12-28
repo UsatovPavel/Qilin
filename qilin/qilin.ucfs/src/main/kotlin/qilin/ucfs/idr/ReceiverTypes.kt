@@ -5,6 +5,7 @@ import qilin.core.pag.LocalVarNode
 import qilin.core.pag.MergedNewExpr
 import qilin.core.pag.Node
 import qilin.ucfs.graph.ImportedGraph
+import java.util.IdentityHashMap
 import soot.ArrayType
 import soot.Local
 import soot.RefType
@@ -24,7 +25,7 @@ internal object ReceiverTypes {
 
     fun filterNodes(nodes: List<Node>, raw: Map<Int, Set<Int>>): Map<Int, Set<Int>> {
         val locals = HashMap<SootMethod, Map<Local, Set<SootClass>>>()
-        val ancestors = HashMap<Type, Set<String>?>()
+        val ancestors = IdentityHashMap<Type, Set<String>?>()
         val answer = HashMap<Int, Set<Int>>(raw.size)
         for ((id, objects) in raw) {
             val node = nodes[id] as? LocalVarNode
@@ -88,24 +89,32 @@ internal object ReceiverTypes {
         }
     }
 
-    private fun resolved(c: SootClass) = !c.isPhantom && c.resolvingLevel() >= SootClass.HIERARCHY
+    private fun resolved(c: SootClass) =
+        c.isInScene && !c.isPhantom && c.resolvingLevel() >= SootClass.HIERARCHY &&
+            c.type.hasSootClass() && c.type.sootClass === c
 
-    // A negative answer needs a complete hierarchy. Matching by name conservatively
-    // retains alternatives if the analysis conflates class loaders.
+    // Use only canonical classes from the current Soot scene. A detached definition,
+    // a duplicate name or an abstract allocation leaves the concrete hierarchy unknown.
     private fun supertypes(type: Type): Set<String>? {
         if (type is ArrayType) return setOf("java.lang.Object", "java.lang.Cloneable", "java.io.Serializable")
         if (type !is RefType || !type.hasSootClass()) return null
+        val actual = type.sootClass
+        if (!resolved(actual) || actual.isAbstract || actual.isInterface) return null
         val queue = ArrayDeque<SootClass>()
-        queue.add(type.sootClass)
-        val names = HashSet<String>()
+        queue.add(actual)
+        val classes = HashMap<String, SootClass>()
         while (queue.isNotEmpty()) {
             val c = queue.removeFirst()
             if (!resolved(c)) return null
-            if (!names.add(c.name)) continue
+            val seen = classes.putIfAbsent(c.name, c)
+            if (seen != null) {
+                if (seen !== c) return null
+                continue
+            }
             queue.addAll(c.interfaces)
             if (c.hasSuperclass()) queue.add(c.superclass)
             else if (!c.isInterface && c.name != "java.lang.Object") return null
         }
-        return names
+        return classes.keys
     }
 }

@@ -86,5 +86,15 @@ class ReceiverTypesTest {
         assertEquals(all, filtered[6])
         assertEquals(all, filtered[15])
         assertTrue(raw.values.all { it == (7..14).toSet() })
+
+        // Reflection can describe an allocation by an abstract base only.
+        val upper = cls("test.Abstract", root)
+        val abstractObject = alloc(upper)
+        upper.modifiers = Modifier.ABSTRACT
+        val detached = cls("test.Different", root)
+        detached.addInterface(SootClass(iface.name, Modifier.INTERFACE))
+        val uncertain = nodes + listOf(abstractObject, alloc(detached))
+        val inputs = mapOf(0 to setOf(16, 17))
+        assertEquals(inputs, ReceiverTypes.filterNodes(uncertain, inputs))
     }
 }
