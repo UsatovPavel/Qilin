@@ -1,0 +1,56 @@
+package org.cfl_idr_with_gll
+
+import org.cfl_idr_with_gll.models.Path
+import java.util.stream.IntStream
+
+/** Snapshot of one PAR phase. Allocate a Path only when a client iterates the answer. */
+internal class QueryPaths private constructor(private val rows: Map<Int, IntArray>) : AbstractSet<Path<Int>>() {
+    override val size = rows.values.sumOf { it.size }
+
+    override fun contains(element: Path<Int>): Boolean {
+        val ends = rows[element.source] ?: return false
+        return ends.binarySearch(element.target) >= 0
+    }
+
+    override fun iterator(): Iterator<Path<Int>> = iterator {
+        for ((source, ends) in rows) for (end in ends) yield(Path(source, end))
+    }
+
+    fun commonPaths(other: QueryPaths): QueryPaths {
+        val result = HashMap<Int, IntArray>()
+        for ((source, left) in rows) {
+            val right = other.rows[source] ?: continue
+            val common = IntArray(minOf(left.size, right.size))
+            var i = 0
+            var j = 0
+            var n = 0
+            while (i < left.size && j < right.size) {
+                when {
+                    left[i] < right[j] -> i++
+                    left[i] > right[j] -> j++
+                    else -> {
+                        common[n++] = left[i++]
+                        j++
+                    }
+                }
+            }
+            if (n > 0) result[source] = if (n == common.size) common else common.copyOf(n)
+        }
+        return QueryPaths(result)
+    }
+
+    class Builder {
+        private val targets = HashMap<Int, IntStream.Builder>()
+
+        fun add(source: Int, end: Int) {
+            targets.getOrPut(source) { IntStream.builder() }.accept(end)
+        }
+
+        fun build() = QueryPaths(targets.mapValues { (_, builder) ->
+            val values = builder.build().sorted().toArray()
+            var n = 0
+            for (end in values) if (n == 0 || values[n - 1] != end) values[n++] = end
+            if (n == values.size) values else values.copyOf(n)
+        })
+    }
+}
