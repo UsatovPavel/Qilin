@@ -189,9 +189,13 @@ internal fun dyckAlphaGrammarKParity(
 				val partial = states("P")
 				val call = if (boundary == CallBoundary.PARTIAL) site("Call", true) else null
 				val suffix = if (call != null) states("Q") else emptyList()
+				val tailTransfers = call != null && k == 1 && labels.transfer
 				for (mask in partial.indices) {
-					var rule: Regexp = Smap.getValue(mask)
-					var tail: Regexp = Smap.getValue(mask)
+					// The last balanced fragment must supply the parity still
+					// owed by this segment. Only the next segment starts at zero.
+					val end = Smap.getValue(mask)
+					var rule: Regexp = if (tailTransfers) labels.startRule(end, partial[0]) else end
+					var tail: Regexp = rule
 					for (prefix in partial.indices) {
 						val balanced = Smap.getValue(prefix)
 						val rest = mask xor prefix
@@ -213,7 +217,7 @@ internal fun dyckAlphaGrammarKParity(
 					if (call != null) suffix[mask] /= tail
 					partial[mask] /= rule
 				}
-				S /= labels.startRule(partial[0], S)
+				S /= if (tailTransfers) partial[0] else labels.startRule(partial[0], S)
 			} else {
 				S /= labels.startRule(Smap.getValue(0), S)
 			}

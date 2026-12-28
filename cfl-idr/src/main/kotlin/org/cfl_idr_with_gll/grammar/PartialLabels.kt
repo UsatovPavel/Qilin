@@ -9,8 +9,8 @@ import org.ucfs.rsm.symbol.Term
 internal fun isTransfer(label: String) = label == "pass" || label == "put" || label == "take"
 
 internal data class PartialLabels(val reset: Boolean = false, val transfer: Boolean = false) {
-	// Only the outer start rule consumes a transfer. In particular, beta's
-	// recursive field production must refer to the segment, never to the start.
+	// Transfers join complete segments. Beta must keep this outside its
+	// recursive field production. Partial alpha can use it in tail position.
 	fun startRule(segment: Nt, start: Nt): Regexp {
 		if (!transfer) return segment
 		return segment or (segment * Term("pass") * start) or
