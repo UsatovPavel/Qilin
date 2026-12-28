@@ -4,6 +4,7 @@ import qilin.ucfs.graph.ImportedGraph
 import qilin.ucfs.graph.CutShortcutOptimizedGraph
 import qilin.ucfs.idr.DyckCalls
 import qilin.ucfs.graph.EdgeKind
+import qilin.ucfs.idr.FieldTransfers
 import qilin.ucfs.idr.IdrExport
 import qilin.ucfs.idr.IdrRun
 import qilin.ucfs.idr.ParSolver
@@ -340,13 +341,14 @@ fun main(args: Array<String>) {
         }
         "idr-par" -> {
             val idr = phase("idrExport") { IdrExport.build(pta, pag, IdrExport.Encoding.VF) }
+            val transfers = phase("idrTransfers") { FieldTransfers.build(pta, pag, idr.edges, packed = true) }
             stats["idrEncoding"] = idr.encoding.name
-            stats["idrGrammar"] = "parity-partial-calls"
+            stats["idrGrammar"] = if (transfers.edges.isEmpty()) "parity-partial-calls" else "parity-partial-transfers"
             stats["idrSet"] = "over"
-            stats["idrVertices"] = idr.vertexCount
-            stats["idrEdges"] = idr.edges.size
+            stats["idrVertices"] = idr.vertexCount + transfers.helpers
+            stats["idrEdges"] = idr.edges.size + transfers.edges.size
             stats["idrCallSites"] = idr.callSites
-            val raw = phase("idrSolve") { checkNotNull(par).pointsTo(idr) }
+            val raw = phase("idrSolve") { checkNotNull(par).pointsTo(idr, transfers) }
             stats["idrRawPairs"] = raw.values.sumOf { it.size }
             own.firstOrNull { it.startsWith("--dump-par-raw=") }?.let { dumpPairs(it.substringAfter("="), raw) }
             phase("idrResultTypes") { ReceiverTypes.filter(pag, raw) }
