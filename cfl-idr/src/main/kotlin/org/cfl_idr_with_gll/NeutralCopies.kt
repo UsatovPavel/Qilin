@@ -31,6 +31,7 @@ internal class NeutralCopies private constructor(
         // accepted root for the query, and retain all members for support.
         val accepted = HashMap<Int, List<Int>>()
         val restored = HashSet<Int>()
+        val expanded = HashSet<Origin>()
         fun restoreChain(vertex: Int) {
             var v = vertex
             while (true) {
@@ -50,7 +51,12 @@ internal class NeutralCopies private constructor(
             }
         }) { from, label, to ->
             // Multiple edges can project to one terminal. Each has a valid lift.
-            for (edge in originals.getValue(Origin(from, label, to))) {
+            val projected = Origin(from, label, to)
+            val edges = originals.getValue(projected)
+            // Different GLL contexts can visit the same projected loop. The
+            // witness union needs its whole group only once per expansion.
+            if (edges.size > 1 && !expanded.add(projected)) return@parse
+            for (edge in edges) {
                 emit(edge.from, edge.label, edge.to)
                 restoreChain(edge.from)
             }

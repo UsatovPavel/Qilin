@@ -290,4 +290,30 @@ class IncrementalQueryTest {
 		assertEquals(first.paths, again.paths)
 		assertEquals(snapshot(first.graph), snapshot(again.graph))
 	}
+
+	@Test
+	fun repeatedConsumersExpandTheSamePhysicalLoopOnlyOnce() {
+		val graph = Graph()
+		for (v in 0..5) graph.addVertex(v)
+		fun edge(a: Int, s: String, b: Int) = graph.addEdge(a, TerminalInputLabel(Term(s)), b)
+		edge(0, "ob--1", 2)
+		edge(1, "ob--1", 2)
+		for (v in 2..5) {
+			edge(v, "normal", if (v == 5) 2 else v + 1)
+			edge(v, "cb--1", v)
+		}
+		val projection = NeutralCopies.create(graph, sources, true)!!
+		val consumers = QueryParser { _, _, emit ->
+			repeat(8) { emit(2, Term("cb--1"), 2) }
+		}
+		repeat(2) {
+			val seen = mutableListOf<Int>()
+			projection.expand(consumers, targets, QueryPaths.Builder()) { a, _, b ->
+				assertEquals(a, b)
+				seen.add(a)
+			}
+			assertEquals((2..5).toList(), seen.sorted())
+		}
+		checkGraph(graph, CallBoundary.PARTIAL)
+	}
 }
