@@ -225,7 +225,12 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     }
                 }
                 for (e in state.nonterminalEdgesStorage) {
-                    val child = call(pos, (e.symbol as Nonterminal).startState)
+                    val entry = (e.symbol as Nonterminal).startState
+                    // A non-final terminal-only entry must take a matching edge
+                    // here. Changing this vertex invalidates its callers, even
+                    // if the child's first call was skipped in this pass.
+                    if (graph.javaClass == InputGraph::class.java && allowed(entry)?.contains(pos) == false) continue
+                    val child = call(pos, entry)
                     val dest = row.call.row(e.destinationState)
                     val link = Return(row, child, dest)
                     dest.returns.add(link)

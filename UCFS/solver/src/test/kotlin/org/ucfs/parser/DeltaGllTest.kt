@@ -205,4 +205,40 @@ class DeltaGllTest {
         ends.each { actual.add(it) }
         assertEquals((0..63).toSet() + setOf(1024, 1025, 100_000, 100_001), actual)
     }
+
+    @Test
+    fun skipOnlyImpossibleCallsAndReconsiderThemAfterEdits() {
+        val root = Nonterminal("entry")
+        val parent = Nonterminal("parent")
+        val nested = Nonterminal("nested")
+        val leaf = Nonterminal("leaf")
+        val empty = Nonterminal("empty")
+        root.startState = RsmState(root, isStart = true)
+        root.startState.addEdge(parent, RsmState(root, isFinal = true))
+        parent.startState = RsmState(parent, isStart = true, isFinal = true)
+        leaf.startState = RsmState(leaf, isStart = true)
+        leaf.startState.addEdge(Term("x"), RsmState(leaf, isFinal = true))
+        empty.startState = RsmState(empty, isStart = true, isFinal = true)
+        nested.startState = RsmState(nested, isStart = true)
+        nested.startState.addEdge(empty, RsmState(nested, isFinal = true))
+        val end = RsmState(parent, isFinal = true)
+        parent.startState.addEdge(leaf, end)
+        val after = RsmState(parent)
+        parent.startState.addEdge(nested, after)
+        after.addEdge(Term("y"), end)
+        val parser = DeltaGll<Int, TerminalInputLabel>(root.startState)
+        for (enable in listOf(false, true, false, true)) {
+            val edges = mutableSetOf(Arc(0, "y", 1))
+            if (enable) edges.add(Arc(0, "x", 3))
+            val input = graph(edges)
+            input.startVertices.remove(2)
+            parser.update(input)
+            val actual = mutableSetOf<Arc>()
+            val paths = parser.collect({ true }) { u, c, v -> actual.add(Arc(u, c.toString(), v)) }
+            val expected = Gll.gll(root.startState, input).parse().map { it.inputRange!! }.toSet()
+            assertEquals(expected, paths)
+            assertEquals(edges, actual)
+            assertEquals(if (enable) 5 else 4, parser.newCalls)
+        }
+    }
 }
