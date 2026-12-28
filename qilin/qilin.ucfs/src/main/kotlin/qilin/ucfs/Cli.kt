@@ -224,7 +224,7 @@ fun main(args: Array<String>) {
                 val pta2 = phase("csOracle_$pat") { QilinSession.runPattern(pat) }
                 val oracleArrays = MultiArrayOrigins(pta2)
                 val locals = sparkArrays.match(oracleArrays)
-                val allocations = oracleArrays.match(sparkArrays)
+                val allocations = oracleArrays.matchAllocations(sparkArrays)
                 val seen = if (writer != null) HashSet<qilin.core.pag.ValNode>() else null
                 fun issue(side: String, kind: String, id: Int?, node: Any) {
                     val text = node.toString().replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')

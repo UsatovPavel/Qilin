@@ -19,6 +19,7 @@ internal class MultiArrayOrigins(pta: PTA) {
     )
 
     private val sites = IdentityHashMap<AssignStmt, Site?>()
+    private val main = MainArgument.capture(pta)
 
     init {
         for (mpag in pta.pag.method2ContextsMap.keys) {
@@ -46,7 +47,17 @@ internal class MultiArrayOrigins(pta: PTA) {
         }
     }
 
-    fun match(other: MultiArrayOrigins): Map<Any, Any> {
+    fun matchAllocations(other: MultiArrayOrigins): Map<Any, Any> {
+        val result = matchLevels(other)
+        if (main != null && other.main != null && main.sameOrigin(other.main)) {
+            result[main.expression] = other.main.expression
+        }
+        return result
+    }
+
+    fun match(other: MultiArrayOrigins): Map<Any, Any> = matchLevels(other)
+
+    private fun matchLevels(other: MultiArrayOrigins): MutableMap<Any, Any> {
         val result = IdentityHashMap<Any, Any>()
         for ((statement, a) in sites) {
             if (a == null) continue
