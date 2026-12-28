@@ -123,8 +123,9 @@ fun main(args: Array<String>) {
     for (k in EdgeKind.values()) stats["edges_$k"] = g.count(k)
     stats["reachableMethods"] = pta.nakedReachableMethods.size
     stats["ciCallEdges"] = pta.callGraph.size()
+    val parInput by lazy { IdrExport.build(pta, pag).withSharedFields(pta) }
     own.firstOrNull { it.startsWith("--export-idr=") }?.substringAfter("=")?.let { path ->
-        val idr = phase("idrExport") { IdrExport.build(pta, pag).also { it.writeDot(File(path)) } }
+        val idr = phase("idrExport") { (if (solver == "idr-par") parInput else IdrExport.build(pta, pag)).also { it.writeDot(File(path)) } }
         stats["idrEdges"] = idr.edges.size; stats["idrCallSites"] = idr.callSites
         for (p in listOf("normal", "op--", "cp--", "ob--", "cb--")) stats["idr_" + p.trimEnd('-')] = idr.count(p)
         stats["idrAlphaKinds"] = idr.edges.filter { it.label[1] == 'p' }.map { it.label }.toSet().size
@@ -339,7 +340,9 @@ fun main(args: Array<String>) {
             r.pointsTo
         }
         "idr-par" -> {
-            val idr = phase("idrExport") { IdrExport.build(pta, pag, IdrExport.Encoding.VF) }
+            val idr = phase("idrExport") { parInput }
+            stats["idrFieldCells"] = idr.extraKind.size
+            stats["idrUnknownCells"] = idr.extraBase.count { it < 0 }
             stats["idrEncoding"] = idr.encoding.name
             stats["idrGrammar"] = "parity-partial-calls"
             stats["idrSet"] = "over"

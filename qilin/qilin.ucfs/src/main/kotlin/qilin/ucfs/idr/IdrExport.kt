@@ -60,6 +60,15 @@ class IdrExport private constructor(
 
     val vertexCount get() = pag.nodes.size + extraKind.size
 
+    /** Add paired field edges only for in-process PAR. Helpers are outside the PAG query domain. */
+    internal fun withSharedFields(pta: PTA): IdrExport {
+        require(encoding == Encoding.VF && extraKind.isEmpty())
+        val ext = SharedFieldBase.build(pta, pag, edges)
+        if (ext.cells.isEmpty()) return this
+        return IdrExport(edges + ext.edges, callSites, pag, encoding, ext.cells.map { it.kind },
+            IntArray(ext.cells.size) { ext.cells[it].allocation ?: -1 }, siteStmts)
+    }
+
     fun count(prefix: String) = edges.count { it.label.startsWith(prefix) }
 
     /**
