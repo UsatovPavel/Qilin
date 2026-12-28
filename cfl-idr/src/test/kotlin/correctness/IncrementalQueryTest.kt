@@ -136,4 +136,52 @@ class IncrementalQueryTest {
 			assertTrue(repeated > 0)
 		}
 	}
+
+	@Test
+	fun expandAllCopyOriginsBeforeTheNextPhase() {
+		val graph = Graph()
+		for (v in 0..15) graph.addVertex(v)
+		fun edge(a: Int, s: String, b: Int) = graph.addEdge(a, TerminalInputLabel(Term(s)), b)
+		edge(0, "normal", 2)
+		edge(2, "normal", 3)
+		edge(2, "normal", 5)
+		edge(3, "normal", 2)
+		edge(5, "normal", 6)
+		edge(2, "ob--1", 7)
+		edge(7, "normal", 8)
+		edge(7, "normal", 9)
+		edge(8, "cb--1", 4)
+		edge(7, "cb--1", 4)
+		edge(6, "normal", 10)
+		edge(1, "normal", 10)
+		edge(11, "normal", 12)
+		edge(12, "normal", 11)
+		edge(13, "normal", 13)
+		edge(4, "op--9", 14)
+		edge(14, "cp--9", 15)
+		val copy = NeutralCopies.create(graph, sources, false)!!
+		assertEquals(setOf(3, 5, 6, 8, 9), graph.vertices - copy.graph.vertices)
+		val fields = NeutralCopies.create(graph, sources, true)!!
+		assertEquals(setOf(14, 15), copy.graph.vertices - fields.graph.vertices)
+		for (mode in CallBoundary.values()) checkGraph(graph, mode)
+		val phase = QueryPhase(sources, targets, false, CallBoundary.PARTIAL, null)
+		val support = snapshot(phase.parse(graph).graph)
+		assertTrue("7 normal 8" in support && "7 normal 9" !in support)
+		assertTrue("8 cb--1 4" in support && "7 cb--1 4" in support)
+		assertTrue("5 normal 6" in support)
+		checkGraph(graph, CallBoundary.PARTIAL)
+	}
+
+	@Test
+	fun compareChangingCopyForestsToTheOriginalGraph() {
+		val random = Random(5010)
+		val labels = listOf("normal", "normal", "op--1", "cp--1", "ob--1", "cb--1")
+		repeat(100) {
+			val graph = Graph()
+			for (i in 0..12) graph.addVertex(i)
+			for (i in 2..12) graph.addEdge(random.nextInt(i), TerminalInputLabel(Term(labels.random(random))), i)
+			repeat(6) { graph.addEdge(random.nextInt(13), TerminalInputLabel(Term(labels.random(random))), random.nextInt(13)) }
+			checkGraph(graph, CallBoundary.PARTIAL)
+		}
+	}
 }

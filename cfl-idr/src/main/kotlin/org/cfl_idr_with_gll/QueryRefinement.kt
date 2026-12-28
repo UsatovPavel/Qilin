@@ -118,15 +118,24 @@ internal class QueryPhase(
 		}
 		starts.forEach(graph::addStartVertex)
 		val active = parser ?: buildParser(calls, fields).also { parser = it }
-		active.update(graph)
+		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+			NeutralCopies.create(graph, starts, !alpha)
+		} else {
+			null
+		}
+		active.update(copies?.graph ?: graph)
 
 		val answers = QueryPaths.Builder()
 		val witnesses = witnessGraph(graph) { emit ->
-			active.visit({ from, to ->
-				val keep = from != to && from in starts
-				if (keep && to in targets) answers.add(from, to)
-				keep
-			}, emit)
+			if (copies != null) {
+				copies.expand(active, targets, answers, emit)
+			} else {
+				active.visit({ from, to ->
+					val keep = from != to && from in starts
+					if (keep && to in targets) answers.add(from, to)
+					keep
+				}, emit)
+			}
 		}
 		val paths = answers.build()
 		onPhase?.accept(
