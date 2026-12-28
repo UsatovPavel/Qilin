@@ -101,7 +101,9 @@ class IdrExport private constructor(
             val ciHeap = ArrayList<Int>()              // HEAPCIPB: vertices around heap accesses with free call stack
             fun objectsOf(b: Int): List<Int> = pta.reachingObjects(pag.nodes[b]).toCIPointsToSet().toCollection()
                 .filter { !PTAUtils.isEmptyArray(it) }.map { pag.idOf(it) }.filter { it >= 0 }
+            val blocked = if (encoding == Encoding.VF) ImpossibleStore.blocked(pta, pag) else emptySet()
             for (e in pag.graph.edges) {
+                if (e.kind == EdgeKind.ASSIGN && e.dst in blocked) continue
                 when (e.kind) {
                     EdgeKind.ALLOC -> out.add(IdrEdge(e.src, e.dst, "normal"))
                     EdgeKind.ASSIGN -> if (e.origin == EdgeOrigin.INTRA || e.origin == EdgeOrigin.ROOT || e.origin == EdgeOrigin.FINALIZER)
