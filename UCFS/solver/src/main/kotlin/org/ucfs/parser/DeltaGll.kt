@@ -26,7 +26,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     private val accept = start.outgoingEdges.first().destinationState
     private val ids = HashMap<V, Int>()
     private val vertices = ArrayList<V>()
-    private val calls = ArrayList<IdentityHashMap<RsmState, Call>>()
+    private val calls = ArrayList<IdentityHashMap<RsmState, Invocation>>()
     private var previous = emptyMap<V, List<Edge<V, L>>>()
     private var wasOpaque = false
     internal var newCalls = 0
@@ -34,13 +34,39 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     private var roots = emptyList<Call>()
     private val transitions = IdentityHashMap<RsmState, Map<ITerminal, RsmState>>()
 
+    private val oneStep = IdentityHashMap<RsmState, Boolean>()
+
+    private fun isLeaf(entry: RsmState) = oneStep.getOrPut(entry) {
+        entry !== start && entry !in tails && !entry.isFinal && entry.nonterminalEdgesStorage.isEmpty() &&
+            entry.terminalEdgesStorage.isNotEmpty() && entry.terminalEdgesStorage.all {
+                val end = it.destinationState
+                end.isFinal && end.terminalEdgesStorage.isEmpty() && end.nonterminalEdgesStorage.isEmpty()
+            }
+    }
+
+    private fun index(state: RsmState) = transitions.getOrPut(state) {
+        val map = HashMap<ITerminal, RsmState>()
+        for (e in state.terminalEdgesStorage) map.putIfAbsent(e.symbol as ITerminal, e.destinationState)
+        map
+    }
+
     private fun id(vertex: V) = ids.getOrPut(vertex) {
         vertices.add(vertex)
         calls.add(IdentityHashMap(2))
         vertices.lastIndex
     }
 
-    private class Call(val origin: Int) {
+    // All outcomes share the same invalidation domain, including misses. A
+    // change at the origin also drops every cached parent that can reach it.
+    private sealed interface Invocation
+    private object Miss : Invocation
+    private class Match(val label: ITerminal, val to: Int)
+    private class Leaf(val origin: Int) : Invocation {
+        val ends = GllPositions()
+        val matches = ArrayList<Match>()
+    }
+
+    private class Call(val origin: Int) : Invocation {
         val rows = IdentityHashMap<RsmState, Row>(4)
         val finals = ArrayList<Row>()
         var tails: MutableList<Return>? = null
@@ -55,11 +81,13 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         var pending: GllPositions? = null
         var needed: GllPositions? = null
         val terminals = ArrayList<Step>()
-        val returns = ArrayList<Return>()
+        val returns = ArrayList<Continuation>()
     }
 
     private class Step(val prefix: Row, val from: Int, val label: ITerminal, val to: Int)
-    private class Return(val prefix: Row, val child: Call, val destination: Row)
+    private sealed interface Continuation
+    private class LeafLink(val prefix: Row, val child: Leaf) : Continuation
+    private class Return(val prefix: Row, val child: Call, val destination: Row) : Continuation
 
     // Only the difference is queued. A self-edge can append a new delta while
     // the previous delta for the same row is being drained.
@@ -70,13 +98,14 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             row.pending = it
             queue.addLast(row)
         }
-        fun add(row: Row, seen: GllPositions, v: Int) {
+        fun add(row: Row?, seen: GllPositions, v: Int) {
             if (!seen.contains(v)) {
                 seen.addNew(v)
-                pending(row).addNew(v)
+                if (row != null) pending(row).addNew(v)
             }
         }
-        fun add(row: Row, seen: GllPositions, values: GllPositions, allowed: GllPositions?) {
+        // Leaf witnesses only need the masked union, with no row to enqueue.
+        fun add(row: Row?, seen: GllPositions, values: GllPositions, allowed: GllPositions?) {
             val bits = values.bits
             val mask = allowed?.bits
             if (bits == null) {
@@ -95,7 +124,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             if (scratch.isEmpty) return
             val n = scratch.cardinality()
             seen.addDisjoint(scratch, n)
-            pending(row).addDisjoint(scratch, n)
+            if (row != null) pending(row).addDisjoint(scratch, n)
         }
         fun drain(process: (Row, GllPositions) -> Unit) {
             while (queue.isNotEmpty()) {
@@ -166,7 +195,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
 
         fun run() {
-            roots = graph.getInputStartVertices().map { call(id(it), start) }
+            roots = graph.getInputStartVertices().map { call(id(it), start) as Call }
             agenda.drain(::process)
             // Closed calls need no GSS subscribers across updates. A later caller
             // can read all their completions directly.
@@ -175,11 +204,28 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
 
         private fun call(origin: Int, entry: RsmState) = calls[origin].getOrPut(entry) {
+            if (graph.javaClass == InputGraph::class.java && isLeaf(entry)) {
+                return@getOrPut readLeaf(origin, entry)
+            }
             Call(origin).also {
                 created.add(it)
                 val seed = it.row(entry)
                 agenda.add(seed, seed.known, origin)
             }
+        }
+
+        private fun readLeaf(origin: Int, entry: RsmState): Invocation {
+            val labels = index(entry)
+            var found: Leaf? = null
+            for (edge in graph.getEdges(vertices[origin])) {
+                val label = edge.label.terminal ?: continue
+                if (label !in labels) continue
+                val leaf = found ?: Leaf(origin).also { found = it }
+                val to = id(edge.targetVertex)
+                leaf.ends.add(to)
+                leaf.matches.add(Match(label, to))
+            }
+            return found ?: Miss
         }
 
         private fun allowed(state: RsmState): GllPositions? {
@@ -208,11 +254,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 for (link in row.call.waiting.orEmpty()) resume(link, delta)
             }
             if (state.terminalEdgesStorage.isEmpty() && state.nonterminalEdgesStorage.isEmpty()) return
-            val index = transitions.getOrPut(state) {
-                val map = HashMap<ITerminal, RsmState>()
-                for (e in state.terminalEdgesStorage) map.putIfAbsent(e.symbol as ITerminal, e.destinationState)
-                map
-            }
+            val index = index(state)
             delta.each { pos ->
                 if (index.isNotEmpty()) {
                     val u = vertices[pos]
@@ -229,8 +271,15 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 for (e in state.nonterminalEdgesStorage) {
                     val entry = (e.symbol as Nonterminal).startState
                     val child = call(pos, entry)
+                    if (child === Miss) continue
                     val dest = row.call.row(e.destinationState)
-                    val link = Return(row, child, dest)
+                    if (child is Leaf) {
+                        // Retain every reason even if all ends were already known.
+                        dest.returns.add(LeafLink(row, child))
+                        agenda.add(dest, dest.known, child.ends, allowed(dest.state))
+                        continue
+                    }
+                    val link = Return(row, child as Call, dest)
                     if (entry in tails) {
                         val links = row.call.tails ?: ArrayList<Return>().also { row.call.tails = it }
                         links.add(link)
@@ -438,6 +487,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     private fun walk(emit: (V, ITerminal, V) -> Unit, seed: (Agenda, (Row) -> GllPositions) -> Unit) {
         val agenda = Agenda()
         val touched = ArrayList<Row>()
+        val requested = IdentityHashMap<Leaf, GllPositions>()
         fun demand(row: Row) = row.needed ?: GllPositions().also {
             row.needed = it
             touched.add(row)
@@ -449,11 +499,23 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     emit(vertices[step.from], step.label, vertices[step.to])
                     agenda.add(step.prefix, demand(step.prefix), step.from)
                 }
-                for (link in row.returns) for (final in link.child.finals) {
-                    if (!ends.intersects(final.known)) continue
-                    agenda.add(final, demand(final), ends, final.known)
-                    agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                for (link in row.returns) when (link) {
+                    is Return -> for (final in link.child.finals) {
+                        if (!ends.intersects(final.known)) continue
+                        agenda.add(final, demand(final), ends, final.known)
+                        agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                    }
+                    is LeafLink -> {
+                        val leaf = link.child
+                        if (!ends.intersects(leaf.ends)) continue
+                        agenda.add(null, requested.getOrPut(leaf) { GllPositions() }, ends, leaf.ends)
+                        agenda.add(link.prefix, demand(link.prefix), leaf.origin)
+                    }
                 }
+            }
+            // One scan per demanded leaf, regardless of the number of callers.
+            for ((leaf, ends) in requested) for (match in leaf.matches) {
+                if (ends.contains(match.to)) emit(vertices[leaf.origin], match.label, vertices[match.to])
             }
         } finally {
             for (row in touched) {
