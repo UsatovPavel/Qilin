@@ -9,9 +9,7 @@ import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
-import org.ucfs.parser.Gll
-import org.ucfs.parser.IncrementalForest
-import org.cfl_idr_with_gll.models.SppfEdge
+import org.ucfs.parser.DeltaGll
 import java.util.Collections
 import java.util.function.Consumer
 
@@ -110,7 +108,7 @@ internal class QueryPhase(
 	private val boundary: CallBoundary,
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
-	private var forest: IncrementalForest<Int>? = null
+	private var parser: DeltaGll<Int, TerminalInputLabel>? = null
 
 	fun parse(input: QueryGraph): QuerySummary {
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
@@ -118,25 +116,17 @@ internal class QueryPhase(
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(emptySet(), InputGraph())
 		}
-		val index = forest
-		val active = if (index == null) {
-			starts.forEach(graph::addStartVertex)
-			buildForest(graph, calls, fields).also { forest = it }
-		} else {
-			val edges = HashSet<SppfEdge<Int>>()
-			for ((u, outgoing) in graph.edges) {
-				for (e in outgoing) edges.add(SppfEdge(u, e.label.terminal, e.targetVertex))
-			}
-			index.update { u, label, v ->
-				SppfEdge(u, label, v) in edges || (u == v && graph is CallLoopInputGraph && graph.hasVirtualLoop(u, label))
-			}
-			index
-		}
+		starts.forEach(graph::addStartVertex)
+		val active = parser ?: buildParser(calls, fields).also { parser = it }
+		active.update(graph)
 
 		val paths = HashSet<Path<Int>>()
 		val witnesses = witnessGraph(graph) { emit ->
-			val roots = active.visit({ it.from != it.to && it.from in starts }, emit)
-			for (root in roots) if (root.to in targets) paths.add(Path(root.from, root.to))
+			active.visit({ from, to ->
+				val keep = from != to && from in starts
+				if (keep && to in targets) paths.add(Path(from, to))
+				keep
+			}, emit)
 		}
 		onPhase?.accept(
 			QueryPhaseStats(
@@ -147,7 +137,7 @@ internal class QueryPhase(
 		return QuerySummary(paths, witnesses)
 	}
 
-	private fun buildForest(graph: QueryGraph, calls: List<String>, fields: List<String>): IncrementalForest<Int> {
+	private fun buildParser(calls: List<String>, fields: List<String>): DeltaGll<Int, TerminalInputLabel> {
 		val format = DefaultTerminalFormat
 		val grammar = when {
 			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary)
@@ -155,7 +145,7 @@ internal class QueryPhase(
 			// Omitted boundary calls may have either parity.
 			else -> dyckBetaGrammar(format, calls, fields)
 		}
-		return IncrementalForest(Gll.gll(grammar.rsm, graph).parse())
+		return DeltaGll(grammar.rsm)
 	}
 }
 
