@@ -16,8 +16,8 @@ class FieldTransferTest {
         val pag = ImportedGraph.build(pta)
         val vf = IdrExport.build(pta, pag)
         val solver = PartialCallPar()
-        val result = solver.pointsTo(vf, FieldTransfers.build(pta, pag, vf.edges, true))
-        assertEquals(solver.pointsTo(vf, FieldTransfers.build(pta, pag, vf.edges, false)), result)
+        val result = solver.pointsTo(vf, FieldTransfers.build(pta, vf, vf.edges, true))
+        assertEquals(solver.pointsTo(vf, FieldTransfers.build(pta, vf, vf.edges, false)), result)
         val destinations = vf.edges.filter { it.label.startsWith("cb--") }.map { it.dst }.toSet()
         assertTrue(destinations.isNotEmpty())
         val constructorStores = vf.edges.filter { it.label.startsWith("ob--") }

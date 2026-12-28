@@ -341,7 +341,7 @@ fun main(args: Array<String>) {
         }
         "idr-par" -> {
             val idr = phase("idrExport") { IdrExport.build(pta, pag, IdrExport.Encoding.VF) }
-            val transfers = phase("idrTransfers") { FieldTransfers.build(pta, pag, idr.edges, packed = true) }
+            val transfers = phase("idrTransfers") { FieldTransfers.build(pta, idr, idr.edges, packed = true) }
             stats["idrEncoding"] = idr.encoding.name
             stats["idrGrammar"] = if (transfers.edges.isEmpty()) "parity-partial-calls" else "parity-partial-transfers"
             stats["idrSet"] = "over"
