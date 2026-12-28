@@ -184,4 +184,53 @@ class IncrementalQueryTest {
 			checkGraph(graph, CallBoundary.PARTIAL)
 		}
 	}
+
+	@Test
+	fun restoreGroupedStartsAndTheirUnrequestedFirstEdges() {
+		val graph = Graph()
+		for (v in 0..10) graph.addVertex(v)
+		fun edge(a: Int, s: String, b: Int) = graph.addEdge(a, TerminalInputLabel(Term(s)), b)
+		edge(0, "normal", 2)
+		edge(1, "normal", 2)
+		edge(5, "normal", 2)
+		edge(6, "op--9", 2)
+		edge(7, "normal", 2)
+		edge(7, "normal", 8)
+		edge(8, "normal", 5)
+		edge(2, "normal", 9)
+		edge(9, "normal", 3)
+		val all = setOf(0, 1, 5, 6, 7)
+		assertEquals(mapOf(0 to listOf(1)), equivalentStarts(graph, all))
+		val stats = mutableListOf<QueryPhaseStats>()
+		val alpha = QueryPhase(all, setOf(3), true, CallBoundary.PARTIAL) { stats.add(it) }
+		val first = alpha.parse(graph)
+		assertEquals(all.map { Path(it, 3) }.toSet(), first.paths)
+		assertEquals(all, stats.single().starts)
+		assertEquals(5, stats.single().roots)
+		assertTrue("1 normal 2" in snapshot(first.graph))
+		checkGraph(graph, CallBoundary.PARTIAL)
+		val noTargets = QueryPhase(sources, setOf(6), true, CallBoundary.PARTIAL, null).parse(graph)
+		assertTrue(noTargets.paths.isEmpty())
+		assertTrue("0 normal 2" in snapshot(noTargets.graph) && "1 normal 2" in snapshot(noTargets.graph))
+		val masked = CallLoopInputGraph()
+		masked.addEdge(0, TerminalInputLabel(Term("normal")), 2)
+		masked.addEdge(1, TerminalInputLabel(Term("normal")), 2)
+		assertTrue(equivalentStarts(masked, sources).isEmpty())
+	}
+
+	@Test
+	fun removedIncomingEdgesCanEnableNewSourceGroups() {
+		val graph = Graph()
+		for (v in 0..6) graph.addVertex(v)
+		for (v in sources) graph.addEdge(v, TerminalInputLabel(Term("normal")), 2)
+		graph.addEdge(2, TerminalInputLabel(Term("normal")), 3)
+		graph.addEdge(6, TerminalInputLabel(Term("normal")), 1)
+		val phase = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+		assertTrue(equivalentStarts(graph, sources).isEmpty())
+		val first = phase.parse(graph)
+		assertEquals(1, equivalentStarts(first.graph, sources).size)
+		val again = phase.parse(first.graph)
+		assertEquals(first.paths, again.paths)
+		assertEquals(snapshot(first.graph), snapshot(again.graph))
+	}
 }

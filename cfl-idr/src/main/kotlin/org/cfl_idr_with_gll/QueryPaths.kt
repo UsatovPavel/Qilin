@@ -20,6 +20,18 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
         for ((source, ends) in rows) for (end in ends) yield(Path(source, end))
     }
 
+    // A row is immutable after build. Restore distinct source IDs without
+    // copying a possibly large array of endpoints for every duplicate.
+    fun withEquivalentStarts(groups: Map<Int, List<Int>>): QueryPaths {
+        if (groups.isEmpty()) return this
+        val expanded = HashMap(rows)
+        for ((key, duplicates) in groups) {
+            val ends = rows[key] ?: continue
+            for (source in duplicates) expanded[source] = ends
+        }
+        return QueryPaths(expanded)
+    }
+
     fun commonPaths(other: QueryPaths): QueryPaths {
         val result = HashMap<Int, IntArray>()
         for ((source, left) in rows) {
