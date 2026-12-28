@@ -1,0 +1,80 @@
+package org.ucfs.parser
+
+import org.junit.jupiter.api.Test
+import org.ucfs.grammar.combinator.Grammar
+import org.ucfs.grammar.combinator.regexp.*
+import org.ucfs.input.InputGraph
+import org.ucfs.input.TerminalInputLabel
+import org.ucfs.rsm.symbol.Term
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.random.Random
+
+class TailEndsTest {
+    private val grammar = object : Grammar() {
+        val S by Nt().asStart()
+        val P by Nt()
+        val Q by Nt()
+        val D by Nt()
+        init {
+            S /= P
+            P /= Epsilon or D or Term("a") * P or Term("b") * Q or Term("c") * Q
+            Q /= Term("q") * Q or Term("x") or D
+            D /= Term("(") * D * Term(")") or Term("z")
+        }
+    }
+    private data class Arc(val u: Int, val label: String, val v: Int)
+
+    private fun compare(
+        session: DeltaGll.AllEnds<Int, TerminalInputLabel>,
+        starts: Set<Int>,
+        edges: Set<Arc>,
+        deferred: Boolean
+    ) {
+        val input = InputGraph<Int, TerminalInputLabel>()
+        starts.forEach(input::addStartVertex)
+        for ((u, label, v) in edges) {
+            input.addVertex(u)
+            input.addVertex(v)
+            input.addEdge(u, TerminalInputLabel(Term(label)), v)
+        }
+        val original = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
+        original.update(input)
+        val pairs = mutableSetOf<Pair<Int, Int>>()
+        val support = mutableSetOf<Arc>()
+        original.visit({ u, v -> u != v && pairs.add(u to v) }) { u, c, v -> support.add(Arc(u, c.toString(), v)) }
+        val got = mutableSetOf<Pair<Int, Int>>()
+        val emitted = mutableSetOf<Arc>()
+        session.parse(input, { u, v -> assertTrue(got.add(u to v)) }) { u, c, v -> emitted.add(Arc(u, c.toString(), v)) }
+        assertEquals(pairs, got)
+        assertEquals(support, emitted)
+        assertEquals(deferred, session.deferred)
+    }
+
+    @Test
+    fun twoProofsAndARecursiveTailThatLosesItsOnlyBase() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val cycle = setOf(
+            Arc(0, "a", 1), Arc(1, "b", 2), Arc(1, "c", 2), Arc(2, "q", 2),
+            Arc(4, "b", 2), Arc(4, "(", 5), Arc(5, "z", 6), Arc(6, ")", 3)
+        )
+        val withBase = cycle + Arc(2, "x", 3)
+        for (edges in listOf(cycle, withBase, cycle, withBase)) compare(session, setOf(0, 4), edges, true)
+        compare(session, setOf(4), withBase, true)
+        compare(session, setOf(0, 4), withBase + Arc(2, "x", 0), false)
+        compare(session, setOf(0, 4), withBase, true)
+    }
+
+    @Test
+    fun changingBranchesMatchFreshAnswersAndLabelledSupport() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val random = Random(5032)
+        repeat(100) {
+            val edges = List(28) {
+                Arc(random.nextInt(8), "abcqx()z".random(random).toString(), random.nextInt(2, 8))
+            }.toSet()
+            compare(session, setOf(0, 1), edges, true)
+            compare(session, setOf(1), edges.filterTo(mutableSetOf()) { random.nextBoolean() }, true)
+        }
+    }
+}

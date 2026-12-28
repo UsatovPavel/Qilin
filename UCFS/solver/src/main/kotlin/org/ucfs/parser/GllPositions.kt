@@ -13,6 +13,8 @@ internal class GllPositions {
     var bits: BitSet? = null
         private set
 
+    fun isEmpty() = count == 0
+
     fun contains(v: Int) = bits?.get(v) ?: sparse?.contains(v) ?: (first == v)
 
     fun add(v: Int) {

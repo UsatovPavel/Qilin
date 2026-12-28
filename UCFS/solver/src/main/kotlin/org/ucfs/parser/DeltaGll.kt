@@ -22,6 +22,7 @@ import java.util.IdentityHashMap
  * witnesses, including alternatives added after a descriptor was first processed.
  */
 class DeltaGll<V, L : ILabel>(private val start: RsmState) {
+    private var tails: Set<RsmState> = emptySet()
     private val accept = start.outgoingEdges.first().destinationState
     private val ids = HashMap<V, Int>()
     private val vertices = ArrayList<V>()
@@ -42,6 +43,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     private class Call(val origin: Int) {
         val rows = IdentityHashMap<RsmState, Row>(4)
         val finals = ArrayList<Row>()
+        var tails: MutableList<Return>? = null
         var waiting: MutableList<Return>? = ArrayList()
         fun row(state: RsmState): Row = rows.getOrPut(state) {
             Row(this, state).also { if (state.isFinal) finals.add(it) }
@@ -225,9 +227,15 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     }
                 }
                 for (e in state.nonterminalEdgesStorage) {
-                    val child = call(pos, (e.symbol as Nonterminal).startState)
+                    val entry = (e.symbol as Nonterminal).startState
+                    val child = call(pos, entry)
                     val dest = row.call.row(e.destinationState)
                     val link = Return(row, child, dest)
+                    if (entry in tails) {
+                        val links = row.call.tails ?: ArrayList<Return>().also { row.call.tails = it }
+                        links.add(link)
+                        continue
+                    }
                     dest.returns.add(link)
                     child.waiting?.add(link)
                     for (final in child.finals) resume(link, final.known)
@@ -245,13 +253,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     /** Walk only selected roots. A return at v has a child for every final row
      * containing v and the prefix ending at the child's origin. */
     fun visit(select: (V, V) -> Boolean, emit: (V, ITerminal, V) -> Unit) {
-        val agenda = Agenda()
-        val touched = ArrayList<Row>()
-        fun demand(row: Row) = row.needed ?: GllPositions().also {
-            row.needed = it
-            touched.add(row)
-        }
-        try {
+        walk(emit) { agenda, demand ->
             for (root in roots) {
                 val row = root.rows[accept] ?: continue
                 row.known.each { end ->
@@ -260,6 +262,104 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     }
                 }
             }
+        }
+    }
+
+    /** Separate session for all nontrivial pairs and their combined support.
+     * The ordinary selective visitor always retains its full completions. */
+    class AllEnds<V, L : ILabel>(private val start: RsmState) {
+        private val rules = tailRules(start)
+        private var parser = DeltaGll<V, L>(start)
+        internal var deferred = false
+            private set
+
+        fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+            val safe = rules.isNotEmpty() && graph.javaClass == InputGraph::class.java &&
+                graph.edges.values.none { edges -> edges.any { it.targetVertex in graph.startVertices } }
+            if (safe != deferred) {
+                parser = DeltaGll(start)
+                if (safe) parser.tails = rules
+                deferred = safe
+            }
+            parser.update(graph)
+            if (safe) parser.visitTails(pair, emit)
+            else parser.visit({ u, v ->
+                if (u != v) pair(u, v)
+                u != v
+            }, emit)
+        }
+    }
+
+    private fun visitTails(pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+        walk(emit) { agenda, demand ->
+            // Build the reverse graph only for tails reachable from current roots.
+            val incoming = HashMap<Call, MutableList<Return>>()
+            val productive = HashSet<Call>()
+            val queue = ArrayDeque<Call>()
+            val todo = ArrayDeque<Call>()
+            for (root in roots) {
+                incoming[root] = ArrayList()
+                todo.add(root)
+            }
+            while (todo.isNotEmpty()) {
+                val call = todo.removeFirst()
+                for (row in call.finals) if (!row.known.isEmpty()) {
+                    agenda.add(row, demand(row), row.known, null)
+                    if (productive.add(call)) queue.add(call)
+                }
+                for (link in call.tails.orEmpty()) {
+                    incoming.getOrPut(link.child) {
+                        todo.add(link.child)
+                        ArrayList()
+                    }.add(link)
+                }
+            }
+            // Every prefix to a productive child contributes, even on a cycle.
+            // A cycle without a finite completion never reaches this queue.
+            while (queue.isNotEmpty()) {
+                val child = queue.removeFirst()
+                for (link in incoming.getValue(child)) {
+                    agenda.add(link.prefix, demand(link.prefix), child.origin)
+                    if (productive.add(link.prefix.call)) queue.add(link.prefix.call)
+                }
+            }
+            val ends = BitSet()
+            val seen = HashSet<Call>()
+            for (root in roots) {
+                if (root !in productive) continue
+                ends.clear()
+                seen.clear()
+                seen.add(root)
+                todo.add(root)
+                while (todo.isNotEmpty()) {
+                    val call = todo.removeFirst()
+                    for (row in call.finals) {
+                        val bits = row.known.bits
+                        if (bits != null) ends.or(bits) else row.known.each(ends::set)
+                    }
+                    for (link in call.tails.orEmpty()) {
+                        if (link.child in productive && seen.add(link.child)) todo.add(link.child)
+                    }
+                }
+                ends.clear(root.origin)
+                var end = ends.nextSetBit(0)
+                while (end >= 0) {
+                    pair(vertices[root.origin], vertices[end])
+                    end = ends.nextSetBit(end + 1)
+                }
+            }
+        }
+    }
+
+    private fun walk(emit: (V, ITerminal, V) -> Unit, seed: (Agenda, (Row) -> GllPositions) -> Unit) {
+        val agenda = Agenda()
+        val touched = ArrayList<Row>()
+        fun demand(row: Row) = row.needed ?: GllPositions().also {
+            row.needed = it
+            touched.add(row)
+        }
+        try {
+            seed(agenda, ::demand)
             agenda.drain { row, ends ->
                 for (step in row.terminals) if (ends.contains(step.to)) {
                     emit(vertices[step.from], step.label, vertices[step.to])
