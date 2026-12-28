@@ -119,13 +119,7 @@ class DeltaGllTest {
 
     @Test
     fun inPlaceEditsInvalidateAncestorsAndReuseIndependentCalls() {
-        val reads = mutableSetOf<Int>()
-        val input = object : InputGraph<Int, TerminalInputLabel>() {
-            override fun getEdges(from: Int): MutableList<Edge<Int, TerminalInputLabel>> {
-                reads.add(from)
-                return super.getEdges(from)
-            }
-        }
+        val input = InputGraph<Int, TerminalInputLabel>()
         val x = TerminalInputLabel(Term("x"))
         input.addStartVertex(0)
         input.addStartVertex(2)
@@ -138,17 +132,57 @@ class DeltaGllTest {
             assertEquals(paths.toSet(), parser.collect({ it.from != it.to }) { _, _, _ -> })
         }
         check(InputRange(2, 6))
-        assertTrue(2 in reads)
-        reads.clear()
+        val all = parser.newCalls
+        check(InputRange(2, 6))
+        assertEquals(0, parser.newCalls)
         input.addEdge(3, x, 4)
         check(InputRange(2, 6), InputRange(0, 5))
-        assertTrue(0 in reads && 2 !in reads)
+        assertTrue(parser.newCalls in 1 until all)
         input.removeEdge(3, x, 4)
         check(InputRange(2, 6))
         input.startVertices.remove(2)
         check()
         input.addStartVertex(2)
         check(InputRange(2, 6))
-        assertTrue(2 !in reads)
+        assertEquals(0, parser.newCalls)
+    }
+
+    @Test
+    fun changingVirtualAdjacencyWithoutMutatingPhysicalLists() {
+        var visible = true
+        val input = object : InputGraph<Int, TerminalInputLabel>() {
+            override fun getEdges(from: Int): MutableList<Edge<Int, TerminalInputLabel>> {
+                if (from != 1) return super.getEdges(from)
+                if (!visible) return mutableListOf()
+                return mutableListOf(Edge(TerminalInputLabel(Term("b")), 2))
+            }
+        }
+        input.addStartVertex(0)
+        input.addEdge(0, TerminalInputLabel(Term("a")), 1)
+        val parser = DeltaGll<Int, TerminalInputLabel>(start)
+        for (on in listOf(true, false, true)) {
+            visible = on
+            parser.update(input)
+            val actual = parser.collect({ it.from != it.to }) { _, _, _ -> }
+            assertEquals(if (on) setOf(InputRange(0, 2)) else emptySet(), actual)
+        }
+    }
+
+    @Test
+    fun sparseHighIdsDoNotAllocateVertexSizedRows() {
+        val ends = GllPositions()
+        ends.add(1_000_000)
+        ends.add(1_000_001)
+        assertTrue(ends.bits == null)
+        assertTrue(ends.contains(1_000_001))
+        val mixed = GllPositions()
+        repeat(128) { mixed.add(it) }
+        assertTrue(mixed.bits != null)
+        mixed.add(1_000_000)
+        assertTrue(mixed.bits == null)
+        assertTrue(mixed.intersects(ends))
+        val actual = mutableSetOf<Int>()
+        mixed.each { actual.add(it) }
+        assertEquals((0..127).toSet() + 1_000_000, actual)
     }
 }

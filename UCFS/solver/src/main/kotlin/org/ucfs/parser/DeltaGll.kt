@@ -1,5 +1,6 @@
 package org.ucfs.parser
 
+import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.Edge
 import org.ucfs.input.ILabel
 import org.ucfs.input.ITerminalIndexedInputGraph
@@ -26,7 +27,9 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     private val vertices = ArrayList<V>()
     private val calls = ArrayList<IdentityHashMap<RsmState, Call>>()
     private var previous = emptyMap<V, List<Edge<V, L>>>()
-    private var wasIndexed = false
+    private var wasOpaque = false
+    internal var newCalls = 0
+        private set
     private var roots = emptyList<Call>()
     private val transitions = IdentityHashMap<RsmState, Map<ITerminal, RsmState>>()
 
@@ -46,9 +49,9 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     }
 
     private class Row(val call: Call, val state: RsmState) {
-        val known = Positions()
-        var pending: Positions? = null
-        var needed: Positions? = null
+        val known = GllPositions()
+        var pending: GllPositions? = null
+        var needed: GllPositions? = null
         val terminals = ArrayList<Step>()
         val returns = ArrayList<Return>()
     }
@@ -56,71 +59,43 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     private class Step(val prefix: Row, val from: Int, val label: ITerminal, val to: Int)
     private class Return(val prefix: Row, val child: Call, val destination: Row)
 
-    // Most start rows and most call-site-specific states contain just one position.
-    private class Positions {
-        var single = -1
-        var bits: BitSet? = null
-        fun contains(v: Int) = bits?.get(v) ?: (single == v)
-        fun add(v: Int) {
-            if (single < 0) single = v
-            else if (single != v) dense().set(v)
-        }
-        fun dense(): BitSet = bits ?: BitSet().also {
-            if (single >= 0) it.set(single)
-            bits = it
-        }
-        inline fun each(action: (Int) -> Unit) {
-            val set = bits
-            if (set == null) {
-                if (single >= 0) action(single)
-            } else {
-                var i = set.nextSetBit(0)
-                while (i >= 0) {
-                    action(i)
-                    i = set.nextSetBit(i + 1)
-                }
-            }
-        }
-    }
-
     // Only the difference is queued. A self-edge can append a new delta while
     // the previous delta for the same row is being drained.
     private class Agenda {
         private val queue = ArrayDeque<Row>()
         private val scratch = BitSet()
-        private fun pending(row: Row) = row.pending ?: Positions().also {
+        private fun pending(row: Row) = row.pending ?: GllPositions().also {
             row.pending = it
             queue.addLast(row)
         }
-        fun add(row: Row, seen: Positions, v: Int) {
+        fun add(row: Row, seen: GllPositions, v: Int) {
             if (!seen.contains(v)) {
-                seen.add(v)
-                pending(row).add(v)
+                seen.addNew(v)
+                pending(row).addNew(v)
             }
         }
-        fun add(row: Row, seen: Positions, values: Positions, allowed: BitSet?) {
+        fun add(row: Row, seen: GllPositions, values: GllPositions, allowed: GllPositions?) {
             val bits = values.bits
+            val mask = allowed?.bits
             if (bits == null) {
-                val v = values.single
-                if (v >= 0 && allowed?.get(v) != false) add(row, seen, v)
+                values.each { if (allowed == null || allowed.contains(it)) add(row, seen, it) }
+                return
+            }
+            if (allowed != null && mask == null) {
+                allowed.each { if (bits[it]) add(row, seen, it) }
                 return
             }
             scratch.clear()
             scratch.or(bits)
-            if (allowed != null) scratch.and(allowed)
-            if (seen.single >= 0) {
-                val old = seen.bits
-                if (old == null) scratch.clear(seen.single) else scratch.andNot(old)
-            }
-            val first = scratch.nextSetBit(0)
-            if (first < 0) return
-            add(row, seen, first)
-            if (scratch.nextSetBit(first + 1) >= 0) {
-                seen.dense().or(scratch)
-                pending(row).dense().or(scratch)
-            }
+            if (mask != null) scratch.and(mask)
+            val old = seen.bits
+            if (old == null) seen.each(scratch::clear) else scratch.andNot(old)
+            if (scratch.isEmpty) return
+            val n = scratch.cardinality()
+            seen.addDisjoint(scratch, n)
+            pending(row).addDisjoint(scratch, n)
         }
-        fun drain(process: (Row, Positions) -> Unit) {
+        fun drain(process: (Row, GllPositions) -> Unit) {
             while (queue.isNotEmpty()) {
                 val row = queue.removeFirst()
                 val delta = checkNotNull(row.pending)
@@ -136,8 +111,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
      * recursive cycles. Outside it no old path can change and no new one can
      * appear (consider the first changed edge). Virtual adjacency is opaque.
      */
-    private fun invalidate(graph: InputGraph<V, L>, indexed: Boolean) {
-        if (indexed || wasIndexed) {
+    private fun invalidate(graph: InputGraph<V, L>, opaque: Boolean) {
+        if (opaque || wasOpaque) {
             calls.forEach { it.clear() }
         } else if (calls.isNotEmpty()) {
             val dirty = HashSet<V>()
@@ -156,28 +131,34 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 }
             }
         }
-        wasIndexed = indexed
-        previous = if (indexed) emptyMap() else graph.edges.mapValues { it.value.toList() }
+        wasOpaque = opaque
+        previous = if (opaque) emptyMap() else graph.edges.mapValues { it.value.toList() }
     }
 
     fun update(graph: InputGraph<V, L>) {
-        val indexed = (graph as? ITerminalIndexedInputGraph<V, L>)?.let { IndexedTerminalEdges(it) }
-        invalidate(graph, indexed != null)
-        Pass(graph, indexed).run()
+        @Suppress("UNCHECKED_CAST")
+        val lookup = graph as? ITerminalIndexedInputGraph<V, L>
+        // A subclass can override getEdges without touching graph.edges.
+        invalidate(graph, graph.javaClass != InputGraph::class.java)
+        Pass(graph, lookup).run()
     }
 
     private inner class Pass(
         val graph: InputGraph<V, L>,
-        val indexed: IndexedTerminalEdges<V, L>?
+        lookup: ITerminalIndexedInputGraph<V, L>?
     ) {
+        private val indexed = lookup?.let { IndexedTerminalEdges(it) }
         private val agenda = Agenda()
         private val created = ArrayList<Call>()
-        private val lookahead = IdentityHashMap<RsmState, BitSet>()
+        private val lookahead = IdentityHashMap<RsmState, GllPositions>()
+        private val masked by lazy {
+            if (lookup == null) emptyList() else graph.vertices.filter(lookup::preferIndexedLookup)
+        }
         private val byLabel by lazy {
-            val positions = HashMap<ITerminal, BitSet>()
+            val positions = HashMap<ITerminal, GllPositions>()
             for ((u, edges) in graph.edges) for (edge in edges) {
                 val label = edge.label.terminal ?: continue
-                positions.getOrPut(label) { BitSet() }.set(id(u))
+                positions.getOrPut(label) { GllPositions() }.add(id(u))
             }
             positions
         }
@@ -187,6 +168,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             agenda.drain(::process)
             // Closed calls need no GSS subscribers across updates. A later caller
             // can read all their completions directly.
+            newCalls = created.size
             for (call in created) call.waiting = null
         }
 
@@ -198,26 +180,27 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             }
         }
 
-        private fun allowed(state: RsmState): BitSet? {
+        private fun allowed(state: RsmState): GllPositions? {
+            if (graph.javaClass != InputGraph::class.java && graph !is CallLoopInputGraph) return null
             if (state.isFinal || state.nonterminalEdgesStorage.isNotEmpty()) return null
             return lookahead.getOrPut(state) {
-                val result = BitSet()
+                val result = GllPositions()
                 for (edge in state.terminalEdgesStorage) {
-                    byLabel[edge.symbol as ITerminal]?.let(result::or)
+                    byLabel[edge.symbol as ITerminal]?.each(result::add)
                 }
-                if (indexed != null) for (v in graph.vertices) {
-                    if (indexed.hasMatch(v, state)) result.set(id(v))
+                if (indexed != null) for (v in masked) {
+                    if (indexed.hasMatch(v, state)) result.add(id(v))
                 }
                 result
             }
         }
 
-        private fun resume(link: Return, ends: Positions) {
+        private fun resume(link: Return, ends: GllPositions) {
             val row = link.destination
             agenda.add(row, row.known, ends, allowed(row.state))
         }
 
-        private fun process(row: Row, delta: Positions) {
+        private fun process(row: Row, delta: GllPositions) {
             val state = row.state
             if (state.isFinal) {
                 for (link in row.call.waiting.orEmpty()) resume(link, delta)
@@ -264,7 +247,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     fun visit(select: (V, V) -> Boolean, emit: (V, ITerminal, V) -> Unit) {
         val agenda = Agenda()
         val touched = ArrayList<Row>()
-        fun demand(row: Row) = row.needed ?: Positions().also {
+        fun demand(row: Row) = row.needed ?: GllPositions().also {
             row.needed = it
             touched.add(row)
         }
@@ -283,17 +266,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     agenda.add(step.prefix, demand(step.prefix), step.from)
                 }
                 for (link in row.returns) for (final in link.child.finals) {
-                    val v = final.known.single
-                    if (v < 0) continue
-                    val set = final.known.bits
-                    if (set == null) {
-                        if (!ends.contains(v)) continue
-                        agenda.add(final, demand(final), v)
-                    } else {
-                        if (ends.bits?.intersects(set) ?: set[ends.single]) {
-                            agenda.add(final, demand(final), ends, set)
-                        } else continue
-                    }
+                    if (!ends.intersects(final.known)) continue
+                    agenda.add(final, demand(final), ends, final.known)
                     agenda.add(link.prefix, demand(link.prefix), link.child.origin)
                 }
             }
