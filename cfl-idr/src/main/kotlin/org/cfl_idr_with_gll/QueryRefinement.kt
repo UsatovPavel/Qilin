@@ -178,6 +178,10 @@ internal class QueryPhase(
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
 			return QueryParser(session::parse)
 		}
+		if (boundary == CallBoundary.PARTIAL) {
+			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm, deferReturns = true)
+			return QueryParser(session::parse)
+		}
 		val session = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
 		return QueryParser { graph, pair, emit ->
 			session.update(graph)
