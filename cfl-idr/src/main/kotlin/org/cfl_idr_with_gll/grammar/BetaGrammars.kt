@@ -28,13 +28,15 @@ import org.ucfs.rsm.symbol.Term
 internal fun dyckBetaGrammar(
 	terminalFormat: ITerminalFormat,
 	parenthesesIds: List<String>,
-	bracketsIds: List<String>
+	bracketsIds: List<String>,
+	reset: Boolean = false
 ): Grammar {
 	return object : Grammar() {
 		private val S by Nt().asStart()
 
 		init {
 			var alternatives: Regexp = Epsilon or (Term("normal") * S)
+			if (reset) alternatives = alternatives or (Term("reset") * S)
 
 			for (brId in bracketsIds) {
 				val open = terminalFormat.generateLabel(BracketType.Brackets, brId, true)
