@@ -21,16 +21,22 @@ import soot.jimple.ThisRef
 
 /** Client-side interpretation of the final PAR intersection. Never constrain intermediate witnesses. */
 internal object ReceiverTypes {
-    fun filter(pag: ImportedGraph, raw: Map<Int, Set<Int>>) = filterNodes(pag.nodes, raw)
+    fun filter(pag: ImportedGraph, raw: Map<Int, Set<Int>>) = filterNodes(pag.nodes, raw, BridgeResults.bounds(pag))
 
-    fun filterNodes(nodes: List<Node>, raw: Map<Int, Set<Int>>): Map<Int, Set<Int>> {
+    fun filterNodes(
+        nodes: List<Node>,
+        raw: Map<Int, Set<Int>>,
+        bridges: Map<Int, SootClass> = emptyMap(),
+    ): Map<Int, Set<Int>> {
         val locals = HashMap<SootMethod, Map<Local, Set<SootClass>>>()
         val ancestors = IdentityHashMap<Type, Set<String>?>()
         val answer = HashMap<Int, Set<Int>>(raw.size)
         for ((id, objects) in raw) {
             val node = nodes[id] as? LocalVarNode
             val method = node?.method
+            val bridge = bridges[id]
             val bounds = when {
+                bridge != null -> setOf(bridge)
                 method == null -> null
                 node.isThis && !method.isStatic -> setOf(method.declaringClass)
                 node.variable is Local -> locals.getOrPut(method) { identities(method) }[node.variable as Local]
@@ -41,6 +47,7 @@ internal object ReceiverTypes {
                 continue
             }
             val kept = objects.filterTo(HashSet()) { obj ->
+                if (bridge != null && (nodes[obj] as? AllocNode)?.newExpr !is soot.jimple.NewExpr) return@filterTo true
                 val type = exactType(nodes[obj]) ?: return@filterTo true
                 if (type !in ancestors) ancestors[type] = supertypes(type)
                 val names = ancestors[type] ?: return@filterTo true
