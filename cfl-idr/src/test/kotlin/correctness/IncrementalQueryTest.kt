@@ -264,4 +264,20 @@ class IncrementalQueryTest {
 		mask.addCallLoops(3, false, BitSet().apply { set(2) })
 		assertEquals(listOf("2"), pairedCalls(mask, listOf("2")))
 	}
+
+	@Test
+	fun cachedPartialGrammarTracksAPhysicalCallWithAVirtualMate() {
+		val phase = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+		for (graph in listOf(Graph(), CallLoopInputGraph(), Graph())) {
+			for (v in 0..4) graph.addVertex(v)
+			graph.addEdge(0, TerminalInputLabel(Term("op--2")), 2)
+			graph.addEdge(2, TerminalInputLabel(Term("cp--1")), 3)
+			if (graph is CallLoopInputGraph) graph.addCallLoops(2, false, BitSet().apply { set(2) })
+			val expected = reference(graph, true, CallBoundary.PARTIAL)
+			val actual = phase.parse(graph)
+			assertEquals(expected.paths, actual.paths)
+			assertEquals(snapshot(expected.graph), snapshot(actual.graph))
+			assertEquals(graph is CallLoopInputGraph, Path(0, 3) in actual.paths)
+		}
+	}
 }
