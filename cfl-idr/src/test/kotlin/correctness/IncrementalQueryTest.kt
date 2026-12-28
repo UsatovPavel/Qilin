@@ -162,13 +162,70 @@ class IncrementalQueryTest {
 		val copy = NeutralCopies.create(graph, sources, false)!!
 		assertEquals(setOf(3, 5, 6, 8, 9), graph.vertices - copy.graph.vertices)
 		val fields = NeutralCopies.create(graph, sources, true)!!
-		assertEquals(setOf(14, 15), copy.graph.vertices - fields.graph.vertices)
+		assertEquals(setOf(12, 14, 15), copy.graph.vertices - fields.graph.vertices)
 		for (mode in CallBoundary.values()) checkGraph(graph, mode)
 		val phase = QueryPhase(sources, targets, false, CallBoundary.PARTIAL, null)
 		val support = snapshot(phase.parse(graph).graph)
 		assertTrue("7 normal 8" in support && "7 normal 9" !in support)
 		assertTrue("8 cb--1 4" in support && "7 cb--1 4" in support)
 		assertTrue("5 normal 6" in support)
+		checkGraph(graph, CallBoundary.PARTIAL)
+	}
+
+	@Test
+	fun betaRestoresEveryLabelAndSplitsWhenTheReturnDisappears() {
+		val graph = Graph()
+		for (v in 0..8) graph.addVertex(v)
+		fun edge(a: Int, s: String, b: Int) = graph.addEdge(a, TerminalInputLabel(Term(s)), b)
+		edge(0, "normal", 2)
+		edge(1, "normal", 2)
+		edge(2, "op--9", 3)
+		edge(3, "cp--8", 2)
+		edge(2, "ob--1", 2)
+		edge(3, "ob--1", 2)
+		edge(2, "cb--1", 3)
+		edge(2, "normal", 5)
+		edge(5, "normal", 6)
+		edge(3, "normal", 4)
+		edge(4, "normal", 4)
+		edge(7, "ob--2", 8)
+		edge(8, "cb--2", 7)
+		val projection = NeutralCopies.create(graph, sources, true)!!.graph
+		assertTrue(3 !in projection.vertices && 2 in projection.vertices)
+		assertTrue(7 in projection.vertices && 8 in projection.vertices)
+		val labels = projection.getEdges(2).filter { it.targetVertex == 2 }.map { it.label.toString() }
+		assertEquals(listOf("cb--1", "cp--8", "ob--1", "op--9"), labels.sorted())
+		val stats = mutableListOf<QueryPhaseStats>()
+		val phase = QueryPhase(sources, targets, false, CallBoundary.PARTIAL) { stats.add(it) }
+		repeat(3) { step ->
+			val ref = reference(graph, false, CallBoundary.PARTIAL)
+			val actual = phase.parse(graph)
+			assertEquals(ref.paths, actual.paths)
+			assertEquals(snapshot(ref.graph), snapshot(actual.graph))
+			assertTrue("5 normal 6" in snapshot(actual.graph))
+			assertTrue("3 ob--1 2" in snapshot(actual.graph))
+			assertEquals(graph.edges.values.sumOf { it.size.toLong() }, stats.last().logicalEdges)
+			assertEquals(graph.vertices.size, stats.last().vertices)
+			checkGraph(graph, CallBoundary.PARTIAL)
+			if (step == 0) {
+				graph.edges.getValue(3).removeAll { it.targetVertex == 2 && it.label.toString() == "cp--8" }
+				assertTrue(3 in NeutralCopies.create(graph, sources, true)!!.graph.vertices)
+			} else if (step == 1) {
+				edge(3, "cp--8", 2)
+			}
+		}
+	}
+
+	@Test
+	fun keepSourcesAndNonPhysicalInputsSeparate() {
+		val graph = Graph()
+		for (v in 0..4) graph.addVertex(v)
+		for (u in 0..4) {
+			graph.addEdge(u, TerminalInputLabel(Term("normal")), (u + 1) % 5)
+			graph.addEdge(u, TerminalInputLabel(Term("normal")), u)
+		}
+		assertEquals(null, NeutralCopies.create(graph, sources, true))
+		assertEquals(null, NeutralCopies.create(CallLoopInputGraph(), sources, true))
 		checkGraph(graph, CallBoundary.PARTIAL)
 	}
 
