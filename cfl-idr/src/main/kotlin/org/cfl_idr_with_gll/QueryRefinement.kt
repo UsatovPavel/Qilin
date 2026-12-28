@@ -101,7 +101,7 @@ private fun refineQueries(
 		// Each phase retains a subset of the input edges, including each mask bit.
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
-		if (after == before) return alpha.paths.commonPaths(beta.paths)
+		if (after == before) return alpha.paths.afterFields(beta.paths)
 		current = beta.graph
 	}
 }
