@@ -12,7 +12,9 @@ class PartialCallPar : ParSolver {
         val graph = InputGraph<Int, TerminalInputLabel>()
         for (v in 0 until export.vertexCount) graph.addVertex(v)
         val labels = HashMap<String, TerminalInputLabel>()
-        for ((from, to, label) in export.edges) {
+        val transfer = StaticTransfer(export.pag)
+        for ((from, to, original) in export.edges) {
+            val label = transfer.label(from, original)
             graph.addEdge(from, labels.getOrPut(label) { TerminalInputLabel(Term(label)) }, to)
         }
 
