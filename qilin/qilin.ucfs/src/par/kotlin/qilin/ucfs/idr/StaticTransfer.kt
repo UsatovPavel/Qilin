@@ -1,13 +1,16 @@
 package qilin.ucfs.idr
 
-import qilin.core.PTAScene
 import qilin.core.pag.GlobalVarNode
+import qilin.core.pag.LocalVarNode
+import qilin.ucfs.graph.EdgeOrigin
 import qilin.ucfs.graph.ImportedGraph
 import soot.SootField
 
 /** A read starts a new call segment. Keep the actual field vertex and the value flowing out of it. */
 internal class StaticTransfer(private val pag: ImportedGraph) {
-    private val fakeMain = PTAScene.v().fakeMainMethod.declaringClass
+    // Resolve FakeMain from this graph even if a later analysis replaced the Soot scene.
+    private val root = pag.edges.first { it.origin == EdgeOrigin.ROOT }
+    private val fakeMain = (pag.nodes[root.dst] as LocalVarNode).method.declaringClass
 
     fun label(from: Int, original: String): String {
         if (original != "normal") return original
