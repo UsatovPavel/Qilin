@@ -51,6 +51,9 @@ internal class MultiArrayOrigins(pta: PTA) {
         val result = matchLevels(other)
         if (main != null && other.main != null && main.sameOrigin(other.main)) {
             result[main.expression] = other.main.expression
+            val source = main.initialString
+            val target = other.main.initialString
+            if (source != null && target != null) result[source] = target
         }
         return result
     }

@@ -3,6 +3,8 @@ package qilin.ucfs.idr
 import qilin.CoreConfig
 import qilin.core.PTA
 import qilin.core.PTAScene
+import qilin.parm.heapabst.AllocSiteAbstractor
+import qilin.parm.heapabst.HeuristicAbstractor
 import soot.Local
 import soot.Scene
 import soot.SootMethod
@@ -20,6 +22,7 @@ internal class MainArgument private constructor(
     private val initializers: Map<Pair<Int, SootMethod>, Int>,
     private val mode: CoreConfig.ClinitMode,
     val expression: NewArrayExpr,
+    val initialString: NewExpr?,
 ) {
     fun sameOrigin(other: MainArgument): Boolean =
         entry === other.entry && mode == other.mode && initializers == other.initializers
@@ -64,7 +67,21 @@ internal class MainArgument private constructor(
                 entry.declaringClass !== call.methodRef.declaringClass || !entry.declaringClass.isApplicationClass) return null
             val node = pta.pag.findAllocNode(expression) ?: return null
             if (node.method !== fake || node.newExpr !== expression) return null
-            return MainArgument(entry, initializers.groupingBy { it }.eachCount(), config.clinitMode, expression)
+            // Mahjong may reuse the expression as a representative for other strings.
+            // Keep the array correspondence even when the element is ambiguous.
+            val initialString = when (pta.heapAbstractor().javaClass) {
+                AllocSiteAbstractor::class.java, HeuristicAbstractor::class.java -> {
+                    val allocation = pta.pag.findAllocNode(element)
+                    element.takeIf {
+                        allocation != null && allocation.method === fake &&
+                            allocation.newExpr === it && allocation.type == it.type
+                    }
+                }
+                else -> null
+            }
+            return MainArgument(
+                entry, initializers.groupingBy { it }.eachCount(), config.clinitMode, expression, initialString
+            )
         }
     }
 }
