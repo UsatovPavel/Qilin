@@ -94,34 +94,52 @@ private fun finishOrder(parents: Inputs): List<Int> {
     return order
 }
 
+private class OriginGroup(val entries: Set<Int>) {
+    val members = ArrayList<Int>(1)
+}
+
 // Walk reverse edges in decreasing finish order. All predecessor components
 // are complete, so their last external vertices can be unioned immediately.
-private fun externalInputs(parents: Inputs, budget: Long): Inputs {
+private fun externalGroups(parents: Inputs, budget: Long): Map<Int, List<Int>> {
     var remaining = budget
-    val result = HashMap<Int, Set<Int>>()
-    val stack = ArrayDeque<Int>()
+    val known = HashMap<Int, Set<Int>>()
+    val groups = HashMap<Set<Int>, OriginGroup>()
+    val component = ArrayList<Int>()
     for (v in finishOrder(parents).asReversed()) {
-        if (v in result) continue
+        if (v in known) continue
         val origins = HashSet<Int>()
-        result[v] = origins
-        stack.addLast(v)
-        while (stack.isNotEmpty()) {
-            for (u in parents.getValue(stack.removeLast())) {
-                val known = result[u]
+        known[v] = origins
+        component.clear()
+        component.add(v)
+        var next = 0
+        while (next < component.size) {
+            for (u in parents.getValue(component[next++])) {
+                val previous = known[u]
                 when {
                     u !in parents -> { origins.add(u) }
-                    known == null -> {
-                        result[u] = origins
-                        stack.addLast(u)
+                    previous == null -> {
+                        known[u] = origins
+                        component.add(u)
                     }
-                    known !== origins -> { origins.addAll(known) }
+                    previous !== origins -> { origins.addAll(previous) }
                 }
             }
         }
-        // A chain with a fresh external input at each vertex would store
-        // quadratically many memberships. Count each shared SCC set once.
-        remaining -= origins.size
-        if (remaining < 0) return emptyMap()
+        // Only completed sets are hashed. Equal sets in different components
+        // share storage. A long cycle also needs just one lookup, not one per vertex.
+        val group = groups.getOrPut(origins) {
+            remaining -= origins.size
+            if (remaining < 0) return emptyMap()
+            OriginGroup(origins)
+        }
+        for (u in component) {
+            known[u] = group.entries
+            group.members.add(u)
+        }
+    }
+    val result = HashMap<Int, List<Int>>()
+    for ((entries, group) in groups) {
+        if (entries.isNotEmpty() && group.members.size > 1) result[group.members.min()] = group.members
     }
     return result
 }
@@ -133,7 +151,7 @@ internal fun QueryParser.neutralOrigins(): QueryParser = QueryParser { graph, pa
     val parents = region(graph)
     // Limit stored memberships to the number of edge endpoints.
     val budget = graph.edges.values.sumOf { it.size.toLong() } * 2
-    val groups = externalInputs(parents, budget).keysByValue()
+    val groups = externalGroups(parents, budget)
     if (groups.isEmpty()) {
         parse(graph, pair, emit)
     } else {
@@ -176,14 +194,4 @@ internal fun QueryParser.neutralOrigins(): QueryParser = QueryParser { graph, pa
             if (edge.targetVertex in parents) emit(u, edge.label.terminal, edge.targetVertex)
         }
     }
-}
-
-private fun Inputs.keysByValue(): Map<Int, List<Int>> {
-    val groups = HashMap<Set<Int>, MutableList<Int>>()
-    for ((v, origins) in this) {
-        if (origins.isNotEmpty()) groups.getOrPut(origins) { ArrayList(1) }.add(v)
-    }
-    val result = HashMap<Int, List<Int>>()
-    for (members in groups.values) if (members.size > 1) result[members.min()] = members
-    return result
 }
