@@ -10,6 +10,7 @@ import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.parser.DeltaGll
+import org.ucfs.rsm.symbol.Term
 import java.util.Collections
 import java.util.function.Consumer
 
@@ -123,10 +124,21 @@ internal class QueryPhase(
 		} else {
 			null
 		}
-		active.update(copies?.graph ?: graph)
+		val parsed = copies?.graph ?: graph
+		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+			equivalentStarts(graph, starts)
+		} else {
+			emptyMap()
+		}
+		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
+		active.update(parsed)
 
 		val answers = QueryPaths.Builder()
-		val witnesses = witnessGraph(graph) { emit ->
+		val witnesses = witnessGraph(graph) { record ->
+			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
+				record(from, label, to)
+				for (other in groups[from].orEmpty()) record(other, label, to)
+			}
 			if (copies != null) {
 				copies.expand(active, targets, answers, emit)
 			} else {
@@ -137,7 +149,7 @@ internal class QueryPhase(
 				}, emit)
 			}
 		}
-		val paths = answers.build()
+		val paths = answers.build().withEquivalentStarts(groups)
 		onPhase?.accept(
 			QueryPhaseStats(
 				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
@@ -168,4 +180,28 @@ private fun logicalEdgeCount(graph: QueryGraph): Long {
 		}
 	}
 	return count
+}
+
+/**
+ * A start with no incoming edge occurs only as the first vertex of a path.
+ * Replacing its sole normal edge by another start's edge to the same vertex
+ * preserves every suffix, including paths ending outside the query.
+ */
+internal fun equivalentStarts(graph: QueryGraph, starts: Set<Int>): Map<Int, List<Int>> {
+	if (graph.javaClass != InputGraph::class.java || starts.size < 2) return emptyMap()
+	val candidates = HashSet(starts)
+	for (edges in graph.edges.values) {
+		for (edge in edges) candidates.remove(edge.targetVertex)
+	}
+	val first = HashMap<Int, Int>()
+	val groups = HashMap<Int, MutableList<Int>>()
+	for (start in starts) {
+		if (start !in candidates) continue
+		val edge = graph.edges[start]?.singleOrNull()
+		if (edge != null && edge.label.terminal == Term("normal")) {
+			val representative = first.putIfAbsent(edge.targetVertex, start)
+			if (representative != null) groups.getOrPut(representative) { ArrayList() }.add(start)
+		}
+	}
+	return groups
 }
