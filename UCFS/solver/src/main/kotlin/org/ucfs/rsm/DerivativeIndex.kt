@@ -1,6 +1,8 @@
 package org.ucfs.rsm
 
 import org.ucfs.grammar.combinator.regexp.Alternative
+import org.ucfs.grammar.combinator.regexp.Concat
+import org.ucfs.grammar.combinator.regexp.Many
 import org.ucfs.grammar.combinator.regexp.DerivedSymbol
 import org.ucfs.grammar.combinator.regexp.Empty
 import org.ucfs.grammar.combinator.regexp.Nt
@@ -19,11 +21,30 @@ internal class DerivativeIndex(root: Regexp) {
     private val standard: Boolean
 
     init {
-        for (piece in pieces(root)) {
-            for (symbol in piece.getAlphabet()) order.putIfAbsent(symbol, order.size)
+        // A custom leaf can consume symbols it does not declare. Inspect the
+        // actual leaves, even when getAlphabet() on a leaf returns an empty set.
+        var exact = true
+        val todo = ArrayDeque<Regexp>()
+        todo.addLast(root)
+        while (todo.isNotEmpty()) {
+            when (val expr = todo.removeLast()) {
+                is Alternative -> {
+                    todo.addLast(expr.right)
+                    todo.addLast(expr.left)
+                }
+                is Concat -> {
+                    todo.addLast(expr.tail)
+                    todo.addLast(expr.head)
+                }
+                is Many -> todo.addLast(expr.exp)
+                is DerivedSymbol -> {
+                    if (expr !is Term<*> && expr.javaClass != Nt::class.java) exact = false
+                    for (symbol in expr.getAlphabet()) order.putIfAbsent(symbol, order.size)
+                }
+                else -> Unit
+            }
         }
-        // A custom DerivedSymbol can override derive to consume other labels.
-        standard = order.keys.all { it is Term<*> || it.javaClass == Nt::class.java }
+        standard = exact
     }
 
     private fun pieces(root: Regexp): ArrayDeque<Regexp> {

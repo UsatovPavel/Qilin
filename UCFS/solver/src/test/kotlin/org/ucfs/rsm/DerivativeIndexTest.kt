@@ -51,6 +51,18 @@ class DerivativeIndexTest {
     }
 
     @Test
+    fun customSymbolCanConsumeTheSurroundingAlphabetWithoutDeclaringItsOwn() {
+        val wildcard = object : DerivedSymbol {
+            override fun getAlphabet() = emptySet<DerivedSymbol>()
+            override fun derive(symbol: DerivedSymbol) = Epsilon
+        }
+        val a = Term("a")
+        val b = Term("b")
+        val rule = wildcard or (a * b)
+        assertEquals(listOf(a to (Epsilon or b), b to Epsilon), DerivativeIndex(rule).transitions(rule))
+    }
+
+    @Test
     fun longLeftAssociatedAlternationDoesNotCopyGrowingSets() {
         var root: Regexp = Empty
         for (i in 0 until 25_000) root = root or Term(i)
