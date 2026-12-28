@@ -28,7 +28,9 @@ internal class NeutralCopies private constructor(
         answers: QueryPaths.Builder,
         emit: (Int, ITerminal, Int) -> Unit
     ) {
-        val accepted = HashSet<Int>()
+        // Even an unrequested copy can be a valid witness. Filter once per
+        // accepted root for the query, and retain all members for support.
+        val accepted = HashMap<Int, List<Int>>()
         val restored = HashSet<Int>()
         fun restoreChain(vertex: Int) {
             var v = vertex
@@ -45,8 +47,8 @@ internal class NeutralCopies private constructor(
                 if (to in targets) answers.add(from, to)
                 val copies = members[to]
                 if (copies != null) {
-                    accepted.add(to)
-                    for (copy in copies) if (copy in targets) answers.add(from, copy)
+                    val requested = accepted.getOrPut(to) { copies.filter { it in targets } }
+                    for (copy in requested) answers.add(from, copy)
                 }
             }
             from != to
@@ -59,10 +61,15 @@ internal class NeutralCopies private constructor(
         }
         // A successful intermediate end needs all its neutral extensions even
         // if none of their outgoing edges were traversed or queried.
-        for (root in accepted) for (child in members.getValue(root)) restoreChain(child)
+        for (root in accepted.keys) for (child in members.getValue(root)) restoreChain(child)
     }
 
     companion object {
+        private fun neutral(label: ITerminal, callsNeutral: Boolean): Boolean {
+            val s = (label as? Term<*>)?.value as? String ?: return false
+            return s == "normal" || callsNeutral && (s.startsWith("op--") || s.startsWith("cp--"))
+        }
+
         fun create(input: CopyGraph, starts: Set<Int>, callsNeutral: Boolean): NeutralCopies? {
             if (input.javaClass != InputGraph::class.java) return null
             val seen = HashSet<Int>()
@@ -71,13 +78,8 @@ internal class NeutralCopies private constructor(
                 val to = edge.targetVertex
                 if (!seen.add(to)) {
                     incoming.remove(to)
-                    continue
-                }
-                if (to in starts || from in starts || to == from) continue
-                val label = edge.label.terminal as? Term<*> ?: continue
-                val s = label.value as? String ?: continue
-                if (s == "normal" || callsNeutral && (s.startsWith("op--") || s.startsWith("cp--"))) {
-                    incoming[to] = Origin(from, label, to)
+                } else if (to !in starts && from !in starts && from != to && neutral(edge.label.terminal, callsNeutral)) {
+                    incoming[to] = Origin(from, edge.label.terminal, to)
                 }
             }
             if (incoming.isEmpty()) return null
