@@ -101,11 +101,11 @@ internal fun refineQueries(
 		if (beta.paths.isEmpty()) return emptySet()
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
-		if (after == before) return alpha.paths.commonPaths(beta.paths)
+		if (after == before) return alpha.paths.afterFields(beta.paths)
 		if (after == middle) {
 			onPhase?.accept(stableStats("alpha", beta.graph, sources, after, alpha.paths))
 			onPhase?.accept(stableStats("beta", beta.graph, sources, after, beta.paths))
-			return alpha.paths.commonPaths(beta.paths)
+			return alpha.paths.afterFields(beta.paths)
 		}
 		current = beta.graph
 	}

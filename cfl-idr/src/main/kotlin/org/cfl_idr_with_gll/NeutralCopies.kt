@@ -29,7 +29,7 @@ internal class NeutralCopies private constructor(
     ) {
         // Even an unrequested copy can be a valid witness. Filter once per
         // accepted root for the query, and retain all members for support.
-        val accepted = HashMap<Int, List<Int>>()
+        val accepted = HashMap<Int, Int>()
         val restored = HashSet<Int>()
         fun restoreChain(vertex: Int) {
             var v = vertex
@@ -42,12 +42,12 @@ internal class NeutralCopies private constructor(
         }
 
         parser.parse(graph, { from, to ->
-            if (to in targets) answers.add(from, to)
-            val copies = members[to]
-            if (copies != null) {
-                val requested = accepted.getOrPut(to) { copies.filter { it in targets } }
-                for (copy in requested) answers.add(from, copy)
+            val column = accepted.getOrPut(to) {
+                val requested = members[to].orEmpty().filterTo(ArrayList()) { it in targets }
+                if (to in targets) requested.add(to)
+                answers.register(requested.toIntArray())
             }
+            if (column >= 0) answers.add(from, column)
         }) { from, label, to ->
             // Multiple edges can project to one terminal. Each has a valid lift.
             for (edge in originals.getValue(Origin(from, label, to))) {
@@ -57,7 +57,7 @@ internal class NeutralCopies private constructor(
         }
         // A successful intermediate end needs all its neutral extensions even
         // if none of their outgoing edges were traversed or queried.
-        for (root in accepted.keys) for (child in members.getValue(root)) restoreChain(child)
+        for (root in accepted.keys) for (child in members[root].orEmpty()) restoreChain(child)
     }
 
     companion object {
