@@ -110,6 +110,7 @@ public class CoreConfig {
          * Path for the reflection log file for the application.
          */
         public String REFLECTION_LOG = null;
+        public boolean PROTOTYPE_ALLOCATIONS = false;
 
         /**
          * Main class for the application.
