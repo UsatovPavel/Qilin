@@ -2,9 +2,10 @@ package org.cfl_idr_with_gll
 
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
+import org.ucfs.rsm.symbol.Term
 
 /**
- * In partial alpha, normal edges do not affect either stack or field parity.
+ * In partial alpha, normal edges and an even number of fields preserve parity.
  * Between two vertices in a neutral SCC we can therefore insert a path
  * in either direction when lifting an edge or expanding an accepted end.
  * Recompute the partition after every change, including deletions.
@@ -19,25 +20,36 @@ internal fun neutralComponents(
     for (v in graph.vertices) if (v !in starts && v !in copies) index[v] = index.size
     val ids = IntArray(index.size)
     for ((v, i) in index) ids[i] = v
-    val scc = Components(index.size, graph.edges.values.sumOf { it.size })
+    // Even and odd copies of each vertex. A field toggles parity, and
+    // calls are excluded. Compare only the even copies in the result.
+    val scc = Components(2 * index.size, 2 * graph.edges.values.sumOf { it.size })
     for ((v, edges) in graph.edges) {
         val u = index[copies[v] ?: v] ?: continue
         for (edge in edges) {
             val w = edge.targetVertex
             if (w in incoming) continue
             val to = index[w] ?: continue
-            if (u != to && NeutralCopies.neutral(edge.label.terminal, false)) scc.edge(u, to)
+            val name = (edge.label.terminal as? Term<*>)?.value as? String
+            val flip = when {
+                name == "normal" -> 0
+                name?.startsWith("ob--") == true || name?.startsWith("cb--") == true -> 1
+                else -> null
+            }
+            if (flip != null) {
+                scc.edge(2 * u, 2 * to + flip)
+                scc.edge(2 * u + 1, 2 * to + (1 - flip))
+            }
         }
     }
     val result = HashMap<Int, Int>()
     val component = scc.partition()
-    val minimum = IntArray(ids.size) { Int.MAX_VALUE }
+    val minimum = IntArray(component.size) { Int.MAX_VALUE }
     for (i in ids.indices) {
-        val c = component[i]
+        val c = component[2 * i]
         minimum[c] = minOf(minimum[c], ids[i])
     }
     for (i in ids.indices) {
-        val root = minimum[component[i]]
+        val root = minimum[component[2 * i]]
         if (ids[i] != root) result[ids[i]] = root
     }
     return result

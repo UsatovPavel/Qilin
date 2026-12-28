@@ -268,4 +268,29 @@ class IncrementalQueryTest {
 		}
 	}
 
+
+	@Test
+	fun alphaMergesOnlyMutuallyEvenFieldPaths() {
+		val graph = Graph()
+		for (v in 0..4) graph.addVertex(v)
+		fun edge(a: Int, s: String, b: Int) = graph.addEdge(a, TerminalInputLabel(Term(s)), b)
+		edge(0, "normal", 2)
+		edge(1, "normal", 2)
+		edge(2, "ob--1", 3)
+		edge(3, "cb--1", 4)
+		edge(4, "ob--1", 3)
+		edge(3, "cb--1", 2)
+		val projection = NeutralCopies.create(graph, sources, false)!!.graph
+		assertEquals(setOf(0, 1, 2, 3), projection.vertices)
+		val phase = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+		for (step in 0..1) {
+			val actual = phase.parse(graph)
+			val ref = reference(graph, true, CallBoundary.PARTIAL)
+			assertEquals(ref.paths, actual.paths)
+			assertEquals(snapshot(ref.graph), snapshot(actual.graph))
+			assertTrue(actual.paths.none { it.target == 3 })
+			checkGraph(graph, CallBoundary.PARTIAL)
+			if (step == 0) graph.edges.getValue(4).clear()
+		}
+	}
 }
