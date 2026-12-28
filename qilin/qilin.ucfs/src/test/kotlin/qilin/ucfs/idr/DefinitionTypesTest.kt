@@ -42,7 +42,20 @@ class DefinitionTypesTest {
                         (if (call) stmt.rightOp is VirtualInvokeExpr else stmt.rightOp is soot.jimple.NewExpr)
                 }
         }.also { assertTrue(it >= 0, method) }
-        val pick = local("either", false)
+        val j = soot.jimple.Jimple.v()
+        // Soot can put new expressions in separate temporaries. Explicitly model a join
+        // where the same local receives both allocation expressions.
+        val either = (nodes[local("either", false)] as LocalVarNode).method
+        val joined = j.newLocal("joined", soot.RefType.v("java.lang.Object"))
+        either.activeBody.locals.add(joined)
+        for (obj in listOf(parent, extra)) {
+            either.activeBody.units.add(j.newAssignStmt(joined, obj.newExpr as soot.jimple.NewExpr))
+        }
+        val pick = nodes.size
+        nodes.add(LocalVarNode(joined, joined.type, either))
+        val edges = pag.edges + listOf(parent, extra).map {
+            CiEdge(EdgeKind.ALLOC, nodes.indexOf(it), pick, -1, EdgeOrigin.INTRA)
+        }
         val fluent = local("fluent", true)
         val unknown = local("unknown", true)
         val bridge = local("covariant", true)
@@ -50,15 +63,18 @@ class DefinitionTypesTest {
         nodes.add(AllocNode("unmodeled", extra.type, null))
         val mixed = nodes.size
         nodes.add(AllocNode(MergedNewExpr.v(child.type as soot.RefType), extra.type, null))
-        val objects = setOf(nodes.indexOf(parent), good, bad, synthetic, mixed)
+        val unrelated = nodes.size
+        val literal = soot.jimple.StringConstant.v("unrelated")
+        nodes.add(AllocNode(literal, literal.type, null))
+        val objects = setOf(nodes.indexOf(parent), good, bad, synthetic, mixed, unrelated)
         val raw = listOf(pick, fluent, unknown, bridge).associateWith { objects }
-        val result = ReceiverTypes.filterNodes(nodes, raw, pag.edges)
-        assertEquals(objects, result[pick])
+        val result = ReceiverTypes.filterNodes(nodes, raw, edges)
+        assertEquals(objects - unrelated, result[pick])
         assertEquals(objects, result[unknown])
         assertEquals(objects, result[bridge])
         assertEquals(setOf(good, synthetic, mixed), result[fluent])
         val extraFlow = CiEdge(EdgeKind.ALLOC, bad, fluent, -1, EdgeOrigin.INTRA)
-        assertEquals(raw, ReceiverTypes.filterNodes(nodes, raw, pag.edges + extraFlow))
+        assertEquals(objects, ReceiverTypes.filterNodes(nodes, raw, edges + extraFlow)[fluent])
         assertEquals(raw, ReceiverTypes.filterNodes(nodes, raw, emptyList()))
         assertTrue(raw.values.all { it === objects })
 
@@ -73,6 +89,6 @@ class DefinitionTypesTest {
         val body = node.method.activeBody
         val v = node.variable as Local
         body.units.add(soot.jimple.Jimple.v().newAssignStmt(v, v))
-        assertEquals(raw, ReceiverTypes.filterNodes(nodes, raw, pag.edges))
+        assertEquals(objects, ReceiverTypes.filterNodes(nodes, raw, edges)[fluent])
     }
 }

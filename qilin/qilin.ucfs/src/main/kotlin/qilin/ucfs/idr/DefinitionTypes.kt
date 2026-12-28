@@ -109,7 +109,16 @@ internal class DefinitionTypes {
         val entry = units.firstOrNull() as? IdentityStmt ?: return false
         if (entry.rightOp !is ThisRef) return false
         val self = entry.leftOp as? Local ?: return false
-        if (units.any { it !== entry && it.defBoxes.any { box -> box.value === self } }) return false
+        // Jimple can reuse the receiver slot for the result of a fluent call.
+        // Every write to that slot must itself preserve the initial receiver.
+        fun forwards(stmt: soot.Unit): Boolean {
+            if (!forward) return false
+            val call = (stmt as? AssignStmt)?.rightOp as? VirtualInvokeExpr ?: return false
+            return call.base === self && selfCall(call, false)?.declaringClass === method.declaringClass
+        }
+        for (u in units) {
+            if (u !== entry && u.defBoxes.any { it.value === self } && !forwards(u)) return false
+        }
         var sawReturn = false
         for (stmt in units) {
             if (stmt !is ReturnStmt) continue
@@ -119,8 +128,7 @@ internal class DefinitionTypes {
             if (!forward) return false
             val def = units.singleOrNull { it.defBoxes.any { box -> box.value === value } } as? AssignStmt
                 ?: return false
-            val call = def.rightOp as? VirtualInvokeExpr ?: return false
-            if (call.base !== self || selfCall(call, false)?.declaringClass !== method.declaringClass) return false
+            if (!forwards(def)) return false
         }
         return sawReturn
     }
