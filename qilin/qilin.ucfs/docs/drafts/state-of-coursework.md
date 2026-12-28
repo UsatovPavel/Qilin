@@ -4,7 +4,7 @@
 flowchart TD
     nonCS("(1) correct non-CS analysis")
     incorrect("(2) incorrect big<br/>CS-analysis")
-    duration{">30 minutes?"}
+    duration{">30 minutes => limit depth,<br/>after <30 increase depth"}
     bounded("bounded depth JVM<br/>big CS-analysis")
     limited("(3) OOM/ time limit<br/>big CS-analysis")
     completed("completed big CS-analysis")
@@ -15,7 +15,7 @@ flowchart TD
     nonCS -->|"CFL-IDR integration -<br/>analog of UCFS integration"| incorrect
     incorrect -->|bug fixing| duration
     duration -->|more than 30| bounded
-    bounded -->|"optimizations, increase<br/>depth to full"| duration
+    bounded -->|optimizations| duration
     duration -->|full depth| limited
     limited -->|optimizations| limited
     limited -->|optimizations| completed
