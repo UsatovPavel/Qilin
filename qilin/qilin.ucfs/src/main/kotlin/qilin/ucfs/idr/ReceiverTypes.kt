@@ -5,6 +5,7 @@ import qilin.core.pag.LocalVarNode
 import qilin.core.pag.MergedNewExpr
 import qilin.core.pag.Node
 import qilin.ucfs.graph.ImportedGraph
+import qilin.ucfs.graph.CiEdge
 import java.util.IdentityHashMap
 import soot.ArrayType
 import soot.Local
@@ -21,16 +22,17 @@ import soot.jimple.ThisRef
 
 /** Client-side interpretation of the final PAR intersection. Never constrain intermediate witnesses. */
 internal object ReceiverTypes {
-    fun filter(pag: ImportedGraph, raw: Map<Int, Set<Int>>) = filterNodes(pag.nodes, raw)
+    fun filter(pag: ImportedGraph, raw: Map<Int, Set<Int>>) = filterNodes(pag.nodes, raw, pag.edges)
 
-    fun filterNodes(nodes: List<Node>, raw: Map<Int, Set<Int>>): Map<Int, Set<Int>> {
+    fun filterNodes(nodes: List<Node>, raw: Map<Int, Set<Int>>, edges: List<CiEdge> = emptyList()): Map<Int, Set<Int>> {
+        val definitions = DefinitionTypes().bounds(nodes, edges, raw.keys)
         val locals = HashMap<SootMethod, Map<Local, Set<SootClass>>>()
         val ancestors = IdentityHashMap<Type, Set<String>?>()
         val answer = HashMap<Int, Set<Int>>(raw.size)
         for ((id, objects) in raw) {
             val node = nodes[id] as? LocalVarNode
             val method = node?.method
-            val bounds = when {
+            val bounds = definitions[id] ?: when {
                 method == null -> null
                 node.isThis && !method.isStatic -> setOf(method.declaringClass)
                 node.variable is Local -> locals.getOrPut(method) { identities(method) }[node.variable as Local]
@@ -42,6 +44,7 @@ internal object ReceiverTypes {
             }
             val kept = objects.filterTo(HashSet()) { obj ->
                 val type = exactType(nodes[obj]) ?: return@filterTo true
+                if (type is ArrayType && id in definitions) return@filterTo true
                 if (type !in ancestors) ancestors[type] = supertypes(type)
                 val names = ancestors[type] ?: return@filterTo true
                 bounds.any { it.name in names }
@@ -78,7 +81,7 @@ internal object ReceiverTypes {
 
     // HeuristicAbstractor merges allocations by their exact type. A class literal
     // allocates java.lang.Class regardless of the class named in the literal.
-    private fun exactType(node: Node): Type? {
+    internal fun exactType(node: Node): Type? {
         val obj = node as? AllocNode ?: return null
         return when (val expr = obj.newExpr) {
             is AnyNewExpr -> obj.type.takeIf { it == expr.type }
@@ -89,7 +92,7 @@ internal object ReceiverTypes {
         }
     }
 
-    private fun resolved(c: SootClass) =
+    internal fun resolved(c: SootClass) =
         c.isInScene && !c.isPhantom && c.resolvingLevel() >= SootClass.HIERARCHY &&
             c.type.hasSootClass() && c.type.sootClass === c
 
