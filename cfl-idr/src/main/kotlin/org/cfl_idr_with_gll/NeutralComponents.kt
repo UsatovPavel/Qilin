@@ -4,7 +4,7 @@ import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 
 /**
- * In partial beta, normal and call edges do not affect the field stack.
+ * Partial beta ignores calls. In alpha, calls are never neutral.
  * Between two vertices in a neutral SCC we can therefore insert a path
  * in either direction when lifting an edge or expanding an accepted end.
  * Recompute the partition after every change, including deletions.
@@ -13,7 +13,8 @@ internal fun neutralComponents(
     graph: InputGraph<Int, TerminalInputLabel>,
     starts: Set<Int>,
     copies: Map<Int, Int>,
-    incoming: Set<Int>
+    incoming: Set<Int>,
+    callsNeutral: Boolean
 ): Map<Int, Int> {
     val index = HashMap<Int, Int>()
     for (v in graph.vertices) if (v !in starts && v !in copies) index[v] = index.size
@@ -26,7 +27,7 @@ internal fun neutralComponents(
             val w = edge.targetVertex
             if (w in incoming) continue
             val to = index[w] ?: continue
-            if (u != to && NeutralCopies.neutral(edge.label.terminal, true)) scc.edge(u, to)
+            if (u != to && NeutralCopies.neutral(edge.label.terminal, callsNeutral)) scc.edge(u, to)
         }
     }
     val result = HashMap<Int, Int>()

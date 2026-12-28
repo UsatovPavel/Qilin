@@ -84,7 +84,6 @@ internal class NeutralCopies private constructor(
                     incoming[to] = Origin(from, edge.label.terminal, to)
                 }
             }
-            if (incoming.isEmpty() && !callsNeutral) return null
             // Grow only from roots. Candidate cycles and their descendants stay intact.
             val children = incoming.values.groupBy({ it.from }, { it.to })
             val roots = HashMap<Int, Int>()
@@ -101,16 +100,14 @@ internal class NeutralCopies private constructor(
                 members[root] = all
             }
             incoming.keys.retainAll(roots.keys)
-            if (callsNeutral) {
-                val components = neutralComponents(input, starts, roots, incoming.keys)
-                for ((v, representative) in components) {
-                    roots[v] = representative
-                    for (child in members[v].orEmpty()) roots[child] = representative
-                }
-                if (components.isNotEmpty()) {
-                    members.clear()
-                    members.putAll(roots.keys.groupBy { roots.getValue(it) })
-                }
+            val components = neutralComponents(input, starts, roots, incoming.keys, callsNeutral)
+            for ((v, representative) in components) {
+                roots[v] = representative
+                for (child in members[v].orEmpty()) roots[child] = representative
+            }
+            if (components.isNotEmpty()) {
+                members.clear()
+                members.putAll(roots.keys.groupBy { roots.getValue(it) })
             }
             if (roots.isEmpty()) return null
             val graph = CopyGraph()
