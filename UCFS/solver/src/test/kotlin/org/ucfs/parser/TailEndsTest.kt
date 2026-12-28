@@ -108,4 +108,22 @@ class TailEndsTest {
             assertEquals(seen, actual)
         }
     }
+
+    @Test
+    fun forksShareIdenticalSourceIdsUntilAnAdditionalCallerJoins() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val starts = (0..256).toSet()
+        val fork = buildSet {
+            for (v in 0..255) add(Arc(v, "b", 300))
+            for (v in 301..556) {
+                add(Arc(300, "q", v))
+                add(Arc(v, "x", 600))
+            }
+            add(Arc(320, "x", 601))
+            add(Arc(321, "x", 602))
+            add(Arc(256, "c", 320))
+        }
+        compare(session, starts, fork, true)
+        compare(session, starts, fork + Arc(256, "c", 321), true)
+    }
 }

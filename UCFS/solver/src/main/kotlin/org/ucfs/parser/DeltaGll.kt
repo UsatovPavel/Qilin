@@ -327,9 +327,38 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
+    // A component only mutates its own group while receiving incoming links.
+    // Once forwarded, its source IDs are frozen. A fork can share the entire
+    // group and postpone enumerating pairs until all its branches contribute.
+    private class SourceGroup {
+        val ids = GllPositions()
+        val ends = GllPositions()
+    }
+
     private class Component {
         val members = ArrayList<Call>()
-        var sources = GllPositions()
+        private var inherited: SourceGroup? = null
+        private var owned: SourceGroup? = null
+
+        fun root(index: Int) {
+            val group = owned ?: SourceGroup().also { owned = it }
+            group.ids.add(index)
+        }
+
+        fun receive(parent: SourceGroup, scratch: BitSet) {
+            if (inherited === parent) return
+            if (owned == null && inherited == null) {
+                inherited = parent
+                return
+            }
+            val group = owned ?: SourceGroup().also {
+                it.ids.include(checkNotNull(inherited).ids, scratch)
+                owned = it
+            }
+            group.ids.include(parent.ids, scratch)
+        }
+
+        fun sources() = owned ?: checkNotNull(inherited)
     }
 
     /** Kosaraju on the productive GSS tail links. Calls in a cycle can all
@@ -376,19 +405,24 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             }
         }
         val scratch = BitSet()
-        val answers = Array(roots.size) { GllPositions() }
-        for ((i, root) in roots.withIndex()) group[root]?.sources?.add(i)
+        val groups = HashSet<SourceGroup>()
+        for ((i, root) in roots.withIndex()) group[root]?.root(i)
         for (component in components) {
-            val ends = GllPositions()
+            val sources = component.sources()
             for (call in component.members) {
-                for (row in call.finals) ends.include(row.known, scratch)
+                for (row in call.finals) if (!row.known.isEmpty()) {
+                    sources.ends.include(row.known, scratch)
+                    groups.add(sources)
+                }
                 for (link in call.tails.orEmpty()) {
                     val child = group[link.child] ?: continue
-                    if (child !== component) child.sources.include(component.sources, scratch)
+                    if (child !== component) child.receive(sources, scratch)
                 }
             }
-            if (!ends.isEmpty()) component.sources.each { answers[it].include(ends, scratch) }
-            component.sources = GllPositions()
+        }
+        val answers = Array(roots.size) { GllPositions() }
+        for (sources in groups) {
+            sources.ids.each { answers[it].include(sources.ends, scratch) }
         }
         for ((i, root) in roots.withIndex()) answers[i].each {
             if (it != root.origin) pair(vertices[root.origin], vertices[it])
