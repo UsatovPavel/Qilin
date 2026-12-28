@@ -241,4 +241,31 @@ class DeltaGllTest {
             assertEquals(if (enable) 5 else 4, parser.newCalls)
         }
     }
+
+    @Test
+    fun aNewChildCanJustifyAnExistingEndAtADistantCaller() {
+        val root = Nonterminal("entry")
+        val parent = Nonterminal("parent")
+        val leaf = Nonterminal("leaf")
+        root.startState = RsmState(root, isStart = true)
+        root.startState.addEdge(parent, RsmState(root, isFinal = true))
+        parent.startState = RsmState(parent, isStart = true)
+        val middle = RsmState(parent)
+        val end = RsmState(parent, isFinal = true)
+        parent.startState.addEdge(Term("a"), middle)
+        middle.addEdge(Term("y"), end)
+        leaf.startState = RsmState(leaf, isStart = true)
+        leaf.startState.addEdge(Term("x"), RsmState(leaf, isFinal = true))
+        middle.addEdge(leaf, end)
+        val parser = DeltaGll<Int, TerminalInputLabel>(root.startState)
+        for (enable in listOf(false, true, false, true)) {
+            val edges = mutableSetOf(Arc(0, "a", 1), Arc(1, "y", 3))
+            if (enable) edges.add(Arc(1, "x", 3))
+            parser.update(graph(edges))
+            val support = mutableSetOf<Arc>()
+            val paths = parser.collect({ true }) { u, c, v -> support.add(Arc(u, c.toString(), v)) }
+            assertEquals(setOf(InputRange(0, 3)), paths)
+            assertEquals(edges, support)
+        }
+    }
 }
