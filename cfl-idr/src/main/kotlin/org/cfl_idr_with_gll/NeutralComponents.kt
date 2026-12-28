@@ -2,9 +2,10 @@ package org.cfl_idr_with_gll
 
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
+import org.ucfs.rsm.symbol.Term
 
 /**
- * In partial beta, normal and call edges do not affect the field stack.
+ * Partial beta ignores calls. In alpha, calls are never neutral.
  * Between two vertices in a neutral SCC we can therefore insert a path
  * in either direction when lifting an edge or expanding an accepted end.
  * Recompute the partition after every change, including deletions.
@@ -13,31 +14,47 @@ internal fun neutralComponents(
     graph: InputGraph<Int, TerminalInputLabel>,
     starts: Set<Int>,
     copies: Map<Int, Int>,
-    incoming: Set<Int>
+    incoming: Set<Int>,
+    callsNeutral: Boolean
 ): Map<Int, Int> {
     val index = HashMap<Int, Int>()
     for (v in graph.vertices) if (v !in starts && v !in copies) index[v] = index.size
     val ids = IntArray(index.size)
     for ((v, i) in index) ids[i] = v
-    val scc = Components(index.size, graph.edges.values.sumOf { it.size })
+    // Partial beta needs one layer. Alpha needs a layer per field parity.
+    val layers = if (callsNeutral) 1 else 2
+    val scc = Components(layers * index.size, layers * graph.edges.values.sumOf { it.size })
     for ((v, edges) in graph.edges) {
         val u = index[copies[v] ?: v] ?: continue
         for (edge in edges) {
             val w = edge.targetVertex
             if (w in incoming) continue
             val to = index[w] ?: continue
-            if (u != to && NeutralCopies.neutral(edge.label.terminal, true)) scc.edge(u, to)
+            if (callsNeutral) {
+                if (u != to && NeutralCopies.neutral(edge.label.terminal, true)) scc.edge(u, to)
+            } else {
+                val name = (edge.label.terminal as? Term<*>)?.value as? String
+                val flip = when {
+                    name == "normal" -> 0
+                    name?.startsWith("ob--") == true || name?.startsWith("cb--") == true -> 1
+                    else -> null
+                }
+                if (flip != null) {
+                    scc.edge(2 * u, 2 * to + flip)
+                    scc.edge(2 * u + 1, 2 * to + (1 - flip))
+                }
+            }
         }
     }
     val result = HashMap<Int, Int>()
     val component = scc.partition()
-    val minimum = IntArray(ids.size) { Int.MAX_VALUE }
+    val minimum = IntArray(component.size) { Int.MAX_VALUE }
     for (i in ids.indices) {
-        val c = component[i]
+        val c = component[layers * i]
         minimum[c] = minOf(minimum[c], ids[i])
     }
     for (i in ids.indices) {
-        val root = minimum[component[i]]
+        val root = minimum[component[layers * i]]
         if (ids[i] != root) result[ids[i]] = root
     }
     return result
