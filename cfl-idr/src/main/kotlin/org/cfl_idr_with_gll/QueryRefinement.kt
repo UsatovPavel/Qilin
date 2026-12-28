@@ -73,7 +73,7 @@ fun getQueryMRWithPartialCalls(
 	sources: Set<Int>,
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>? = null
-): Set<Path<Int>> = refineQueries(graph, sources, targets, onPhase, CallBoundary.PARTIAL)
+): Set<Path<Int>> = refineQueries(fieldPrefixes(graph, sources), sources, targets, onPhase, CallBoundary.PARTIAL)
 
 internal fun refineQueries(
 	graph: QueryGraph,
