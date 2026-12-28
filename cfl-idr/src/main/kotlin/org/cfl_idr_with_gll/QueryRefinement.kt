@@ -25,7 +25,7 @@ internal enum class CallBoundary { BALANCED, INITIAL_RETURNS, PARTIAL }
 
 private typealias QueryGraph = InputGraph<Int, TerminalInputLabel>
 
-internal data class QuerySummary(val paths: Set<Path<Int>>, val graph: QueryGraph)
+internal data class QuerySummary(val paths: QueryPaths, val graph: QueryGraph)
 
 /**
  * Run PAR (k = 1) with full GLL forests. Only the requested sources seed the parser.
@@ -90,7 +90,7 @@ private fun refineQueries(
 		// Each phase retains a subset of the input edges, including each mask bit.
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
-		if (after == before) return alpha.paths intersect beta.paths
+		if (after == before) return alpha.paths.commonPaths(beta.paths)
 		current = beta.graph
 	}
 }
@@ -114,20 +114,21 @@ internal class QueryPhase(
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
-			return QuerySummary(emptySet(), InputGraph())
+			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
 		val active = parser ?: buildParser(calls, fields).also { parser = it }
 		active.update(graph)
 
-		val paths = HashSet<Path<Int>>()
+		val answers = QueryPaths.Builder()
 		val witnesses = witnessGraph(graph) { emit ->
 			active.visit({ from, to ->
 				val keep = from != to && from in starts
-				if (keep && to in targets) paths.add(Path(from, to))
+				if (keep && to in targets) answers.add(from, to)
 				keep
 			}, emit)
 		}
+		val paths = answers.build()
 		onPhase?.accept(
 			QueryPhaseStats(
 				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),

@@ -34,12 +34,38 @@ class IncrementalQueryTest {
 		}
 	}
 
+	private data class ReferenceSummary(val paths: Set<Path<Int>>, val graph: Graph)
+
+	@Test
+	fun phaseSnapshotsRetainDistinctPairsAcrossTheFullIntRange() {
+		val input = listOf(
+			Path(Int.MIN_VALUE, 0), Path(-1, Int.MAX_VALUE), Path(-1, 0),
+			Path(-1, Int.MIN_VALUE), Path(2, 1), Path(2, 1), Path(2, 0)
+		)
+		fun snapshot(pairs: List<Path<Int>>) = QueryPaths.Builder().apply {
+			for (p in pairs) add(p.source, p.target)
+		}.build()
+		val left = snapshot(input)
+		val right = input.drop(2) + Path(2, Int.MAX_VALUE)
+		assertEquals(input.toSet(), left)
+		assertEquals(left, input.toSet())
+		assertEquals(input.toSet().hashCode(), left.hashCode())
+		val untyped: Set<Any?> = left
+		assertTrue(Path<Any?>(2, null) !in untyped)
+		assertTrue(Path<Any>(2, "1") !in untyped)
+		assertTrue(Path(2L, 1L) !in untyped)
+		assertEquals(input.toSet(), left.toList().toSet())
+		assertEquals(input.toSet() intersect right.toSet(), left.commonPaths(snapshot(right)))
+		assertTrue(left.commonPaths(snapshot(emptyList())).isEmpty())
+		assertEquals(input.toSet(), left)
+	}
+
 	// Reference: rebuild the alphabet, grammar and GLL from scratch, including for the last pass.
-	private fun reference(input: Graph, alpha: Boolean, mode: CallBoundary): QuerySummary {
+	private fun reference(input: Graph, alpha: Boolean, mode: CallBoundary): ReferenceSummary {
 		val format = DefaultTerminalFormat
 		val (calls, fields, graph) = parseDyckComponent(input, format, mode)
 		val starts = sources intersect graph.vertices
-		if (starts.isEmpty() || targets.none { it in graph.vertices }) return QuerySummary(emptySet(), Graph())
+		if (starts.isEmpty() || targets.none { it in graph.vertices }) return ReferenceSummary(emptySet(), Graph())
 		starts.forEach(graph::addStartVertex)
 		val grammar = when {
 			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, mode)
@@ -48,7 +74,7 @@ class IncrementalQueryTest {
 		}
 		val roots = Gll.gll(grammar.rsm, graph).parse()
 		val pairs = extractNonTrivialPaths(roots).filterTo(HashSet()) { it.target in targets }
-		return QuerySummary(pairs, extractWitnessGraph(roots, graph))
+		return ReferenceSummary(pairs, extractWitnessGraph(roots, graph))
 	}
 
 	private fun checkGraph(initial: Graph, mode: CallBoundary): Int {
