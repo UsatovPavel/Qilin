@@ -1,0 +1,90 @@
+package qilin.ucfs.idr
+
+import org.junit.Test
+import qilin.core.PointsToAnalysis
+import qilin.core.pag.AllocNode
+import qilin.core.pag.LocalVarNode
+import qilin.core.pag.MergedNewExpr
+import qilin.core.pag.Parm
+import soot.Local
+import soot.Modifier
+import soot.Scene
+import soot.SootClass
+import soot.SootMethod
+import soot.VoidType
+import soot.jimple.Jimple
+import soot.jimple.ClassConstant
+import soot.jimple.IntConstant
+import soot.jimple.StringConstant
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ReceiverTypesTest {
+    @Test
+    fun restrictOnlyProvenReceiversAndHandlers() {
+        qilin.pta.PTAConfig.v()
+        val scene = Scene.v()
+        fun cls(name: String, parent: SootClass? = null, flags: Int = 0) = SootClass(name, flags).also {
+            scene.addClass(it)
+            if (parent != null) it.superclass = parent
+        }
+        val root = cls("java.lang.Object")
+        val string = cls("java.lang.String", root)
+        val clazz = cls("java.lang.Class", root)
+        val iface = cls("test.Listener", root, Modifier.INTERFACE)
+        val base = cls("test.Base", root).apply { addInterface(iface) }
+        val sub = cls("test.Sub", base)
+        val unknown = cls("test.Missing").apply { setPhantomClass() }
+        val ambiguous = cls("test.Incomplete", unknown)
+        val ex = cls("java.lang.Throwable", root)
+        val one = cls("test.One", ex)
+        val two = cls("test.Two", ex)
+        val j = Jimple.v()
+        val m = SootMethod("work", emptyList(), VoidType.v()).also { base.addMethod(it) }
+        val body = j.newBody(m).also { m.activeBody = it }
+        fun receiver(method: SootMethod) = LocalVarNode(
+            Parm(method, PointsToAnalysis.THIS_NODE), method.declaringClass.type, method
+        )
+        fun local(name: String, c: SootClass) = j.newLocal(name, c.type).also { body.locals.add(it) }
+        val self = local("self", base)
+        val reused = local("reused", root)
+        val caught = local("caught", ex)
+        val unbound = local("unbound", ex)
+        val entry = j.newIdentityStmt(self, j.newThisRef(base.type))
+        val end = j.newReturnVoidStmt()
+        val handler = j.newIdentityStmt(caught, j.newCaughtExceptionRef())
+        body.units.add(entry)
+        body.units.add(j.newAssignStmt(reused, self))
+        body.units.add(j.newAssignStmt(reused, StringConstant.v("hello")))
+        val overwritten = local("overwritten", base)
+        body.units.add(j.newIdentityStmt(overwritten, j.newThisRef(base.type)))
+        body.units.add(j.newAssignStmt(overwritten, j.newNewExpr(sub.type)))
+        body.units.add(end)
+        body.units.add(handler)
+        body.units.add(j.newIdentityStmt(unbound, j.newCaughtExceptionRef()))
+        for (c in listOf(one, two)) body.traps.add(j.newTrap(c, entry, end, handler))
+        fun node(v: Local) = LocalVarNode(v, v.type, m)
+        fun alloc(c: SootClass) = AllocNode(j.newNewExpr(c.type), c.type, m)
+        fun recv(c: SootClass) = receiver(SootMethod("call", emptyList(), VoidType.v()).also { c.addMethod(it) })
+        val arr = j.newNewArrayExpr(ex.type, IntConstant.v(1))
+        val nodes = listOf(
+            receiver(m), node(self), node(caught), node(reused), node(unbound), recv(iface), recv(root),
+            alloc(sub), AllocNode(StringConstant.v("hello"), string.type, null),
+            AllocNode(MergedNewExpr.v(one.type), one.type, null), alloc(two), AllocNode(arr, arr.type, m),
+            alloc(ambiguous), AllocNode("synthetic", string.type, null),
+            AllocNode(ClassConstant.v("Ltest/Base;"), clazz.type, null), node(overwritten)
+        )
+        val all = (7..14).toSet()
+        val raw = (0..6).associateWith { all } + (15 to all)
+        val filtered = ReceiverTypes.filterNodes(nodes, raw)
+        assertEquals(setOf(7, 12, 13), filtered[0])
+        assertEquals(filtered[0], filtered[1])
+        assertEquals(setOf(9, 10, 12, 13), filtered[2])
+        assertEquals(all, filtered[3])
+        assertEquals(all, filtered[4])
+        assertEquals(filtered[0], filtered[5])
+        assertEquals(all, filtered[6])
+        assertEquals(all, filtered[15])
+        assertTrue(raw.values.all { it == (7..14).toSet() })
+    }
+}

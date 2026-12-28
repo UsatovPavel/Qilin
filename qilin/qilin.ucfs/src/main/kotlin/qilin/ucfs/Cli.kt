@@ -7,6 +7,7 @@ import qilin.ucfs.graph.EdgeKind
 import qilin.ucfs.idr.IdrExport
 import qilin.ucfs.idr.IdrRun
 import qilin.ucfs.idr.ParSolver
+import qilin.ucfs.idr.ReceiverTypes
 import java.util.ServiceLoader
 import qilin.ucfs.ucfs.RSM_Provider
 import qilin.ucfs.results.PointsToSetsImport
@@ -37,7 +38,8 @@ import kotlin.system.exitProcess
  *  --dump-pts=<file>    : write the solver's pairs as "var<TAB>alloc" vertex ids
  *  --reach-only  : UCFS reachability-only mode (only SPPF range nodes; same pairs, less memory)
  *  --reduce      : (typed/classify ablations) exact graph reduction before UCFS, see [TypedGraph.reduced]
- *  --solver=idr-par : in-process PAR upper bound on Spark VF with partial calls (build with -PparJar=<jar>)
+ *  --solver=idr-par : PAR on Spark VF with partial calls and final receiver/catch checks (build with -PparJar=<jar>)
+ *  --dump-par-raw=<file> : save PAR pairs before client-side type checks
  *  --solver=idr --idr-jar=<cfl-idr jar> [--idr-encoding=vf|vfpb|heappb] [--idr-grammar=parity|se|parityD|...]
  *               [--idr-set=under|over|ondemand] [--idr-xmx=16g] [--idr-andersen] : cfl-idr-with-gll on the exported graph (M7)
  *  --cs-oracle=<pattern> : (idr) also run Qilin's own analysis <pattern> (e.g. 2c) and classify the IDR pairs missing vs Spark
@@ -310,7 +312,10 @@ fun main(args: Array<String>) {
             stats["idrVertices"] = idr.vertexCount
             stats["idrEdges"] = idr.edges.size
             stats["idrCallSites"] = idr.callSites
-            phase("idrSolve") { checkNotNull(par).pointsTo(idr) }
+            val raw = phase("idrSolve") { checkNotNull(par).pointsTo(idr) }
+            stats["idrRawPairs"] = raw.values.sumOf { it.size }
+            own.firstOrNull { it.startsWith("--dump-par-raw=") }?.let { dumpPairs(it.substringAfter("="), raw) }
+            phase("idrResultTypes") { ReceiverTypes.filter(pag, raw) }
         }
         "idr" -> {
             // export -> cfl-idr-with-gll (separate JVM) -> pairs -> points-to sets (M7)
@@ -397,7 +402,7 @@ fun main(args: Array<String>) {
     if (pts != null) stats["pairs"] = pts.values.sumOf { it.size }
     // --dump-pts=<file>: "var<TAB>alloc" vertex-id pairs of the solver's result (for external comparisons, M6/M7)
     own.firstOrNull { it.startsWith("--dump-pts=") }?.substringAfter("=")?.let { path ->
-        File(path).bufferedWriter().use { w -> pts?.forEach { (v, os) -> os.forEach { o -> w.write("$v\t$o\n") } } }
+        dumpPairs(path, pts)
     }
     // --dump-pts-desc=<file>: the same pairs with node descriptions (debugging, M14), only for the queried variables if any
     own.firstOrNull { it.startsWith("--dump-pts-desc=") }?.substringAfter("=")?.let { path ->
@@ -438,4 +443,10 @@ fun main(args: Array<String>) {
     }
     emit()
     exitProcess(0) // Qilin/Soot may leave non-daemon threads
+}
+
+private fun dumpPairs(path: String, pairs: Map<Int, Set<Int>>?) {
+    File(path).bufferedWriter().use { w ->
+        pairs?.forEach { (v, os) -> os.forEach { o -> w.write("$v\t$o\n") } }
+    }
 }
