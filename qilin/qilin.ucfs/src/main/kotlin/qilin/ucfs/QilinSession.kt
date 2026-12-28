@@ -8,6 +8,11 @@ import qilin.core.PTA
 import qilin.core.PTAScene
 import qilin.pta.PTAConfig
 import qilin.pta.tools.DebloatedPTA
+import qilin.pta.tools.StagedPTA
+import qilin.pta.tools.SelectxPTA
+import qilin.pta.toolkits.selectx.G
+import qilin.pta.toolkits.selectx.L
+import qilin.pta.toolkits.selectx.O
 import soot.options.Options
 
 /**
@@ -39,13 +44,25 @@ object QilinSession {
         PTAScene.junitReset()
         val (p, debloat) = patternOf(pattern)
         val cfg = PTAConfig.v().ptaConfig
+        val mergeHeap = cfg.mergeHeap
         cfg.ptaPattern = p
         cfg.ptaName = p.toString()
         cfg.ctxDebloating = debloat != null
         if (debloat != null) cfg.debloatApproach = debloat
         try {
             val pta = PTAFactory.createPTA(p)
-            pta.pureRun()
+            // Staged analyses populate their context selectors in preAnalysis().
+            if (pta is StagedPTA) {
+                require(!cfg.preAnalysisOnly) { "A context oracle requires the main analysis" }
+                if (pta is SelectxPTA) {
+                    clearSelectxGraph()
+                    try {
+                        pta.run()
+                    } finally {
+                        clearSelectxGraph()
+                    }
+                } else pta.run()
+            } else pta.pureRun()
             // DebloatedPTA keeps the solved analysis in its base PTA (its own PAG stays empty): return that one
             if (pta is DebloatedPTA) {
                 val f = DebloatedPTA::class.java.getDeclaredField("basePTA").also { it.isAccessible = true }
@@ -53,8 +70,18 @@ object QilinSession {
             }
             return pta
         } finally {
+            cfg.mergeHeap = mergeHeap
             cfg.ctxDebloating = false
         }
+    }
+
+    // Selectx uses process-wide maps. A second oracle must only visit its own pre-analysis.
+    private fun clearSelectxGraph() {
+        G.g2GN.clear()
+        G.g2GP.clear()
+        L.l2LN.clear()
+        L.l2LP.clear()
+        O.o2O.clear()
     }
 
     /**
