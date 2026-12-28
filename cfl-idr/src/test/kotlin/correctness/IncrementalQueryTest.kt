@@ -160,7 +160,7 @@ class IncrementalQueryTest {
 		edge(4, "op--9", 14)
 		edge(14, "cp--9", 15)
 		val copy = NeutralCopies.create(graph, sources, false)!!
-		assertEquals(setOf(3, 5, 6, 8, 9), graph.vertices - copy.graph.vertices)
+		assertEquals(setOf(3, 5, 6, 8, 9, 12), graph.vertices - copy.graph.vertices)
 		val fields = NeutralCopies.create(graph, sources, true)!!
 		assertEquals(setOf(14, 15), copy.graph.vertices - fields.graph.vertices)
 		for (mode in CallBoundary.values()) checkGraph(graph, mode)
@@ -233,4 +233,39 @@ class IncrementalQueryTest {
 		assertEquals(first.paths, again.paths)
 		assertEquals(snapshot(first.graph), snapshot(again.graph))
 	}
+
+	@Test
+	fun alphaSharesNormalCyclesButChecksInternalCallsAndFieldParity() {
+		val graph = Graph()
+		for (v in 0..8) graph.addVertex(v)
+		fun edge(a: Int, s: String, b: Int) = graph.addEdge(a, TerminalInputLabel(Term(s)), b)
+		edge(0, "normal", 2)
+		edge(1, "normal", 2)
+		edge(2, "normal", 3)
+		edge(3, "normal", 2)
+		edge(3, "op--9", 2)
+		edge(3, "cp--9", 3)
+		edge(2, "ob--1", 4)
+		edge(4, "cb--1", 2)
+		edge(2, "op--9", 5)
+		edge(5, "cp--8", 2)
+		edge(5, "cp--8", 6)
+		edge(4, "normal", 7)
+		edge(7, "ob--1", 8)
+		val projection = NeutralCopies.create(graph, sources, false)!!.graph
+		assertTrue(2 in projection.vertices && 3 !in projection.vertices)
+		assertTrue(4 in projection.vertices && 5 in projection.vertices)
+		val phase = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+		for (step in 0..1) {
+			val actual = phase.parse(graph)
+			val ref = reference(graph, true, CallBoundary.PARTIAL)
+			assertEquals(ref.paths, actual.paths)
+			assertEquals(snapshot(ref.graph), snapshot(actual.graph))
+			assertTrue(actual.paths.none { it.target == 4 })
+			assertTrue("5 cp--8 6" !in snapshot(actual.graph))
+			checkGraph(graph, CallBoundary.PARTIAL)
+			if (step == 0) graph.edges.getValue(3).removeAll { it.label.toString() == "normal" }
+		}
+	}
+
 }

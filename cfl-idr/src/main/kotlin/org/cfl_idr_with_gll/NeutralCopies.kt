@@ -61,7 +61,7 @@ internal class NeutralCopies private constructor(
     }
 
     companion object {
-        private fun neutral(label: ITerminal, callsNeutral: Boolean): Boolean {
+        internal fun neutral(label: ITerminal, callsNeutral: Boolean): Boolean {
             val s = (label as? Term<*>)?.value as? String ?: return false
             return s == "normal" || callsNeutral && (s.startsWith("op--") || s.startsWith("cp--"))
         }
@@ -78,7 +78,7 @@ internal class NeutralCopies private constructor(
                     incoming[to] = Origin(from, edge.label.terminal, to)
                 }
             }
-            if (incoming.isEmpty()) return null
+            if (incoming.isEmpty() && callsNeutral) return null
             // Grow only from roots. Candidate cycles and their descendants stay intact.
             val children = incoming.values.groupBy({ it.from }, { it.to })
             val roots = HashMap<Int, Int>()
@@ -94,8 +94,19 @@ internal class NeutralCopies private constructor(
                 }
                 members[root] = all
             }
-            if (roots.isEmpty()) return null
             incoming.keys.retainAll(roots.keys)
+            if (!callsNeutral) {
+                val components = neutralComponents(input, starts, roots, incoming.keys)
+                for ((v, representative) in components) {
+                    roots[v] = representative
+                    for (child in members[v].orEmpty()) roots[child] = representative
+                }
+                if (components.isNotEmpty()) {
+                    members.clear()
+                    members.putAll(roots.keys.groupBy { roots.getValue(it) })
+                }
+            }
+            if (roots.isEmpty()) return null
             val graph = CopyGraph()
             val originals = HashMap<Origin, MutableList<Origin>>()
             for (v in input.vertices) if (v !in roots) graph.addVertex(v)
@@ -103,13 +114,15 @@ internal class NeutralCopies private constructor(
             for ((from, edges) in input.edges) {
                 val root = roots[from] ?: from
                 for (e in edges) {
-                    val to = e.targetVertex
-                    if (to in roots) continue
+                    // Only unique incoming copies disappear. Internal SCC
+                    // edges stay as labelled loops with all original witnesses.
+                    if (e.targetVertex in incoming) continue
+                    val to = roots[e.targetVertex] ?: e.targetVertex
                     val key = Origin(root, e.label.terminal, to)
                     originals.getOrPut(key) {
                         graph.addEdge(root, e.label, to)
                         ArrayList(1)
-                    }.add(Origin(from, e.label.terminal, to))
+                    }.add(Origin(from, e.label.terminal, e.targetVertex))
                 }
             }
             return NeutralCopies(graph, incoming, members, originals)
