@@ -129,7 +129,7 @@ internal class QueryPhase(
 		}
 		starts.forEach(graph::addStartVertex)
 		val active = parser ?: run {
-			buildParser(calls, fields, partialLabels(graph)).also { parser = it }
+			buildParser(calls, fields, partialLabels(graph), input.javaClass == InputGraph::class.java).also { parser = it }
 		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha)
@@ -181,7 +181,12 @@ internal class QueryPhase(
 		return PartialLabels(reset, transfer)
 	}
 
-	private fun buildParser(calls: List<String>, fields: List<String>, labels: PartialLabels): QueryParser {
+	private fun buildParser(
+		calls: List<String>,
+		fields: List<String>,
+		labels: PartialLabels,
+		explicit: Boolean
+	): QueryParser {
 		val format = DefaultTerminalFormat
 		val grammar = when {
 			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, labels)
@@ -189,7 +194,9 @@ internal class QueryPhase(
 			// Omitted boundary calls may have either parity.
 			else -> dyckBetaGrammar(format, calls, fields, labels)
 		}
-		if (alpha && boundary == CallBoundary.PARTIAL) {
+		// Transfers already recurse at the end of the outer beta rule.
+		// AllEnds checks each graph and keeps ordinary returns inside fields.
+		if (boundary == CallBoundary.PARTIAL && (alpha || explicit && labels.transfer)) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
 			return QueryParser(session::parse)
 		}
