@@ -13,6 +13,8 @@ internal class GllPositions {
     var bits: BitSet? = null
         private set
 
+    fun isEmpty() = count == 0
+
     fun contains(v: Int) = bits?.get(v) ?: sparse?.contains(v) ?: (first == v)
 
     fun add(v: Int) {
@@ -77,6 +79,19 @@ internal class GllPositions {
             values != null -> for (v in values) action(v)
             first >= 0 -> action(first)
         }
+    }
+
+    fun include(other: GllPositions, scratch: BitSet) {
+        val dense = other.bits
+        if (dense == null) {
+            other.each(::add)
+            return
+        }
+        scratch.clear()
+        scratch.or(dense)
+        val old = bits
+        if (old != null) scratch.andNot(old) else each(scratch::clear)
+        if (!scratch.isEmpty) addDisjoint(scratch, scratch.cardinality())
     }
 
     fun intersects(other: GllPositions): Boolean {
