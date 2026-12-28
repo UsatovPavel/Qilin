@@ -33,7 +33,7 @@ internal object ImpossibleStore {
 
     private fun candidate(pta: PTA, pag: ImportedGraph, id: Int, node: LocalVarNode, cast: CastExpr): Candidate? {
         val method = node.method ?: return null
-        if (!method.declaringClass.isApplicationClass || !method.hasActiveBody()) return null
+        if (!method.isDeclared || !method.declaringClass.isApplicationClass || !method.hasActiveBody()) return null
         val units = method.activeBody.units
         val assign = units.singleOrNull { it is AssignStmt && it.rightOp === cast } as? AssignStmt ?: return null
         val store = units.getSuccOf(assign) as? AssignStmt ?: return null
