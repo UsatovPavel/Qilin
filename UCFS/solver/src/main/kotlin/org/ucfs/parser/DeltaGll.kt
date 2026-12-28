@@ -12,6 +12,8 @@ import org.ucfs.rsm.symbol.Nonterminal
 import java.util.BitSet
 import java.util.IdentityHashMap
 
+private const val MIN_INDEXED_DEGREE = 64
+
 /**
  * GLL for a fixed RSM with UCFS's fictitious start. A row is a set of descriptors
  * with the same GSS node and RSM state. A return alternative in the packed forest
@@ -150,6 +152,9 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         lookup: ITerminalIndexedInputGraph<V, L>?
     ) {
         private val indexed = lookup?.let { IndexedTerminalEdges(it) }
+        // A vertex can have different edges on the next update. Only plain
+        // InputGraph promises the same physical list throughout this pass.
+        private val outgoing = HashMap<Int, Map<ITerminal?, List<Edge<V, L>>>>()
         private val agenda = Agenda()
         private val created = ArrayList<Call>()
         private val lookahead = IdentityHashMap<RsmState, GllPositions>()
@@ -220,7 +225,15 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     indexed?.forEachAdditional(u, state, physical) { edge, transition, label ->
                         step(row, pos, label, id(edge.targetVertex), transition.destinationState)
                     }
-                    for (edge in physical) {
+                    val candidates = if (index.size == 1 && physical.size >= MIN_INDEXED_DEGREE &&
+                        graph.javaClass == InputGraph::class.java
+                    ) {
+                        val buckets = outgoing.getOrPut(pos) { physical.groupBy { it.label.terminal } }
+                        buckets[index.keys.first()].orEmpty()
+                    } else {
+                        physical
+                    }
+                    for (edge in candidates) {
                         val label = edge.label.terminal ?: continue
                         val next = index[label] ?: continue
                         step(row, pos, label, id(edge.targetVertex), next)
