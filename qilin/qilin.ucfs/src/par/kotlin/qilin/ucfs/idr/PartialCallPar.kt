@@ -11,8 +11,13 @@ class PartialCallPar : ParSolver {
         require(export.encoding == IdrExport.Encoding.VF) { "Partial calls require the ordinary VF export" }
         val objects = export.pag.graph.allocIds().toSet()
         val edges = FieldBases.expand(export.vertexCount, objects, export.edges)
+        return solve(export, 2 * export.vertexCount, edges)
+    }
+
+    internal fun solve(export: IdrExport, count: Int, edges: List<IdrExport.IdrEdge>): Map<Int, Set<Int>> {
+        val objects = export.pag.graph.allocIds().toSet()
         val graph = InputGraph<Int, TerminalInputLabel>()
-        for (v in 0 until 2 * export.vertexCount) graph.addVertex(v)
+        for (v in 0 until count) graph.addVertex(v)
         val labels = HashMap<String, TerminalInputLabel>()
         for ((from, to, label) in edges) {
             graph.addEdge(from, labels.getOrPut(label) { TerminalInputLabel(Term(label)) }, to)

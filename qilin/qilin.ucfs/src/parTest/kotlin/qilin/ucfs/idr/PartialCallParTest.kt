@@ -36,7 +36,35 @@ class PartialCallParTest {
             val paths = getQueryMROverApproxStreaming(graph, vertices("src"), vertices("sink"))
             val expected = IdrRun.pointsTo(old, paths.mapTo(HashSet()) { it.source to it.target })
             assertTrue(expected.isNotEmpty(), program)
-            assertEquals(expected, solver.pointsTo(vf), program)
+            val n = vf.vertexCount
+            assertEquals(expected, (solver as PartialCallPar).solve(vf, n, vf.edges), program)
+
+            val actual = solver.pointsTo(vf)
+            for ((v, objs) in expected) assertTrue(actual[v].orEmpty().containsAll(objs), program)
+            // Compare both grammars on the same expanded graph. Inverse calls introduce
+            // new returning sites, so the original VFPB boundary labels are insufficient.
+            val objects = pag.graph.allocIds().toSet()
+            val variables = pag.graph.varIds().toSet()
+            val expanded = FieldBases.expand(n, objects, vf.edges)
+            val explicit = InputGraph<Int, TerminalInputLabel>()
+            for (v in 0 until 3 * n) explicit.addVertex(v)
+            fun edge(u: Int, label: String, v: Int) = explicit.addEdge(u, TerminalInputLabel(Term(label)), v)
+            for ((u, v, label) in expanded) edge(u, label, v)
+            val sites = expanded.map { it.label }.filter { it.startsWith("op--") }.toSet()
+            val returns = expanded.map { it.label }.filter { it.startsWith("cp--") }.toSet()
+            val shift = 2 * n
+            for (o in objects) {
+                edge(shift + o, "normal", o)
+                for (site in returns) edge(shift + o, "op--" + site.drop(4), shift + o)
+            }
+            for (v in variables) {
+                edge(v, "normal", shift + v)
+                for (site in sites) edge(shift + v, "cp--" + site.drop(4), shift + v)
+            }
+            val answers = getQueryMROverApproxStreaming(explicit,
+                objects.mapTo(HashSet()) { it + shift }, variables.mapTo(HashSet()) { it + shift })
+            val byVariable = answers.groupBy({ it.target - shift }, { it.source - shift })
+            assertEquals(byVariable.mapValues { it.value.toSet() }, actual, program)
         }
     }
 }
