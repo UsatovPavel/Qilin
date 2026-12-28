@@ -38,6 +38,14 @@ internal class MultiArrayOrigins(pta: PTA) {
         }
     }
 
+    fun unmatched(mapped: Map<Any, Any>): List<String> = buildList {
+        for (site in sites.values.filterNotNull()) {
+            for ((dimension, expr) in site.expressions.withIndex()) {
+                if (expr !in mapped) add("method=${site.method} unit=${site.index} dimension=$dimension type=${site.types[dimension]}")
+            }
+        }
+    }
+
     fun match(other: MultiArrayOrigins): Map<Any, Any> {
         val result = IdentityHashMap<Any, Any>()
         for ((statement, a) in sites) {

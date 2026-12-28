@@ -135,6 +135,8 @@ fun main(args: Array<String>) {
     val sparkMetrics = if (metrics) phase("sparkMetrics") { PointsToSetsImport.qilinMetrics(pta) } else emptyMap()
     // Spark's sets are read once, before anything is imported into Qilin's PAG: every later comparison uses this snapshot
     // (reading reachingObjects after an import would compare a result with itself)
+    // Injection clears the PAG context map, so snapshot synthetic levels before importing any results.
+    val sparkArrayOrigins = if (csOracle) MultiArrayOrigins(pta) else null
     val sparkSnap: Map<Int, Set<Int>> = if (checkSpark || csOracle) SparkCompare.sparkSets(pta, pag) else emptyMap()
     for ((k, v) in sparkMetrics) stats["spark " + k.trimEnd(':')] = v
 
@@ -207,7 +209,7 @@ fun main(args: Array<String>) {
     fun csClassify(pats: String, sets: Map<String, Map<Int, Set<Int>>>, withMetrics: Boolean = metrics, vars: Collection<Int> = g.varIds()) {
         val spark = sparkSnap
         val root = SparkCompare.rootId(pta, pag)
-        val sparkArrays = MultiArrayOrigins(pta)
+        val sparkArrays = checkNotNull(sparkArrayOrigins)
         val byNew = HashMap<Any, Int>()
         for (o in g.allocIds()) (pag.nodes[o] as? qilin.core.pag.AllocNode)?.newExpr?.let { byNew[it] = o }
         val metricsBefore = LinkedHashMap<String, Map<String, String>>()
@@ -216,29 +218,56 @@ fun main(args: Array<String>) {
         // makes that oracle's verdict unknown for that variable (never "absent in the oracle"); verdicts are kept per oracle
         val unknownBy = LinkedHashMap<String, Set<Int>>()
         val oracles = LinkedHashMap<String, Map<Int, Set<Int>>>()
-        for (pat in pats.split(",").filter { it.isNotBlank() }) {
-            val pta2 = phase("csOracle_$pat") { QilinSession.runPattern(pat) }
-            val oracleArrays = MultiArrayOrigins(pta2)
-            val locals = sparkArrays.match(oracleArrays)
-            val allocations = oracleArrays.match(sparkArrays)
-            val cs = HashMap<Int, Set<Int>>()
-            val unknown = HashSet<Int>()
-            var unmappedVars = 0; var unmappedObjs = 0
-            for (v in g.varIds()) {
-                val n = pag.nodes[v] as? qilin.core.pag.VarNode ?: continue
-                val n2 = pta2.pag.findValNode(locals[n.variable] ?: n.variable)
-                if (n2 == null) { unmappedVars++; unknown.add(v); continue }
-                val objs = HashSet<Int>()
-                for (a in pta2.reachingObjects(n2).toCIPointsToSet().toCollection()) {
-                    val o = byNew[allocations[a.newExpr] ?: a.newExpr]
-                    if (o == null) { unmappedObjs++; unknown.add(v) } else objs.add(o)
+        out?.let { File(it, "cs-unmapped.tsv").also { f -> f.parentFile.mkdirs() }.bufferedWriter() }.use { writer ->
+            writer?.appendLine("pattern\tside\tkind\tid\tdescription")
+            for (pat in pats.split(",").filter { it.isNotBlank() }) {
+                val pta2 = phase("csOracle_$pat") { QilinSession.runPattern(pat) }
+                val oracleArrays = MultiArrayOrigins(pta2)
+                val locals = sparkArrays.match(oracleArrays)
+                val allocations = oracleArrays.match(sparkArrays)
+                val seen = if (writer != null) HashSet<qilin.core.pag.ValNode>() else null
+                fun issue(side: String, kind: String, id: Int?, node: Any) {
+                    val text = node.toString().replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+                    writer?.appendLine("$pat\t$side\t$kind\t${id ?: "-"}\t$text")
                 }
-                cs[v] = objs
+                if (writer != null) {
+                    for (site in sparkArrays.unmatched(locals)) issue("spark", "level", null, site)
+                    for (site in oracleArrays.unmatched(allocations)) issue("oracle", "level", null, site)
+                }
+                val cs = HashMap<Int, Set<Int>>()
+                val unknown = HashSet<Int>()
+                var unmappedVars = 0; var unmappedObjs = 0
+                for (v in g.varIds()) {
+                    val n = pag.nodes[v] as? qilin.core.pag.VarNode ?: continue
+                    val n2 = pta2.pag.findValNode(locals[n.variable] ?: n.variable)
+                    if (n2 == null) {
+                        unmappedVars++
+                        unknown.add(v)
+                        if (writer != null) issue("spark", "variable", v, n)
+                        continue
+                    }
+                    seen?.add(n2)
+                    val objs = HashSet<Int>()
+                    for (a in pta2.reachingObjects(n2).toCIPointsToSet().toCollection()) {
+                        val o = byNew[allocations[a.newExpr] ?: a.newExpr]
+                        if (o == null) {
+                            unmappedObjs++
+                            unknown.add(v)
+                            if (writer != null) issue("oracle", "allocation", a.number, "sparkVar=$v $a")
+                        } else objs.add(o)
+                    }
+                    cs[v] = objs
+                }
+                if (seen != null) {
+                    for (node in pta2.pag.valNodes) {
+                        if (node is qilin.core.pag.VarNode && node !in seen) issue("oracle", "variable", node.number, node)
+                    }
+                }
+                stats["csOracle"] = pats; stats["cs_${pat}_unmappedVars"] = unmappedVars; stats["cs_${pat}_unmappedObjs"] = unmappedObjs
+                stats["cs_${pat}_unknownVars"] = unknown.size
+                if (pats == pat) { stats["csUnmappedVars"] = unmappedVars; stats["csUnmappedObjs"] = unmappedObjs } // M7 names
+                oracles[pat] = cs; unknownBy[pat] = unknown
             }
-            stats["csOracle"] = pats; stats["cs_${pat}_unmappedVars"] = unmappedVars; stats["cs_${pat}_unmappedObjs"] = unmappedObjs
-            stats["cs_${pat}_unknownVars"] = unknown.size
-            if (pats == pat) { stats["csUnmappedVars"] = unmappedVars; stats["csUnmappedObjs"] = unmappedObjs } // M7 names
-            oracles[pat] = cs; unknownBy[pat] = unknown
         }
         val unknownVars = unknownBy.values.fold(null as Set<Int>?) { acc, u -> acc?.intersect(u) ?: u } ?: emptySet() // unknown for every oracle
         stats["csUnknownVars"] = unknownVars.size
