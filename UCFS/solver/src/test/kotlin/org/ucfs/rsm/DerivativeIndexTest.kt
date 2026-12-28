@@ -1,0 +1,61 @@
+package org.ucfs.rsm
+
+import org.junit.jupiter.api.Test
+import org.ucfs.grammar.combinator.regexp.*
+import org.ucfs.rsm.symbol.Term
+import kotlin.random.Random
+import kotlin.test.assertEquals
+
+class DerivativeIndexTest {
+    @Test
+    fun preserveDerivativeStructureAndOriginalAlphabetOrder() {
+        val random = Random(501)
+        val atoms = listOf(Epsilon, Empty, Term("a"), Term("b"), Term("c"), Nt())
+        fun generate(depth: Int): Regexp {
+            if (depth == 0) return atoms.random(random)
+            val a = generate(depth - 1)
+            return when (random.nextInt(3)) {
+                0 -> a or generate(depth - 1)
+                1 -> a * generate(depth - 1)
+                else -> a.many
+            }
+        }
+        repeat(400) {
+            val root = generate(4)
+            val order = root.getAlphabet()
+            val index = DerivativeIndex(root)
+            for (r in listOf(root) + order.map { root.derive(it) }) {
+                val expected = order.map { it to r.derive(it) }.filter { it.second != Empty }
+                assertEquals(expected, index.transitions(r))
+            }
+        }
+    }
+
+    @Test
+    fun repeatedLabelsStillProduceBothAlternatives() {
+        val a = Term("a")
+        val b = Term("b")
+        val rule = (a * b) or (b * a) or (a * a)
+        val index = DerivativeIndex(rule)
+        assertEquals(listOf(a to (b or a), b to a), index.transitions(rule))
+        assertEquals(listOf(a to Epsilon, b to Epsilon), index.transitions(b or a))
+    }
+
+    @Test
+    fun customDerivedSymbolsCanMatchLabelsOutsideTheirOwnAlphabet() {
+        val b = Term("b")
+        val a = object : DerivedSymbol {
+            override fun derive(symbol: DerivedSymbol) = if (symbol == b) Epsilon else Empty
+        }
+        assertEquals(listOf(b to Epsilon), DerivativeIndex(a or b).transitions(a))
+    }
+
+    @Test
+    fun longLeftAssociatedAlternationDoesNotCopyGrowingSets() {
+        var root: Regexp = Empty
+        for (i in 0 until 25_000) root = root or Term(i)
+        val steps = DerivativeIndex(root).transitions(root)
+        assertEquals(25_000, steps.size)
+        assertEquals(Term(24_999) to Epsilon, steps.last())
+    }
+}

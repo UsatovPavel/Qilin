@@ -1,6 +1,5 @@
 package org.ucfs.rsm
 
-import org.ucfs.grammar.combinator.regexp.Empty
 import org.ucfs.grammar.combinator.regexp.Nt
 import org.ucfs.grammar.combinator.regexp.Regexp
 import org.ucfs.rsm.symbol.ITerminal
@@ -55,7 +54,7 @@ data class RsmState(
         val regexpToRsmState = HashMap<Regexp, RsmState>()
         regexpToRsmState[rsmDescription] = this
 
-        val alphabet = rsmDescription.getAlphabet()
+        val derivatives = DerivativeIndex(rsmDescription)
 
         regexpToProcess.add(rsmDescription)
 
@@ -63,25 +62,22 @@ data class RsmState(
             val regexp = regexpToProcess.pop()
             val state = regexpToRsmState[regexp]
 
-            for (symbol in alphabet) {
-                val newState = regexp.derive(symbol)
-                if (newState !is Empty) {
-                    if (!regexpToRsmState.containsKey(newState)) {
-                        regexpToProcess.add(newState)
+            for ((symbol, newState) in derivatives.transitions(regexp)) {
+                if (!regexpToRsmState.containsKey(newState)) {
+                    regexpToProcess.add(newState)
+                }
+                val destinationState = regexpToRsmState.getOrPut(newState) { getNewState(newState) }
+
+                when (symbol) {
+                    is ITerminal -> {
+                        state?.addEdge(symbol, destinationState)
                     }
-                    val destinationState = regexpToRsmState.getOrPut(newState) { getNewState(newState) }
 
-                    when (symbol) {
-                        is ITerminal -> {
-                            state?.addEdge(symbol, destinationState)
+                    is Nt -> {
+                        if (!symbol.isInitialized()) {
+                            throw IllegalArgumentException("Not initialized Nt used in description of \"${symbol.nonterm.name}\"")
                         }
-
-                        is Nt -> {
-                            if (!symbol.isInitialized()) {
-                                throw IllegalArgumentException("Not initialized Nt used in description of \"${symbol.nonterm.name}\"")
-                            }
-                            state?.addEdge(symbol.nonterm, destinationState)
-                        }
+                        state?.addEdge(symbol.nonterm, destinationState)
                     }
                 }
             }
