@@ -233,4 +233,35 @@ class IncrementalQueryTest {
 		assertEquals(first.paths, again.paths)
 		assertEquals(snapshot(first.graph), snapshot(again.graph))
 	}
+
+	@Test
+	fun oneSidedCallSitesStayAvailableAtBothBoundaries() {
+		val phase = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+		fun compare(vararg labels: String): Set<Path<Int>> {
+			val graph = Graph()
+			for (v in 0..4) graph.addVertex(v)
+			for ((i, label) in labels.withIndex()) graph.addEdge(i, TerminalInputLabel(Term(label)), i + 1)
+			val expected = reference(graph, true, CallBoundary.PARTIAL)
+			val actual = phase.parse(graph)
+			assertEquals(expected.paths, actual.paths)
+			assertEquals(snapshot(expected.graph), snapshot(actual.graph))
+			return actual.paths
+		}
+		assertTrue(Path(0, 3) in compare("op--a", "normal", "normal"))
+		assertTrue(Path(0, 3) in compare("cp--b", "normal", "normal"))
+		assertTrue(Path(0, 3) in compare("cp--b", "op--a", "normal"))
+		assertTrue(Path(0, 3) !in compare("op--a", "cp--b", "normal"))
+		// The same alphabet gains a physical mate after the first parse.
+		assertTrue(Path(0, 4) in compare("op--a", "op--b", "cp--b", "cp--a"))
+		assertTrue(Path(0, 3) in compare("op--a", "op--b", "cp--b"))
+		val graph = Graph()
+		graph.addEdge(0, TerminalInputLabel(Term("op--a")), 2)
+		graph.addEdge(2, TerminalInputLabel(Term("cp--b")), 3)
+		assertTrue(pairedCalls(graph, listOf("b", "a")).isEmpty())
+		graph.addEdge(1, TerminalInputLabel(Term("cp--a")), 4)
+		assertEquals(listOf("a"), pairedCalls(graph, listOf("b", "a")))
+		val mask = CallLoopInputGraph()
+		mask.addCallLoops(3, false, BitSet().apply { set(2) })
+		assertEquals(listOf("2"), pairedCalls(mask, listOf("2")))
+	}
 }

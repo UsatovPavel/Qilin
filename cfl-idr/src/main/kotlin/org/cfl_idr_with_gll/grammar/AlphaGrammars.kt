@@ -79,7 +79,8 @@ internal fun dyckAlphaGrammarKParity(
 	parenthesesIds: List<String>,
 	bracketsIds: List<String>,
 	k: Int,
-	boundary: CallBoundary = CallBoundary.BALANCED
+	boundary: CallBoundary = CallBoundary.BALANCED,
+	pairedIds: List<String> = parenthesesIds
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -142,7 +143,8 @@ internal fun dyckAlphaGrammarKParity(
 				// Rules for PARENTHESES - Alpha (Eq 11 + 14)
 				// Parentheses are transparent (do not add their parity) and contain a substring.
 				// Rule: Target -> ( Inner ) * Next, where Target = Inner ^ Next
-				for (parId in parenthesesIds) {
+				// Single boundary tokens still use every ID in parenthesesIds.
+				for (parId in pairedIds) {
 					val open = Term(terminalFormat.generateLabel(BracketType.Parentheses, parId, true))
 					val close = Term(terminalFormat.generateLabel(BracketType.Parentheses, parId, false))
 

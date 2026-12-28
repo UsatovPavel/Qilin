@@ -110,6 +110,9 @@ internal class QueryPhase(
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
 	private var parser: DeltaGll<Int, TerminalInputLabel>? = null
+	private var callIds = emptySet<String>()
+	private var fieldIds = emptySet<String>()
+	private var pairedIds = emptySet<String>()
 
 	fun parse(input: QueryGraph): QuerySummary {
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
@@ -118,14 +121,16 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: buildParser(calls, fields).also { parser = it }
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val ordinary = input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+		val paired = if (alpha && ordinary) pairedCalls(graph, calls) else calls
+		val active = session(calls, fields, paired)
+		val copies = if (ordinary) {
 			NeutralCopies.create(graph, starts, !alpha)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (ordinary) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
@@ -159,15 +164,26 @@ internal class QueryPhase(
 		return QuerySummary(paths, witnesses)
 	}
 
-	private fun buildParser(calls: List<String>, fields: List<String>): DeltaGll<Int, TerminalInputLabel> {
+	private fun session(calls: List<String>, fields: List<String>, paired: List<String>): DeltaGll<Int, TerminalInputLabel> {
+		// Deletions can only disable existing productions. A new physical
+		// mate may instead enable a production without changing the alphabet.
+		val cached = parser
+		if (cached != null && callIds.containsAll(calls) && fieldIds.containsAll(fields) && pairedIds.containsAll(paired)) {
+			return cached
+		}
 		val format = DefaultTerminalFormat
 		val grammar = when {
-			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary)
+			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, paired)
 			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
 			// Omitted boundary calls may have either parity.
 			else -> dyckBetaGrammar(format, calls, fields)
 		}
-		return DeltaGll(grammar.rsm)
+		val next = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
+		callIds = calls.toHashSet()
+		fieldIds = fields.toHashSet()
+		pairedIds = if (paired === calls) callIds else paired.toHashSet()
+		parser = next
+		return next
 	}
 }
 
@@ -204,4 +220,14 @@ internal fun equivalentStarts(graph: QueryGraph, starts: Set<Int>): Map<Int, Lis
 		}
 	}
 	return groups
+}
+
+/** Synthetic alphabet mates cannot provide the two real edges of a matched call. */
+internal fun pairedCalls(graph: QueryGraph, calls: List<String>): List<String> {
+	if (graph.javaClass != InputGraph::class.java || calls.isEmpty()) return calls
+	val physical = HashSet<String>()
+	for (edges in graph.edges.values) {
+		for (edge in edges) physical.add(edge.label.toString())
+	}
+	return calls.filter { id -> "op--$id" in physical && "cp--$id" in physical }
 }
