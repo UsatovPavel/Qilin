@@ -72,6 +72,22 @@ class NeutralOriginsTest {
     }
 
     @Test
+    fun identicalExternalSetsOnlyConsumeTheBudgetOnce() {
+        val entries = (100..119).flatMap { v ->
+            listOf(Arc(0, "normal", v), Arc(v, "normal", 200), Arc(v, "normal", 201))
+        }
+        val joins = (202..241).flatMap { v ->
+            listOf(Arc(200, "normal", v), Arc(201, "normal", v))
+        }
+        val g = graph(entries + joins)
+        for (v in 100..241) g.addVertex(v)
+        val parser = QueryParser { core, _, _ ->
+            assertEquals(setOf(200), core.vertices.intersect((200..241).toSet()))
+        }
+        parser.neutralOrigins().parse(g, { _, _ -> }, { _, _, _ -> })
+    }
+
+    @Test
     fun skipQuadraticOriginSetsBeforeProjectingEvenOneTwin() {
         val chain = (0 until 60).flatMap { i ->
             listOf(Arc(0, "normal", 100 + i), Arc(100 + i, "normal", 200 + i)) +
