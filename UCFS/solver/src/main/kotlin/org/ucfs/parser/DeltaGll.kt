@@ -358,7 +358,13 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             group.ids.include(parent.ids, scratch)
         }
 
-        fun sources() = owned ?: checkNotNull(inherited)
+        // All parents have already forwarded their sources in topological order.
+        fun takeSources(): SourceGroup {
+            val result = owned ?: checkNotNull(inherited)
+            owned = null
+            inherited = null
+            return result
+        }
     }
 
     /** Kosaraju on the productive GSS tail links. Calls in a cycle can all
@@ -408,7 +414,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         val groups = HashSet<SourceGroup>()
         for ((i, root) in roots.withIndex()) group[root]?.root(i)
         for (component in components) {
-            val sources = component.sources()
+            val sources = component.takeSources()
             for (call in component.members) {
                 for (row in call.finals) if (!row.known.isEmpty()) {
                     sources.ends.include(row.known, scratch)
