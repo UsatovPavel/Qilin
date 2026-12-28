@@ -85,19 +85,30 @@ private fun refineQueries(
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
 	if (sources.isEmpty() || targets.isEmpty()) return emptySet()
+	val pivot = if (onPhase == null && boundary == CallBoundary.PARTIAL) {
+		unionStart(graph, sources, targets)
+	} else {
+		null
+	}
 	val calls = QueryPhase(sources, targets, true, boundary, onPhase)
 	val fields = QueryPhase(sources, targets, false, boundary, onPhase)
 	var current = graph
 	while (true) {
 		val before = logicalEdgeCount(current)
-		val alpha = calls.parse(current)
+		val alpha = if (pivot == null) calls.parse(current) else calls.support(current, pivot)
 		if (alpha.paths.isEmpty()) return emptySet()
-		val beta = fields.parse(alpha.graph)
+		val beta = if (pivot == null) fields.parse(alpha.graph) else fields.support(alpha.graph, pivot)
 		if (beta.paths.isEmpty()) return emptySet()
 		// Each phase retains a subset of the input edges, including each mask bit.
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
-		if (after == before) return alpha.paths.commonPaths(beta.paths)
+		if (after == before) {
+			if (pivot == null) return alpha.paths.commonPaths(beta.paths)
+			// Projecting away the source does not commute with intersection.
+			val exactCalls = QueryPhase(sources, targets, true, boundary, null).parse(current)
+			val exactFields = QueryPhase(sources, targets, false, boundary, null).parse(alpha.graph)
+			return exactCalls.paths.commonPaths(exactFields.paths)
+		}
 		current = beta.graph
 	}
 }
@@ -117,25 +128,30 @@ internal class QueryPhase(
 ) {
 	private var parser: QueryParser? = null
 
-	fun parse(input: QueryGraph): QuerySummary {
+	fun support(input: QueryGraph, pivot: Int) = parseInternal(input, pivot)
+
+	fun parse(input: QueryGraph) = parseInternal(input, null)
+
+	private fun parseInternal(input: QueryGraph, pivot: Int?): QuerySummary {
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
+		val session = parser ?: run {
 			val reset = boundary == CallBoundary.PARTIAL &&
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
+		val active = if (pivot == null) session else session.withUnionStart(pivot)
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (pivot == null && input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
