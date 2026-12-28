@@ -149,16 +149,14 @@ internal class QueryPhase(
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
-			NeutralCopies.create(graph, starts, !alpha)
-		} else {
-			null
-		}
+		val physical = input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+		val copies = if (physical) NeutralCopies.create(graph, starts, !alpha) else null
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
-			equivalentStarts(graph, starts)
+		val groups = if (physical) equivalentStarts(graph, starts) else emptyMap()
+		val solver = if (physical && alpha && graph.vertices.all { it in targets || it in starts }) {
+			active.directAlphaInputs()
 		} else {
-			emptyMap()
+			active
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
@@ -169,9 +167,9 @@ internal class QueryPhase(
 				for (other in groups[from].orEmpty()) record(other, label, to)
 			}
 			if (copies != null) {
-				copies.expand(active, targets, answers, emit)
+				copies.expand(solver, targets, answers, emit)
 			} else {
-				active.parse(parsed, { from, to ->
+				solver.parse(parsed, { from, to ->
 					if (to in targets) answers.add(from, to)
 				}, emit)
 			}
