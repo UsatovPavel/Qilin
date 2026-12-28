@@ -1,10 +1,10 @@
 # Project documentation
 
 - [FLOW.md](FLOW.md)
-- [BENCHMARK.md](qilin.ucfs/BENCHMARK.md)
-- [INTEGRATIONS.md](qilin.ucfs/INTEGRATIONS.md)
+- [BENCHMARK.md](qilin.ucfs/docs/BENCHMARK.md)
+- [INTEGRATIONS.md](qilin.ucfs/docs/INTEGRATIONS.md)
 - [README.md](qilin.ucfs/README.md)
-- [REPORT_PROGRESS.md](qilin.ucfs/REPORT_PROGRESS.md)
+- [REPORT_PROGRESS.md](qilin.ucfs/docs/REPORT_PROGRESS.md)
 
 ## Documentation changes
 

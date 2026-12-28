@@ -177,7 +177,7 @@ Both Agapi runs read the same export. Agapi had 4,610 object inputs and 651 vari
 
 ## 2. Optimizations
 
-[FLOW.md](../FLOW.md) describes the changes. Each row compares the same graph with and without the named change. For three-program tests, the example shows one program and the last column gives the change in geometric mean JVM wall time across all three. Negative percentages mean less time. Results from different baselines do not add up.
+[FLOW.md](../../FLOW.md) describes the changes. Each row compares the same graph with and without the named change. For three-program tests, the example shows one program and the last column gives the change in geometric mean JVM wall time across all three. Negative percentages mean less time. Results from different baselines do not add up.
 
 ### Lower JVM wall time
 
