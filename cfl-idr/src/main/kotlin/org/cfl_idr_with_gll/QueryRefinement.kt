@@ -124,7 +124,13 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
+		val originalEdges = if (onPhase != null) logicalEdgeCount(graph) else 0L
 		val active = parser ?: run {
+			if (!alpha && boundary == CallBoundary.PARTIAL && fields.isNotEmpty() &&
+				input.javaClass == InputGraph::class.java
+			) {
+				pruneFieldMates(graph)
+			}
 			val reset = boundary == CallBoundary.PARTIAL &&
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
@@ -160,7 +166,7 @@ internal class QueryPhase(
 		onPhase?.accept(
 			QueryPhaseStats(
 				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
-				graph.vertices.size, logicalEdgeCount(graph), paths.size
+				graph.vertices.size, originalEdges, paths.size
 			)
 		)
 		return QuerySummary(paths, witnesses)
