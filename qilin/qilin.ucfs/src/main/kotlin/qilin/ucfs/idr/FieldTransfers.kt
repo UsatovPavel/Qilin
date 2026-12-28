@@ -1,6 +1,7 @@
 package qilin.ucfs.idr
 
 import qilin.core.PTA
+import qilin.util.PTAUtils
 import qilin.ucfs.graph.ImportedGraph
 import qilin.ucfs.idr.IdrExport.IdrEdge
 
@@ -15,20 +16,30 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
         val NONE = FieldTransfers(0, emptyList())
 
         fun build(pta: PTA, pag: ImportedGraph, edges: List<IdrEdge>, packed: Boolean): FieldTransfers {
-            val cache = HashMap<Int, Set<Int>>()
+            val cache = HashMap<Int, Set<Int>?>()
             return group(pag.nodes.size, edges, packed) { base ->
-                cache.getOrPut(base) {
+                if (base !in cache) {
                     val objects = pta.reachingObjects(pag.nodes[base]).toCIPointsToSet().toCollection()
-                    val ids = objects.mapTo(HashSet()) { pag.idOf(it) }
-                    if (-1 in ids) emptySet() else ids
+                    val ids = objects.filterNot { PTAUtils.isEmptyArray(it) }.mapTo(HashSet()) { pag.idOf(it) }
+                    // Null means unknown. A known zero-length array has no elements.
+                    cache[base] = if (objects.isEmpty() || -1 in ids) null else ids
                 }
+                cache[base]
             }
         }
 
-        internal fun group(n: Int, edges: List<IdrEdge>, packed: Boolean, bases: (Int) -> Set<Int>): FieldTransfers {
+        internal fun group(n: Int, edges: List<IdrEdge>, packed: Boolean, bases: (Int) -> Set<Int>?): FieldTransfers {
             val extra = LinkedHashSet<IdrEdge>()
             var next = n
-            fun connect(writes: Set<Int>, reads: Set<Int>) {
+            val products = ArrayList<Set<Int>>()
+            val rows = LinkedHashMap<Int, MutableList<Int>>()
+            fun register(writes: Set<Int>, reads: Set<Int>) {
+                if (writes.isEmpty() || reads.isEmpty()) return
+                val id = products.size
+                products.add(reads)
+                for (x in writes) rows.getOrPut(x) { ArrayList() }.add(id)
+            }
+            fun connect(writes: List<Int>, reads: Set<Int>) {
                 if (writes.isEmpty() || reads.isEmpty()) return
                 if (packed && writes.size.toLong() * reads.size > writes.size.toLong() + reads.size) {
                     val helper = next++
@@ -47,17 +58,24 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
                 for (edge in accesses) {
                     val store = edge.label.startsWith("ob--")
                     val ids = bases(if (store) edge.dst else edge.src)
+                    if (ids != null && ids.isEmpty()) continue
                     fun record(group: Accesses) {
                         if (store) group.writes.add(edge.src) else group.reads.add(edge.dst)
                     }
                     record(all)
-                    if (ids.isEmpty()) record(unknown)
-                    for (id in ids) record(known.getOrPut(id) { Accesses() })
+                    if (ids == null) record(unknown) else for (id in ids) record(known.getOrPut(id) { Accesses() })
                 }
                 // A missing receiver set cannot rule out aliasing on either side.
-                connect(unknown.writes, all.reads)
-                connect(all.writes, unknown.reads)
-                for (group in known.values) connect(group.writes, group.reads)
+                register(unknown.writes, all.reads)
+                register(all.writes, unknown.reads)
+                for (group in known.values) register(group.writes, group.reads)
+            }
+            // Equal product memberships imply identical successors. Partition the
+            // writes once so two products cannot charge for the same pair twice.
+            for ((ids, writes) in rows.entries.groupBy({ it.value }, { it.key })) {
+                val reads = LinkedHashSet<Int>()
+                for (id in ids) reads.addAll(products[id])
+                connect(writes, reads)
             }
             return FieldTransfers(next - n, extra.toList())
         }
