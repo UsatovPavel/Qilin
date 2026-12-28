@@ -86,28 +86,30 @@ internal fun refineQueries(
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
 	if (sources.isEmpty() || targets.isEmpty()) return emptySet()
-	val calls = QueryPhase(sources, targets, true, boundary, onPhase)
-	val fields = QueryPhase(sources, targets, false, boundary, onPhase)
-	val stable = graph.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+	// Only plain PARTIAL inputs start with fields. Masked edges and
+	// the other boundary conventions keep the original call-first order.
+	val fieldsFirst = graph.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+	val first = QueryPhase(sources, targets, !fieldsFirst, boundary, onPhase)
+	val second = QueryPhase(sources, targets, fieldsFirst, boundary, onPhase)
 	var current = graph
 	while (true) {
 		val before = logicalEdgeCount(current)
-		val alpha = parse(calls, current)
-		if (alpha.paths.isEmpty()) return emptySet()
+		val left = parse(first, current)
+		if (left.paths.isEmpty()) return emptySet()
 		// Compare raw phase inputs, before mate filtering. On a physical
 		// graph every returned edge is an input edge, duplicates removed.
-		val middle = if (stable) logicalEdgeCount(alpha.graph) else -1L
-		val beta = parse(fields, alpha.graph)
-		if (beta.paths.isEmpty()) return emptySet()
-		val after = logicalEdgeCount(beta.graph)
+		val middle = if (fieldsFirst) logicalEdgeCount(left.graph) else -1L
+		val right = parse(second, left.graph)
+		if (right.paths.isEmpty()) return emptySet()
+		val after = logicalEdgeCount(right.graph)
 		check(after <= before) { "query refinement introduced edges" }
-		if (after == before) return alpha.paths.commonPaths(beta.paths)
+		if (after == before) return left.paths.commonPaths(right.paths)
 		if (after == middle) {
-			onPhase?.accept(stableStats("alpha", beta.graph, sources, after, alpha.paths))
-			onPhase?.accept(stableStats("beta", beta.graph, sources, after, beta.paths))
-			return alpha.paths.commonPaths(beta.paths)
+			onPhase?.accept(stableStats(first.name, right.graph, sources, after, left.paths))
+			onPhase?.accept(stableStats(second.name, right.graph, sources, after, right.paths))
+			return left.paths.commonPaths(right.paths)
 		}
-		current = beta.graph
+		current = right.graph
 	}
 }
 
@@ -135,6 +137,7 @@ internal class QueryPhase(
 	private val boundary: CallBoundary,
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
+	val name = if (alpha) "alpha" else "beta"
 	private var parser: QueryParser? = null
 
 	fun parse(input: QueryGraph): QuerySummary {
@@ -179,7 +182,7 @@ internal class QueryPhase(
 		val paths = answers.build().withEquivalentStarts(groups)
 		onPhase?.accept(
 			QueryPhaseStats(
-				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
+				name, Collections.unmodifiableSet(starts),
 				graph.vertices.size, logicalEdgeCount(graph), paths.size
 			)
 		)

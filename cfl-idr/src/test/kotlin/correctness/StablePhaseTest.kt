@@ -29,9 +29,9 @@ class StablePhaseTest {
         var current = g
         var expected = emptySet<org.cfl_idr_with_gll.models.Path<Int>>()
         while (true) {
-            val a = alpha.parse(current)
+            val a = beta.parse(current)
             if (a.paths.isEmpty()) break
-            val b = beta.parse(a.graph)
+            val b = alpha.parse(a.graph)
             if (b.paths.isEmpty()) break
             if (count(b.graph) == count(current)) {
                 expected = a.paths.commonPaths(b.paths)
@@ -51,7 +51,28 @@ class StablePhaseTest {
     }
 
     @Test
-    fun unchangedBetaSkipsBothConfirmationsAndPreservesStatistics() {
+    fun fieldsRemoveConflictingAccessesBeforeCalls() {
+        val g = StableGraph()
+        g.link(0, "normal", 1)
+        g.link(0, "ob--f", 2)
+        g.link(2, "cb--g", 3)
+        g.link(0, "ob--g", 4)
+        g.link(4, "cb--f", 5)
+        val stats = mutableListOf<QueryPhaseStats>()
+        val inputs = mutableListOf<Int>()
+        val result = refineQueries(g, setOf(0), setOf(1, 3, 5), Consumer(stats::add), CallBoundary.PARTIAL) { p, input ->
+            inputs.add(input.edges.values.sumOf { it.size })
+            p.parse(input)
+        }
+        assertEquals(setOf(0 to 1), result.map { it.source to it.target }.toSet())
+        assertEquals(listOf(5, 1), inputs)
+        assertEquals(listOf("beta", "alpha", "beta", "alpha"), stats.map { it.phase })
+        assertEquals(listOf(5L, 1L, 1L, 1L), stats.map { it.logicalEdges })
+        assertEquals(1, compare(g, setOf(3, 5)))
+    }
+
+    @Test
+    fun unchangedAlphaSkipsBothConfirmationsAndPreservesStatistics() {
         val g = StableGraph()
         g.link(0, "normal", 1)
         g.link(0, "normal", 1)
@@ -60,15 +81,24 @@ class StablePhaseTest {
     }
 
     @Test
-    fun unchangedFirstAlphaDoesNotSkipFieldMatching() {
+    fun unchangedFirstBetaDoesNotSkipCallMatching() {
+        val g = StableGraph()
+        g.link(0, "normal", 1)
+        g.link(0, "op--1", 2)
+        g.link(2, "cp--2", 3)
+        assertEquals(4, compare(g))
+        assertEquals(2, compare(g, setOf(3)))
+    }
+
+    @Test
+    fun missingFieldReadLeavesOnlyTheDirectAssignment() {
         val g = StableGraph()
         g.link(0, "normal", 1)
         g.link(0, "ob--f", 2)
-        g.link(2, "cb--g", 3)
-        g.link(0, "ob--g", 4)
-        g.link(4, "cb--f", 5)
-        assertEquals(4, compare(g))
-        assertEquals(2, compare(g, setOf(3, 5)))
+        g.link(2, "ob--f", 1)
+        g.link(3, "cb--f", 4)
+        assertEquals(2, compare(g, setOf(1)))
+        assertEquals(1, compare(g, setOf(4)))
     }
 
     @Test
@@ -77,9 +107,13 @@ class StablePhaseTest {
         g.link(0, "normal", 1)
         g.link(0, "ob--f", 2)
         g.link(2, "ob--f", 1)
-        g.link(3, "cb--f", 4)
+        g.link(1, "op--1", 3)
+        g.link(3, "cp--2", 4)
+        g.link(4, "cb--f", 5)
+        g.link(5, "cb--f", 6)
+        // Calls remove both reads. The next field phase loses the two
+        // unmatched writes in mate filtering, despite keeping target 1.
         assertEquals(4, compare(g, setOf(1)))
-        assertEquals(1, compare(g, setOf(4)))
     }
 
     @Test
@@ -95,6 +129,7 @@ class StablePhaseTest {
             p.parse(input)
         }
         assertEquals(4, calls)
+        assertEquals(listOf("alpha", "beta", "alpha", "beta"), stats.map { it.phase })
         assertEquals(listOf(2L, 1L, 1L, 1L), stats.map { it.logicalEdges })
     }
 
