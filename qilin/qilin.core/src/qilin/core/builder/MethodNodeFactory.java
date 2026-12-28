@@ -255,9 +255,10 @@ public class MethodNodeFactory {
         levels.add(prevAn);
         VarNode ret = prevVn;
         // A multianewarray instruction allocates only dimensions with a size operand.
-        // Keep the conservative expansion for detached expressions and synthetic models.
+        // Detached expressions and methods without an active source body keep the old expansion.
         boolean fromBody = statement != null && statement.getRightOp() == nmae
-                && method.isConcrete() && method.hasActiveBody() && method.getActiveBody() == mpag.body;
+                && method.isConcrete() && method.hasActiveBody() && method.getActiveBody() == mpag.body
+                && mpag.body.getUnits().contains(statement);
         while (!fromBody || pos + 1 < nmae.getSizeCount()) {
             Type t = type.getElementType();
             if (!(t instanceof ArrayType)) {
