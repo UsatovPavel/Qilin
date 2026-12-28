@@ -48,6 +48,12 @@ class IncrementalQueryTest {
 		val left = snapshot(input)
 		val right = input.drop(2) + Path(2, Int.MAX_VALUE)
 		assertEquals(input.toSet(), left)
+		assertEquals(left, input.toSet())
+		assertEquals(input.toSet().hashCode(), left.hashCode())
+		val untyped: Set<*> = left
+		assertTrue(Path<Any?>(2, null) !in untyped)
+		assertTrue(Path<Any>(2, "1") !in untyped)
+		assertTrue(Path(2L, 1L) !in untyped)
 		assertEquals(input.toSet(), left.toList().toSet())
 		assertEquals(input.toSet() intersect right.toSet(), left.commonPaths(snapshot(right)))
 		assertTrue(left.commonPaths(snapshot(emptyList())).isEmpty())

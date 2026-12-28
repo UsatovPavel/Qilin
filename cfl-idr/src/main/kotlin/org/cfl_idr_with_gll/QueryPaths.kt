@@ -8,8 +8,12 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
     override val size = rows.values.sumOf { it.size }
 
     override fun contains(element: Path<Int>): Boolean {
-        val ends = rows[element.source] ?: return false
-        return ends.binarySearch(element.target) >= 0
+        // The JVM bridge can only check Path<*> at the Set boundary.
+        val path: Path<*> = element
+        val source = path.source as? Int ?: return false
+        val end = path.target as? Int ?: return false
+        val ends = rows[source] ?: return false
+        return ends.binarySearch(end) >= 0
     }
 
     override fun iterator(): Iterator<Path<Int>> = iterator {
