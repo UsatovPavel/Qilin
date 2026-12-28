@@ -27,6 +27,34 @@ class TerminalRegionTest {
     }.toSet()
 
     @Test
+    fun restoreWholeWordsAndKeepEveryLabelInTheReachedComponent() {
+        for (count in listOf(1, 63, 64, 65, 129)) {
+            val sources = (1..count).map { -it }.toSet()
+            val entry = sources.map { Arc(it, "normal", 2) }
+            val edges = entry + listOf(Arc(2, "normal", 3), Arc(2, "op--9", 3),
+                Arc(3, "normal", 2), Arc(3, "normal", 4), Arc(4, "normal", 5))
+            val isolated = listOf(Arc(6, "normal", 7), Arc(7, "normal", 6))
+            for (cut in listOf(false, true)) {
+                val live = edges.filterNot { cut && it.to == 2 && it.from == 3 }
+                val region = TerminalRegion(graph(sources, live + isolated), true)
+                assertTrue(region.split())
+                val answers = mutableSetOf<Pair<Int, Int>>()
+                val support = mutableSetOf<Arc>()
+                // Simulate two GLL ends, including a sink reached again by a region path.
+                for (s in sources.filter { it % 2 == 0 }) for (end in listOf(3, 5)) {
+                    region.seed(s, end)
+                    answers.add(s to end)
+                }
+                val passes = region.restore({ s, t -> assertTrue(answers.add(s to t)) },
+                    { x, label, y -> assertTrue(support.add(Arc(x, label.toString(), y))) })
+                assertEquals(sources.flatMap { s -> (2..5).map { s to it } }.toSet(), answers)
+                assertEquals(live.toSet(), support)
+                assertEquals((count + 63) / 64, passes)
+            }
+        }
+    }
+
+    @Test
     fun pureRegionStartsAtObjectsAndOnlyReachableCyclesSupplySupport() {
         val edges = listOf(Arc(0, "normal", 2), Arc(1, "op--9", 2), Arc(2, "normal", 3),
             Arc(3, "normal", 2), Arc(0, "normal", 4), Arc(5, "normal", 5))

@@ -12,9 +12,22 @@ private class Position(val id: Int) {
     var predecessors: MutableList<Position>? = null
     var outgoing: MutableList<Step>? = null
     var entered = false
-    var emitted = false
-    var seenFrom: Position? = null
+    var next = -1
+    var group: RegionComponent? = null
+    var known = 0L
     var seeds: MutableList<Position>? = null
+
+    fun include(bit: Long) {
+        val component = checkNotNull(group)
+        component.mask = component.mask or bit
+        known = known or bit
+    }
+}
+
+private class RegionComponent {
+    val members = ArrayList<Position>(1)
+    var mask = 0L
+    var emitted = false
 }
 
 private class Step(val label: ITerminal, val end: Position)
@@ -26,7 +39,7 @@ private fun free(label: ITerminal, alpha: Boolean): Boolean {
     return s == "normal" || s.startsWith("op--") || (!alpha && s.startsWith("cp--"))
 }
 
-private class TerminalRegion(val input: RegionGraph, val alpha: Boolean) {
+internal class TerminalRegion(val input: RegionGraph, val alpha: Boolean) {
     val core = RegionGraph()
     private val positions = HashMap<Int, Position>()
     private val queue = ArrayDeque<Position>()
@@ -58,7 +71,9 @@ private class TerminalRegion(val input: RegionGraph, val alpha: Boolean) {
         var deferred = false
         for ((u, edges) in input.edges) {
             val p = positions.getValue(u)
-            p.predecessors = null
+            // The reverse list contains exactly the free incoming edges.
+            // These are all deferred iff their destination is unmarked.
+            if (p.required) p.predecessors = null
             for (edge in edges) {
                 val q = positions.getValue(edge.targetVertex)
                 if (q.required || !free(edge.label.terminal, alpha)) {
@@ -83,31 +98,87 @@ private class TerminalRegion(val input: RegionGraph, val alpha: Boolean) {
         (s.seeds ?: ArrayList<Position>().also { s.seeds = it }).add(p)
     }
 
-    // Traverse per source, marking all its GLL ends before visiting any
-    // successor. Edge support is a union even when several sources meet.
-    fun restore(pair: (Int, Int) -> Unit, emit: (Int, ITerminal, Int) -> Unit) {
-        for (start in input.startVertices) {
-            val s = positions.getValue(start)
-            s.seenFrom = s
-            if (s.outgoing != null) queue.addLast(s)
-            for (p in s.seeds.orEmpty()) {
-                p.seenFrom = s
-                if (p.outgoing != null) queue.addLast(p)
-            }
-            s.seeds = null
+    // Reverse finish order followed by a walk of the reverse edges yields
+    // the components in topological order, without recursion on long chains.
+    private fun components(): List<RegionComponent> {
+        val finished = ArrayList<Position>()
+        for (root in positions.values) {
+            if (root.next >= 0 || (root.outgoing == null && !root.entered)) continue
+            root.next = 0
+            queue.addLast(root)
             while (queue.isNotEmpty()) {
-                val p = queue.removeFirst()
-                for (step in p.outgoing.orEmpty()) {
-                    val q = step.end
-                    if (!p.emitted) emit(p.id, step.label, q.id)
-                    if (q.seenFrom === s) continue
-                    q.seenFrom = s
-                    pair(start, q.id)
-                    if (q.outgoing != null) queue.addLast(q)
+                val p = queue.last()
+                val steps = p.outgoing.orEmpty()
+                if (p.next == steps.size) {
+                    finished.add(queue.removeLast())
+                } else {
+                    val q = steps[p.next++].end
+                    if (q.next < 0) {
+                        q.next = 0
+                        queue.addLast(q)
+                    }
                 }
-                p.emitted = true
             }
         }
+        val ordered = ArrayList<RegionComponent>()
+        for (root in finished.asReversed()) {
+            if (root.group != null) continue
+            val group = RegionComponent()
+            ordered.add(group)
+            root.group = group
+            queue.addLast(root)
+            while (queue.isNotEmpty()) {
+                val p = queue.removeLast()
+                group.members.add(p)
+                for (q in p.predecessors.orEmpty()) {
+                    if (q.group == null) {
+                        q.group = group
+                        queue.addLast(q)
+                    }
+                }
+                p.predecessors = null
+            }
+        }
+        return ordered
+    }
+
+    // One bit per source, even when the same object enters at many ends.
+    // The mask for a component is complete when we visit it. Suppress only
+    // pairs already reported at this particular position by GLL.
+    fun restore(pair: (Int, Int) -> Unit, emit: (Int, ITerminal, Int) -> Unit): Int {
+        val ordered = components()
+        val sources = input.startVertices.toIntArray()
+        var passes = 0
+        for (offset in sources.indices step Long.SIZE_BITS) {
+            passes++
+            for (i in offset until minOf(offset + Long.SIZE_BITS, sources.size)) {
+                val s = positions.getValue(sources[i])
+                val bit = 1L shl (i - offset)
+                if (s.outgoing != null) s.include(bit)
+                for (p in s.seeds.orEmpty()) p.include(bit)
+                s.seeds = null
+            }
+            for (group in ordered) {
+                val mask = group.mask
+                if (mask == 0L) continue
+                for (p in group.members) {
+                    var added = mask and p.known.inv()
+                    p.known = 0L
+                    while (added != 0L) {
+                        pair(sources[offset + added.countTrailingZeroBits()], p.id)
+                        added = added and (added - 1)
+                    }
+                    for (step in p.outgoing.orEmpty()) {
+                        val dest = checkNotNull(step.end.group)
+                        if (dest !== group) dest.mask = dest.mask or mask
+                        if (!group.emitted) emit(p.id, step.label, step.end.id)
+                    }
+                }
+                group.emitted = true
+                group.mask = 0L
+            }
+        }
+        return passes
     }
 }
 
