@@ -8,6 +8,7 @@ import qilin.core.PTA
 import qilin.core.PTAScene
 import qilin.pta.PTAConfig
 import qilin.pta.tools.DebloatedPTA
+import qilin.pta.tools.StagedPTA
 import soot.options.Options
 
 /**
@@ -45,7 +46,11 @@ object QilinSession {
         if (debloat != null) cfg.debloatApproach = debloat
         try {
             val pta = PTAFactory.createPTA(p)
-            pta.pureRun()
+            // Staged analyses populate their context selectors in preAnalysis().
+            if (pta is StagedPTA) {
+                require(!cfg.preAnalysisOnly) { "A context oracle requires the main analysis" }
+                pta.run()
+            } else pta.pureRun()
             // DebloatedPTA keeps the solved analysis in its base PTA (its own PAG stays empty): return that one
             if (pta is DebloatedPTA) {
                 val f = DebloatedPTA::class.java.getDeclaredField("basePTA").also { it.isAccessible = true }
