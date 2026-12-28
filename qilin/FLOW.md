@@ -2,6 +2,7 @@
 
 There is only one development version of the algorithm, `dev`.
 Any other versions must be in `feature/` branches.
+Use **Squash and merge** for pull requests.
 
 The `main` branch contains changes approved by other people. For each change, specify who directly approved it. Only changes already in the corresponding fork's `main` branch may be submitted to the upstream [QilinPTA/Qilin](https://github.com/QilinPTA/Qilin) or [FormalLanguageConstrainedPathQuerying/UCFS](https://github.com/FormalLanguageConstrainedPathQuerying/UCFS) repository.
 
