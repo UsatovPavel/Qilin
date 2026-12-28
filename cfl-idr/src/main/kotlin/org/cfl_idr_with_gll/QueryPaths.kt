@@ -30,8 +30,8 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
             var n = 0
             while (i < left.size && j < right.size) {
                 when {
-                    left[i] < right[j] -> i++
-                    left[i] > right[j] -> j++
+                    left[i] < right[j] -> { i++ }
+                    left[i] > right[j] -> { j++ }
                     else -> {
                         common[n++] = left[i++]
                         j++
