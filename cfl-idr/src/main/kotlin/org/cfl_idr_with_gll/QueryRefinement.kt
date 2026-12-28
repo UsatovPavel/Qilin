@@ -64,7 +64,8 @@ fun getQueryMRWithInitialReturns(
 /**
  * Paths can start or finish inside callees. Calls are balanced except for unmatched
  * returns at the start and pending calls at the end, with balanced segments between.
- * Targets can also be intermediate vertices. Reaching one never clears the stack.
+ * An explicit "reset" edge separates independent call segments. Field matching
+ * and field parity span the entire path. Reaching a target alone never resets calls.
  */
 @JvmOverloads
 fun getQueryMRWithPartialCalls(
@@ -123,7 +124,11 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: buildParser(calls, fields).also { parser = it }
+		val active = parser ?: run {
+			val reset = boundary == CallBoundary.PARTIAL &&
+				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
+			buildParser(calls, fields, reset).also { parser = it }
+		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha)
 		} else {
@@ -161,13 +166,13 @@ internal class QueryPhase(
 		return QuerySummary(paths, witnesses)
 	}
 
-	private fun buildParser(calls: List<String>, fields: List<String>): QueryParser {
+	private fun buildParser(calls: List<String>, fields: List<String>, reset: Boolean): QueryParser {
 		val format = DefaultTerminalFormat
 		val grammar = when {
-			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary)
+			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, reset)
 			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
 			// Omitted boundary calls may have either parity.
-			else -> dyckBetaGrammar(format, calls, fields)
+			else -> dyckBetaGrammar(format, calls, fields, reset)
 		}
 		if (alpha && boundary == CallBoundary.PARTIAL) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)

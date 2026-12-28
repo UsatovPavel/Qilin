@@ -79,7 +79,8 @@ internal fun dyckAlphaGrammarKParity(
 	parenthesesIds: List<String>,
 	bracketsIds: List<String>,
 	k: Int,
-	boundary: CallBoundary = CallBoundary.BALANCED
+	boundary: CallBoundary = CallBoundary.BALANCED,
+	reset: Boolean = false
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -158,6 +159,7 @@ internal fun dyckAlphaGrammarKParity(
 				}
 
 				alternatives.add(Term("normal") * currentNt)
+				if (reset && parenthesesIds.isEmpty()) alternatives.add(Term("reset") * currentNt)
 
 				// Combine all alternatives into one rule for the current non-terminal
 				if (alternatives.isNotEmpty()) {
@@ -195,6 +197,14 @@ internal fun dyckAlphaGrammarKParity(
 						val rest = mask xor prefix
 						rule = rule or (balanced * ret * partial[rest])
 						if (call != null) {
+							// P = D (ret D)* (call D)*. A reset after any balanced
+							// fragment starts a new P even inside the pending-call suffix.
+							// XOR carries field parity across segments. D never consumes reset.
+							if (reset) {
+								val next = balanced * Term("reset") * partial[rest]
+								rule = rule or next
+								tail = tail or next
+							}
 							val pending = balanced * call * suffix[rest]
 							tail = tail or pending
 							rule = rule or pending
