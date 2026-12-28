@@ -8,6 +8,43 @@ import kotlin.test.assertEquals
 
 class DerivativeIndexTest {
     @Test
+    fun deepAlternativesCanInitializeAnRsmWithoutDependingOnJvmStackSize() {
+        var rule: Regexp = Term(0)
+        var hash = rule.hashCode()
+        repeat(100_000) {
+            val next = Term(it + 1)
+            rule = Alternative(rule, next)
+            hash = 31 * hash + next.hashCode()
+        }
+        assertEquals(false, rule.acceptEpsilon())
+        assertEquals(true, (rule or Epsilon).acceptEpsilon())
+        assertEquals(hash, rule.hashCode())
+        val box = Nt(rule, "Large")
+        box.buildRsmBox()
+        assertEquals(100_001, box.nonterm.startState.terminalEdgesStorage.size)
+    }
+
+    @Test
+    fun deepAlternativesPreserveTheDataClassHash() {
+        var rule: Regexp = Term(1)
+        var hash = rule.hashCode()
+        repeat(100_000) {
+            val next = Alternative(Term(it), Epsilon)
+            rule = Alternative(rule, next)
+            hash = 31 * hash + 31 * Term(it).hashCode() + Epsilon.hashCode()
+        }
+        assertEquals(hash, rule.hashCode())
+    }
+
+    @Test
+    fun preserveShortCircuitAndCustomEpsilonTests() {
+        val unexpected = object : DerivedSymbol {
+            override fun acceptEpsilon(): Boolean = error("right operand evaluated after epsilon")
+        }
+        assertEquals(true, Alternative(Alternative(Empty, Epsilon), unexpected).acceptEpsilon())
+    }
+
+    @Test
     fun preserveDerivativeStructureAndOriginalAlphabetOrder() {
         val random = Random(501)
         val atoms = listOf(Epsilon, Empty, Term("a"), Term("b"), Term("c"), Nt())

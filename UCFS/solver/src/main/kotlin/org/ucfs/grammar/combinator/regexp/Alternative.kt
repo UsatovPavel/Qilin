@@ -7,6 +7,31 @@ data class Alternative(
     val left: Regexp,
     val right: Regexp,
 ) : Regexp {
+    // Grammar rules are assembled as (((a | b) | c) | ...). RSM construction
+    // tests nullability and uses the rule as a HashMap key before taking any
+    // derivative. Walk the left spine without a JVM frame per alternative.
+    private inline fun <T> foldLeftSpine(first: (Regexp) -> T, combine: (T, Regexp) -> T): T {
+        if (left !is Alternative) return combine(first(left), right)
+        val pending = ArrayDeque<Regexp>()
+        var node: Regexp = this
+        while (node is Alternative) {
+            pending.addLast(node.right)
+            node = node.left
+        }
+        var result = first(node)
+        while (pending.isNotEmpty()) result = combine(result, pending.removeLast())
+        return result
+    }
+
+    override fun acceptEpsilon(): Boolean = foldLeftSpine({ it.acceptEpsilon() }) { nullable, next ->
+        nullable || next.acceptEpsilon()
+    }
+
+    // Same 31 * left + right hash as the generated data class implementation.
+    override fun hashCode(): Int = foldLeftSpine({ it.hashCode() }) { hash, next ->
+        31 * hash + next.hashCode()
+    }
+
     companion object {
         fun makeAlternative(left: Regexp, right: Regexp): Regexp {
             if (left is Empty) return right
