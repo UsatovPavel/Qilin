@@ -7,6 +7,8 @@ The `main` branch contains changes approved by other people. For each change, sp
 
 Record each major change in this file. Describe what changed and why. Include benchmark results in the last column. Measure peak memory and JVM wall time for each change. Prioritize speed and reject changes that increase execution time.
 
+Bug fix also must be benched and changes of metrics RAM/time written in table. Criteria on -5% not spreads on it.
+
 Apply optimizations 2–5 directly in full GLL for CFL-IDR. Preserve the SPPF and its supporting graph edges. Do not add a backward-compatibility switch or a legacy execution path.
 
 For 2–5, the first link is the UCFS-typed change and the second is the full GLL change for CFL-IDR. The percentages for those rows measure UCFS-typed only.
