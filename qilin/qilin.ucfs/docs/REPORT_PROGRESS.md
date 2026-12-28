@@ -18,16 +18,16 @@ This integration lets us use different grammars for analysis in Qilin. A grammar
 
 **Our contributions so far**
 
-- [Qilin](https://github.com/UsatovPavel/Qilin) — the UCFS module, including the integration and a [graph transformation](src/main/kotlin/qilin/ucfs/graph/TypedGraph.kt) that takes types into account to improve precision.
+- [Qilin](https://github.com/UsatovPavel/Qilin) — the UCFS module, including the integration and a [graph transformation](../src/main/kotlin/qilin/ucfs/graph/TypedGraph.kt) that takes types into account to improve precision.
 - [CFL-IDR](https://github.com/UsatovPavel/cfl-idr-with-gll) — support for graph preprocessing.
 - [UCFS](https://github.com/UsatovPavel/UCFS) — [optimizations](#optimizations).
 - [UCFS PR #53](https://github.com/FormalLanguageConstrainedPathQuerying/UCFS/pull/53) — one of these optimizations adds a mode that skips building the SPPF, a large data structure in UCFS.
 
 ## The UCFS module in Qilin
 
-We created this module to integrate UCFS and CFL-IDR into Qilin. This report does not cover everything. Please read [README.md](README.md) and [INTEGRATIONS.md](INTEGRATIONS.md) for details.
+We created this module to integrate UCFS and CFL-IDR into Qilin. This report does not cover everything. Please read [README.md](../README.md) and [INTEGRATIONS.md](INTEGRATIONS.md) for details.
 
-See the [evaluation requirements](../FLOW.md#development-flow) and [benchmark results](BENCHMARK.md#statistics).
+See the [evaluation requirements](../../FLOW.md#development-flow) and [benchmark results](BENCHMARK.md#statistics).
 
 ### Context-insensitive analysis
 
@@ -78,7 +78,7 @@ These loops account for 99.7% of the edges in large graphs from the DaCapo bench
 
 # Optimizations
 
-So far, we have made UCFS about 2.5 times faster with [seven optimizations](../FLOW.md#development-flow).
+So far, we have made UCFS about 2.5 times faster with [seven optimizations](../../FLOW.md#development-flow).
 
 We also tried [optimizations that did not work](BENCHMARK.md#no-time-savings).
 

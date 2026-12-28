@@ -37,7 +37,7 @@ flowchart TD
     style legend fill:transparent,stroke:#aaaaaa;
 ```
 
-See [INTEGRATIONS.md](INTEGRATIONS.md) for the CFL-IDR and UCFS flowcharts and domain language.
+See [INTEGRATIONS.md](docs/INTEGRATIONS.md) for the CFL-IDR and UCFS flowcharts and domain language.
 
 ## List of articles
 
