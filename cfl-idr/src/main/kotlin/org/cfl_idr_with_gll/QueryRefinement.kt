@@ -144,17 +144,19 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
-			val reset = boundary == CallBoundary.PARTIAL &&
-				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
-			buildParser(calls, fields, reset).also { parser = it }
-		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
+		val active = parser ?: run {
+			val reset = boundary == CallBoundary.PARTIAL &&
+				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
+			val share = !alpha && boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java
+			val field = if (share && fields.isNotEmpty()) sharedReadField(parsed) else null
+			buildParser(calls, fields, reset, field).also { parser = it }
+		}
 		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			equivalentStarts(graph, starts)
 		} else {
@@ -186,13 +188,13 @@ internal class QueryPhase(
 		return QuerySummary(paths, witnesses)
 	}
 
-	private fun buildParser(calls: List<String>, fields: List<String>, reset: Boolean): QueryParser {
+	private fun buildParser(calls: List<String>, fields: List<String>, reset: Boolean, field: String?): QueryParser {
 		val format = DefaultTerminalFormat
 		val grammar = when {
 			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, reset)
 			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
 			// Omitted boundary calls may have either parity.
-			else -> dyckBetaGrammar(format, calls, fields, reset)
+			else -> dyckBetaGrammar(format, calls, fields, reset, field)
 		}
 		if (alpha && boundary == CallBoundary.PARTIAL) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
