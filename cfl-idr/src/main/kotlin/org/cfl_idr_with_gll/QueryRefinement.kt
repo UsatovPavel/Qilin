@@ -144,23 +144,29 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
+		val session = parser ?: run {
 			val reset = boundary == CallBoundary.PARTIAL &&
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val physical = input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+		val copies = if (physical) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (physical) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
+		val active = if (!alpha && physical && graph.vertices.all { it in starts || it in targets }) {
+			shareFieldHeads(parsed, starts, groups, session)
+		} else {
+			session
+		}
 
 		val answers = QueryPaths.Builder()
 		val witnesses = witnessGraph(graph) { record ->
