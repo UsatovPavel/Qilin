@@ -92,6 +92,7 @@ internal class NeutralCopies private constructor(
             targets: Set<Int> = emptySet()
         ): NeutralCopies? {
             if (input.javaClass != InputGraph::class.java) return null
+            val oneWay = if (callsNeutral) null else OneWayCalls.find(input)
             val full = input.vertices.all { it in starts || it in targets }
             val first = HashMap<Int, Origin>()
             val seen = HashSet<Int>()
@@ -105,7 +106,7 @@ internal class NeutralCopies private constructor(
                     val label = edge.label.terminal
                     if (from in starts) {
                         if (full && label == Term("normal")) first[to] = Origin(from, label, to)
-                    } else if (neutral(label, callsNeutral)) {
+                    } else if (neutral(label, callsNeutral) || oneWay?.free(from, label, to) == true) {
                         incoming[to] = Origin(from, label, to)
                     }
                 }
