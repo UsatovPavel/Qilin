@@ -64,8 +64,4 @@ internal fun fieldPredecessors(graph: OddGraph, balanced: Boolean): MutableSet<I
     return result
 }
 
-internal fun oddCandidates(graph: OddGraph): Set<Int>? {
-    val possible = fieldPredecessors(graph, true) ?: return null
-    possible.retainAll(fieldPredecessors(graph, false) ?: return null)
-    return possible
-}
+internal fun oddCandidates(graph: OddGraph): Set<Int>? = fieldPredecessors(graph, true)
