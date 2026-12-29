@@ -135,7 +135,8 @@ internal class QueryPhase(
 	private val boundary: CallBoundary,
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
-	private var parser: QueryParser? = null
+	private class Session(val physical: Boolean, val alphabet: PhaseAlphabet?, val parser: QueryParser)
+	private var initial: Session? = null
 
 	fun parse(input: QueryGraph): QuerySummary {
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
@@ -144,18 +145,30 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
+		val physical = input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+		// Only the first input is guaranteed to cover every later alphabet.
+		// A temporary switch to packed adjacency must not narrow that session.
+		val active = initial?.takeIf { it.physical == physical } ?: run {
 			val reset = boundary == CallBoundary.PARTIAL &&
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
-			buildParser(calls, fields, reset).also { parser = it }
+			val alphabet = if (physical) {
+				if (alpha) PhaseAlphabet.fields(fields) else PhaseAlphabet.calls()
+			} else {
+				null
+			}
+			val callIds = if (!alpha && alphabet != null) emptyList() else calls
+			val fieldIds = alphabet?.field?.let { listOf(it) } ?: fields
+			Session(physical, alphabet, buildParser(callIds, fieldIds, reset)).also {
+				if (initial == null) initial = it
+			}
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
-			NeutralCopies.create(graph, starts, !alpha, targets)
+		val copies = if (physical) {
+			NeutralCopies.create(graph, starts, !alpha, targets, active.alphabet)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (physical) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
@@ -169,9 +182,9 @@ internal class QueryPhase(
 				for (other in groups[from].orEmpty()) record(other, label, to)
 			}
 			if (copies != null) {
-				copies.expand(active, targets, answers, emit)
+				copies.expand(active.parser, targets, answers, emit)
 			} else {
-				active.parse(parsed, { from, to ->
+				active.parser.parse(parsed, { from, to ->
 					if (to in targets) answers.add(from, to)
 				}, emit)
 			}
