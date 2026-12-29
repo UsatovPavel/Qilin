@@ -5,6 +5,7 @@ import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Term
+import java.util.BitSet
 
 private typealias CopyGraph = InputGraph<Int, TerminalInputLabel>
 private typealias Origin = SppfEdge<Int>
@@ -19,7 +20,9 @@ internal class NeutralCopies private constructor(
     val graph: CopyGraph,
     private val incoming: Map<Int, Origin>,
     private val members: Map<Int, List<Int>>,
-    private val originals: Map<Origin, List<Origin>>
+    private val ids: Map<Origin, Int>,
+    private val input: CopyGraph,
+    private val order: IntArray
 ) {
     fun expand(
         parser: QueryParser,
@@ -41,6 +44,7 @@ internal class NeutralCopies private constructor(
             }
         }
 
+        val used = BitSet(ids.size)
         parser.parse(graph, { from, to ->
             if (to in targets) answers.add(from, to)
             val copies = members[to]
@@ -49,12 +53,20 @@ internal class NeutralCopies private constructor(
                 for (copy in requested) answers.add(from, copy)
             }
         }) { from, label, to ->
-            // Multiple edges can project to one terminal. Each has a valid lift.
-            for (edge in originals.getValue(Origin(from, label, to))) {
-                emit(edge.from, edge.label, edge.to)
-                restoreChain(edge.from)
+            used.set(ids.getValue(Origin(from, label, to)))
+        }
+        // The parser sees only the folded graph. The original adjacency is
+        // unchanged during this phase, so the two traversals have the same order.
+        var index = 0
+        for ((from, edges) in input.edges) for (edge in edges) {
+            val to = edge.targetVertex
+            if (to in incoming) continue
+            if (used[order[index++]]) {
+                emit(from, edge.label.terminal, to)
+                restoreChain(from)
             }
         }
+        check(index == order.size)
         // A successful intermediate end needs all its neutral extensions even
         // if none of their outgoing edges were traversed or queried.
         for (root in accepted.keys) for (child in members.getValue(root)) restoreChain(child)
@@ -130,7 +142,10 @@ internal class NeutralCopies private constructor(
             if (roots.isEmpty()) return null
             incoming.keys.retainAll(roots.keys)
             val graph = CopyGraph()
-            val originals = HashMap<Origin, MutableList<Origin>>()
+            val ids = HashMap<Origin, Int>()
+            // Each folded vertex has exactly one physical incoming edge.
+            val order = IntArray(input.edges.values.sumOf { it.size } - incoming.size)
+            var index = 0
             for (v in input.vertices) if (v !in roots) graph.addVertex(v)
             starts.forEach(graph::addStartVertex)
             for ((from, edges) in input.edges) {
@@ -139,13 +154,13 @@ internal class NeutralCopies private constructor(
                     val to = e.targetVertex
                     if (to in roots) continue
                     val key = Origin(root, e.label.terminal, to)
-                    originals.getOrPut(key) {
+                    order[index++] = ids.getOrPut(key) {
                         graph.addEdge(root, e.label, to)
-                        ArrayList(1)
-                    }.add(Origin(from, e.label.terminal, to))
+                        ids.size
+                    }
                 }
             }
-            return NeutralCopies(graph, incoming, members, originals)
+            return NeutralCopies(graph, incoming, members, ids, input, order)
         }
     }
 }
