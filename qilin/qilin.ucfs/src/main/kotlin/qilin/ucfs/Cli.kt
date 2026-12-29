@@ -351,7 +351,7 @@ fun main(args: Array<String>) {
             val rawPath = own.firstOrNull { it.startsWith("--dump-par-raw=") }?.substringAfter("=")
             // Collection and optional raw output now share a single pass with type checks.
             val result = phase("idrResultTypes") {
-                rawPath?.let { File(it).bufferedWriter() }.use { ReceiverTypes.collect(pag.nodes, facts, it) }
+                ReceiverTypes.collectAndDump(pag.nodes, facts, rawPath?.let(::File))
             }
             stats["idrRawPairs"] = result.rawPairs
             result.pointsTo

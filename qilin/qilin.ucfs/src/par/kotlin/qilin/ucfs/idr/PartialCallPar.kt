@@ -1,6 +1,7 @@
 package qilin.ucfs.idr
 
 import org.cfl_idr_with_gll.getQueryMRWithPartialCalls
+import org.cfl_idr_with_gll.models.Path
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term
@@ -20,7 +21,10 @@ class PartialCallPar : StreamingParSolver {
 
         val objects = export.pag.graph.allocIds().toSet()
         val variables = export.pag.graph.varIds().toSet()
-        val paths = getQueryMRWithPartialCalls(graph, objects, variables)
+        return facts(export, getQueryMRWithPartialCalls(graph, objects, variables))
+    }
+
+    internal fun facts(export: IdrExport, paths: Set<Path<Int>>): ParFacts {
         // The final set has unique (object, variable) pairs. VF only swaps their ids.
         return ParFacts { sink ->
             for (path in paths) {

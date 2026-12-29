@@ -5,7 +5,9 @@ import qilin.core.pag.LocalVarNode
 import qilin.core.pag.MergedNewExpr
 import qilin.core.pag.Node
 import qilin.ucfs.graph.ImportedGraph
+import java.io.File
 import java.io.Writer
+import java.nio.file.Files
 import java.util.IdentityHashMap
 import soot.ArrayType
 import soot.Local
@@ -23,6 +25,23 @@ import soot.jimple.ThisRef
 /** Client-side interpretation of the final PAR intersection. Never constrain intermediate witnesses. */
 internal object ReceiverTypes {
     data class Result(val rawPairs: Long, val pointsTo: Map<Int, Set<Int>>)
+
+    fun collectAndDump(nodes: List<Node>, facts: ParFacts, target: File?): Result {
+        if (target == null) return collect(nodes, facts, null)
+        // An invalid PAR path can be discovered late. Do not truncate an existing
+        // dump before validation or publish only the prefix of a failed traversal.
+        val temp = if (target.exists()) Files.createTempFile(".par-", ".tsv")
+        else Files.createTempFile(target.absoluteFile.parentFile.toPath(), ".par-", ".tsv")
+        try {
+            val result = Files.newBufferedWriter(temp).use { collect(nodes, facts, it) }
+            // Preserve links and permissions when a destination already exists.
+            if (target.exists()) target.outputStream().use { Files.copy(temp, it) }
+            else Files.move(temp, target.toPath())
+            return result
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
 
     fun collect(nodes: List<Node>, facts: ParFacts, dump: Writer?): Result {
         val matcher = Matcher(nodes)

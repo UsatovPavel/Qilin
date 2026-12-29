@@ -1,6 +1,7 @@
 package qilin.ucfs.idr
 
 import org.cfl_idr_with_gll.getQueryMROverApproxStreaming
+import org.cfl_idr_with_gll.models.Path
 import org.junit.Test
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
@@ -15,6 +16,29 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class PartialCallParTest {
+    @Test
+    fun invalidRoleAfterAValidPairLeavesThePreviousDumpAlone() {
+        CorePagTest.setUp()
+        val pta = QilinSession.runSpark(CorePagTest.FS1)
+        val pag = ImportedGraph.build(pta)
+        val vf = IdrExport.build(pta, pag)
+        val obj = pag.graph.allocIds().first()
+        val variable = pag.graph.varIds().first()
+        val facts = PartialCallPar().facts(vf, linkedSetOf(Path(obj, variable), Path(variable, obj)))
+        val file = kotlin.io.path.createTempFile().toFile()
+        try {
+            file.writeText("previous")
+            assertFailsWith<IllegalStateException> { ReceiverTypes.collectAndDump(pag.nodes, facts, file) }
+            assertEquals("previous", file.readText())
+            val valid = PartialCallPar().facts(vf, setOf(Path(obj, variable)))
+            ReceiverTypes.collectAndDump(pag.nodes, valid, file)
+            assertEquals("$variable\t$obj\n", file.readText())
+            assertFailsWith<IllegalStateException> { ReceiverTypes.collectAndDump(pag.nodes, facts, null) }
+        } finally {
+            file.delete()
+        }
+    }
+
     @Test
     fun originalObjectsAndVariablesGiveTheSameAnswersAsExplicitBoundaries() {
         CorePagTest.setUp()
