@@ -54,6 +54,19 @@ class BetaHeadsTest {
     }
 
     @Test
+    fun onlyAReceiverSelfPairCanWitnessTheClosedFieldCycle() {
+        val input = HeadGraph().apply {
+            for (v in 0..2) addVertex(v)
+            arc(0, 1)
+            arc(1, 2, "ob--f")
+            arc(2, 1, "cb--f")
+        }
+        val result = QueryPhase(setOf(0), setOf(1), false, CallBoundary.PARTIAL, null).parse(input)
+        assertEquals(setOf(Path(0, 1)), result.paths)
+        assertEquals(edges(input), edges(result.graph))
+    }
+
+    @Test
     fun fieldCycleAndHiddenEndsSurviveSingleTargetQueries() {
         for (v in listOf(3, 9, 5, 10)) {
             val input = graph()
