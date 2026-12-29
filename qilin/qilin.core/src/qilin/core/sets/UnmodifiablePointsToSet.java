@@ -128,12 +128,23 @@ public class UnmodifiablePointsToSet implements PointsToSet {
 
     @Override
     public int pointsToSetHashCode() {
-        long intValue = 1;
-        final long PRIME = 31;
-        for (Iterator<Integer> it = pts.iterator(); it.hasNext(); ) {
-            intValue = PRIME * intValue + it.next();
+        if (pts instanceof DoublePointsToSet split) {
+            // Callers can mutate the exposed partitions, so count shared IDs only once.
+            HybridPointsToSet old = split.getOldSet();
+            return sumIds(old, null) + sumIds(split.getNewSet(), old);
         }
-        return (int) intValue;
+        return sumIds(pts, null);
+    }
+
+    private static int sumIds(PointsToSetInternal set, PointsToSetInternal exclude) {
+        int sum = 0;
+        for (Iterator<Integer> it = set.iterator(); it.hasNext(); ) {
+            int id = it.next();
+            if (exclude == null || !exclude.contains(id)) {
+                sum += Integer.hashCode(id);
+            }
+        }
+        return sum;
     }
 
     @Override
