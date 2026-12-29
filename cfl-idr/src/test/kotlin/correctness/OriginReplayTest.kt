@@ -59,4 +59,24 @@ class OriginReplayTest {
             SppfEdge(2, normal, 66) + SppfEdge(66, normal, 67)
         assertEquals(expected, emitted)
     }
+
+    @Test
+    fun terminalMarksAreIndependentAcrossMachineWords() {
+        val graph = InputGraph<Int, TerminalInputLabel>().apply {
+            for (v in 0..2) addVertex(v)
+            addEdge(0, TerminalInputLabel(normal), 1)
+            addEdge(1, TerminalInputLabel(normal), 2)
+            for (i in 0..129) addEdge(2, TerminalInputLabel(Term("ob--$i")), 1)
+        }
+        val copies = assertNotNull(NeutralCopies.create(graph, setOf(0), false))
+        for (i in listOf(0, 64, 128)) {
+            val label = Term("ob--$i")
+            val emitted = mutableListOf<SppfEdge<Int>>()
+            copies.expand(QueryParser { _, _, emit -> emit(1, label, 1) }, emptySet(), QueryPaths.Builder()) { a, t, b ->
+                emitted.add(SppfEdge(a, t, b))
+            }
+            assertEquals(2, emitted.size)
+            assertEquals(setOf(SppfEdge(2, label, 1), SppfEdge(1, normal, 2)), emitted.toSet())
+        }
+    }
 }
