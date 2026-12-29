@@ -3,6 +3,7 @@ package org.cfl_idr_with_gll
 import org.cfl_idr_with_gll.grammar.dyckAlphaGrammarKParity
 import org.cfl_idr_with_gll.grammar.dyckBetaGrammar
 import org.cfl_idr_with_gll.grammar.dyckBetaGrammarKParity
+import org.cfl_idr_with_gll.grammar.partialAlphaGrammar
 import org.cfl_idr_with_gll.graph.parseDyckComponent
 import org.cfl_idr_with_gll.models.Path
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
@@ -189,6 +190,7 @@ internal class QueryPhase(
 	private fun buildParser(calls: List<String>, fields: List<String>, reset: Boolean): QueryParser {
 		val format = DefaultTerminalFormat
 		val grammar = when {
+			alpha && boundary == CallBoundary.PARTIAL -> partialAlphaGrammar(format, calls, fields, reset)
 			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, reset)
 			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
 			// Omitted boundary calls may have either parity.

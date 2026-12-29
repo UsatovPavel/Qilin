@@ -67,10 +67,12 @@ class IncrementalQueryTest {
 		val starts = sources intersect graph.vertices
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) return ReferenceSummary(emptySet(), Graph())
 		starts.forEach(graph::addStartVertex)
+		val reset = mode == CallBoundary.PARTIAL &&
+			graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 		val grammar = when {
-			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, mode)
+			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, mode, reset)
 			mode == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
-			else -> dyckBetaGrammar(format, calls, fields)
+			else -> dyckBetaGrammar(format, calls, fields, reset)
 		}
 		val roots = Gll.gll(grammar.rsm, graph).parse()
 		val pairs = extractNonTrivialPaths(roots).filterTo(HashSet()) { it.target in targets }
@@ -108,6 +110,61 @@ class IncrementalQueryTest {
 		}
 		assertEquals(expected, actual)
 		return calls
+	}
+
+	@Test
+	fun partialAlphaSharesBalancedBlocksWithoutLettingAMismatchedReturnEscape() {
+		fun word(expected: Boolean, vararg labels: String) {
+			val graph = Graph()
+			val vertices = listOf(0) + (5 until 4 + labels.size) + 3
+			(vertices + sources + targets).forEach(graph::addVertex)
+			for ((i, label) in labels.withIndex()) {
+				graph.addEdge(vertices[i], TerminalInputLabel(Term(label)), vertices[i + 1])
+			}
+			val format = DefaultTerminalFormat
+			// Keep every field in the alphabet without introducing another path from 0.
+			for (label in labels.filter { it.startsWith("ob--") || it.startsWith("cb--") }) {
+				graph.addVertex(2)
+				graph.addEdge(2, TerminalInputLabel(Term(format.matchingLabel(label))), 2)
+			}
+			val (calls, fields, input) = parseDyckComponent(graph, format, CallBoundary.PARTIAL)
+			input.addStartVertex(0)
+			val grammar = partialAlphaGrammar(format, calls, fields, "reset" in labels)
+			val roots = Gll.gll(grammar.rsm, input).parse()
+			val paths = extractNonTrivialPaths(roots)
+			assertEquals(expected, Path(0, 3) in paths, labels.joinToString())
+			checkGraph(graph, CallBoundary.PARTIAL)
+		}
+		word(true, "op--1", "reset", "cp--2")
+		word(true, "ob--1", "op--2", "reset", "cb--1")
+		word(false, "ob--1", "op--2", "reset", "normal")
+		word(true, "reset", "normal")
+		word(false, "op--1", "reset", "op--2", "cp--1")
+		word(true, "normal")
+		word(true, "cp--1", "cp--2", "op--3", "op--4")
+		word(false, "op--1", "cp--2")
+		word(false, "cp--2", "op--3", "op--1", "cp--2")
+		word(true, "op--1", "ob--2", "cp--1", "cb--2")
+		word(false, "op--1", "cb--2", "cp--1")
+		word(true, "cb--1", "ob--2")
+		word(false, "ob--1")
+		word(true, "op--1", "cb--1", "op--2", "ob--1", "cp--2", "cp--1")
+	}
+
+	@Test
+	fun twoStartsShareACyclicSuffixWithPendingCalls() {
+		val graph = Graph()
+		for (v in 0..6) graph.addVertex(v)
+		fun edge(a: Int, s: String, b: Int) = graph.addEdge(a, TerminalInputLabel(Term(s)), b)
+		edge(0, "cp--1", 2)
+		edge(1, "normal", 2)
+		edge(2, "op--1", 2)
+		edge(2, "ob--1", 5)
+		edge(5, "cb--1", 6)
+		edge(6, "cp--1", 2)
+		edge(6, "normal", 3)
+		edge(2, "op--2", 4)
+		checkGraph(graph, CallBoundary.PARTIAL)
 	}
 
 	@Test
