@@ -55,18 +55,48 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
         return QueryPaths(result)
     }
 
-    class Builder {
-        private val targets = HashMap<Int, IntStream.Builder>()
+    class Builder(grouped: Boolean = false) {
+        private val rows = HashMap<Int, IntArray>()
+        private var pending = if (grouped) null else HashMap<Int, IntStream.Builder>()
+        private var current: IntStream.Builder? = null
+        private var currentSource = 0
+        private var built = false
 
         fun add(source: Int, end: Int) {
-            targets.getOrPut(source) { IntStream.builder() }.accept(end)
+            check(!built)
+            if (source != currentSource || current == null) {
+                finishCurrent()
+                currentSource = source
+                // A visitor that revisits a source needs unordered accumulation from here on.
+                if (pending == null && source in rows) pending = HashMap()
+                current = pending?.getOrPut(source) {
+                    val builder = IntStream.builder()
+                    rows.remove(source)?.forEach { builder.accept(it) }
+                    builder
+                } ?: IntStream.builder()
+            }
+            checkNotNull(current).accept(end)
         }
 
-        fun build() = QueryPaths(targets.mapValues { (_, builder) ->
+        private fun finishCurrent() {
+            if (pending == null) current?.let { rows[currentSource] = sortedEnds(it) }
+            current = null
+        }
+
+        fun build(): QueryPaths {
+            check(!built)
+            built = true
+            finishCurrent()
+            pending?.forEach { (source, builder) -> rows[source] = sortedEnds(builder) }
+            pending = null
+            return QueryPaths(rows)
+        }
+
+        private fun sortedEnds(builder: IntStream.Builder): IntArray {
             val values = builder.build().sorted().toArray()
             var n = 0
             for (end in values) if (n == 0 || values[n - 1] != end) values[n++] = end
-            if (n == values.size) values else values.copyOf(n)
-        })
+            return if (n == values.size) values else values.copyOf(n)
+        }
     }
 }

@@ -162,7 +162,8 @@ internal class QueryPhase(
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
-		val answers = QueryPaths.Builder()
+		// Both partial PAR visitors deliver all ends for one source together.
+		val answers = QueryPaths.Builder(grouped = boundary == CallBoundary.PARTIAL)
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
