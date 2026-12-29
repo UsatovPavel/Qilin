@@ -9,7 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class QueryColumnsTest {
-    private fun paths(input: List<Path<Int>>) = QueryPaths.Builder().apply {
+    private fun paths(input: List<Path<Int>>) = QueryPaths.Builder(input.mapTo(linkedSetOf()) { it.source }).apply {
         for (pair in input) add(pair.source, pair.target)
     }.build()
 
@@ -47,5 +47,29 @@ class QueryColumnsTest {
         assertEquals(setOf(Path(7, -1)), left.commonPaths(right))
         assertEquals(setOf(Path(7, -1)), right.commonPaths(left))
         assertTrue(left.commonPaths(paths(emptyList())).isEmpty())
+    }
+
+    @Test
+    fun differingStartGroupsAndSparseMasksUsePhysicalSources() {
+        val all = (0..1024).toSet()
+        val a = QueryPaths.Builder(all, mapOf(0 to listOf(1, 2)))
+        val b = QueryPaths.Builder(all.reversed().toSet(), mapOf(2 to listOf(1)))
+        a.add(0, -1)
+        b.add(2, -1)
+        for (i in 0..64) {
+            a.add(i, -2)
+            b.add(i, -3)
+        }
+        b.add(2, -2)
+        a.add(0, -3)
+        val left = a.build()
+        val right = b.build()
+        val common = left.commonPaths(right)
+        val expected = left.toSet().intersect(right.toSet())
+        assertEquals(7, expected.size)
+        assertEquals(expected, common)
+        assertEquals(expected, right.commonPaths(left))
+        kotlin.test.assertFailsWith<IllegalStateException> { a.add(50, -1) }
+        assertFalse(Path(50, -1) in left)
     }
 }
