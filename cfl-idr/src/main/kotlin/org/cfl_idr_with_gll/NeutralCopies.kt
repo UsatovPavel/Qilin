@@ -89,7 +89,8 @@ internal class NeutralCopies private constructor(
             input: CopyGraph,
             starts: Set<Int>,
             callsNeutral: Boolean,
-            targets: Set<Int> = emptySet()
+            targets: Set<Int> = emptySet(),
+            replacements: Map<TerminalInputLabel, TerminalInputLabel> = emptyMap()
         ): NeutralCopies? {
             if (input.javaClass != InputGraph::class.java) return null
             val full = input.vertices.all { it in starts || it in targets }
@@ -112,7 +113,7 @@ internal class NeutralCopies private constructor(
             }
             val children = incoming.values.groupByTo(HashMap(), { it.from }, { it.to })
             groupAssignments(first, seen, incoming, children)
-            if (incoming.isEmpty()) return null
+            if (incoming.isEmpty() && replacements.isEmpty()) return null
             // Grow only from roots. Candidate cycles and their descendants stay intact.
             val roots = HashMap<Int, Int>()
             val members = HashMap<Int, List<Int>>()
@@ -127,7 +128,7 @@ internal class NeutralCopies private constructor(
                 }
                 members[root] = all
             }
-            if (roots.isEmpty()) return null
+            if (roots.isEmpty() && replacements.isEmpty()) return null
             incoming.keys.retainAll(roots.keys)
             val graph = CopyGraph()
             val originals = HashMap<Origin, MutableList<Origin>>()
@@ -138,9 +139,11 @@ internal class NeutralCopies private constructor(
                 for (e in edges) {
                     val to = e.targetVertex
                     if (to in roots) continue
-                    val key = Origin(root, e.label.terminal, to)
+                    // Merge equal projected steps but retain every physical label.
+                    val label = replacements[e.label] ?: e.label
+                    val key = Origin(root, label.terminal, to)
                     originals.getOrPut(key) {
-                        graph.addEdge(root, e.label, to)
+                        graph.addEdge(root, label, to)
                         ArrayList(1)
                     }.add(Origin(from, e.label.terminal, to))
                 }

@@ -136,6 +136,13 @@ internal class QueryPhase(
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
 	private var parser: QueryParser? = null
+	private var roles: CallRoles? = null
+	private var fallback: Alphabet? = null
+
+	private class Alphabet(val calls: Set<String>, val fields: Set<String>, val reset: Boolean) {
+		fun covers(c: List<String>, f: List<String>, hasReset: Boolean) =
+			(!hasReset || reset) && calls.containsAll(c) && fields.containsAll(f)
+	}
 
 	fun parse(input: QueryGraph): QuerySummary {
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
@@ -144,18 +151,38 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
-			val reset = boundary == CallBoundary.PARTIAL &&
-				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
-			buildParser(calls, fields, reset).also { parser = it }
+		val physical = input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+		val current = if (alpha && physical) {
+			roles?.takeIf { it.covers(graph) } ?: CallRoles.create(graph, calls)
+		} else {
+			null
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
-			NeutralCopies.create(graph, starts, !alpha, targets)
+		// A newly present mate can change the grammar without changing
+		// the list of site IDs. Never reuse the old session in that case.
+		if (current !== roles) {
+			parser = null
+			roles = current
+		}
+		fun hasReset() = boundary == CallBoundary.PARTIAL &&
+			graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
+
+		// After switching to an opaque input, the first fallback grammar
+		// can cover fewer names than the original physical graph.
+		if (alpha && boundary == CallBoundary.PARTIAL && current == null) {
+			val reset = hasReset()
+			if (parser == null || fallback?.covers(calls, fields, reset) != true) {
+				fallback = Alphabet(calls.toSet(), fields.toSet(), reset)
+				parser = buildParser(calls, fields, reset)
+			}
+		}
+		val active = parser ?: buildParser(current?.calls ?: calls, fields, hasReset()).also { parser = it }
+		val copies = if (physical) {
+			NeutralCopies.create(graph, starts, !alpha, targets, current?.replacements.orEmpty())
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (physical) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
