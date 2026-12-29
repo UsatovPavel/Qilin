@@ -138,24 +138,33 @@ internal class QueryPhase(
 	private var parser: QueryParser? = null
 
 	fun parse(input: QueryGraph): QuerySummary {
+		val physical = input.javaClass == InputGraph::class.java
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
+		val original = parser ?: run {
 			val reset = boundary == CallBoundary.PARTIAL &&
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val copies = if (physical && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
 			null
 		}
+		val active = if (physical && alpha && boundary == CallBoundary.PARTIAL) {
+			QueryParser { inputGraph, pair, emit ->
+				val reduced = DirectCaller.create(inputGraph)
+				if (reduced == null) original.parse(inputGraph, pair, emit) else reduced.expand(original, pair, emit)
+			}
+		} else {
+			original
+		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (physical && boundary == CallBoundary.PARTIAL) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
