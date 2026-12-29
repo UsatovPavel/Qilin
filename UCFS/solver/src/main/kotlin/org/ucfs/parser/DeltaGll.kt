@@ -51,7 +51,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     }
 
     private class Row(val call: Call, val state: RsmState) {
-        val known = GllPositions()
+        var known = GllPositions()
         var pending: GllPositions? = null
         var needed: GllPositions? = null
         val terminals = ArrayList<Step>()
@@ -165,9 +165,115 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             positions
         }
 
+        // Only a single recursive rule with an epsilon entry and a separate
+        // final sink. Its entry cannot receive more positions after seeding.
+        // Hence only the sink needs the waiting lists after the first drain.
+        private fun recursiveSink(): RsmState? {
+            if (tails.isNotEmpty() || graph.javaClass != InputGraph::class.java) return null
+            val wrapper = start.nonterminalEdgesStorage.singleOrNull() ?: return null
+            if (start.isFinal || start.terminalEdgesStorage.isNotEmpty() ||
+                !wrapper.destinationState.isFinal || wrapper.destinationState.outgoingEdges.isNotEmpty()
+            ) return null
+            val entry = (wrapper.symbol as Nonterminal).startState
+            if (!entry.isFinal || entry === start || entry.terminalEdgesStorage.isEmpty()) return null
+            var sink: RsmState? = null
+            val seen = IdentityHashMap<RsmState, Boolean>()
+            val todo = ArrayDeque<RsmState>()
+            todo.add(entry)
+            while (todo.isNotEmpty()) {
+                val state = todo.removeLast()
+                if (seen.put(state, true) != null) continue
+                if (state !== entry && state.isFinal) {
+                    if (sink != null || state.nonterminalEdgesStorage.isNotEmpty() ||
+                        state.terminalEdgesStorage.isNotEmpty()
+                    ) return null
+                    sink = state
+                }
+                for (edge in state.terminalEdgesStorage) {
+                    if (edge.destinationState.isFinal) return null
+                    todo.add(edge.destinationState)
+                }
+                for (edge in state.nonterminalEdgesStorage) {
+                    if ((edge.symbol as Nonterminal).startState !== entry || edge.destinationState === entry) return null
+                    todo.add(edge.destinationState)
+                }
+            }
+            return sink
+        }
+
+        private val sink = recursiveSink()
+        private var collecting = sink != null
+        private val representatives = IdentityHashMap<Row, Row>()
+
+        // Each recorded return into a final sink includes every end of its
+        // child without lookahead. Around a cycle those inclusions imply
+        // equality. Only newly created calls can be part of a new cycle.
+        private fun release(final: RsmState) {
+            class Frame(val row: Row, var next: Int = 0)
+            val stack = ArrayDeque<Frame>()
+            val order = ArrayList<Row>()
+            val seen = HashSet<Row>()
+            for (call in created) {
+                val row = call.rows[final] ?: continue
+                if (!seen.add(row)) continue
+                stack.add(Frame(row))
+                while (stack.isNotEmpty()) {
+                    val top = stack.last()
+                    if (top.next == top.row.returns.size) {
+                        order.add(stack.removeLast().row)
+                        continue
+                    }
+                    val child = top.row.returns[top.next++].child
+                    if (child.waiting == null) continue
+                    val next = child.rows[final] ?: continue
+                    if (seen.add(next)) stack.add(Frame(next))
+                }
+            }
+            val group = ArrayList<Row>()
+            val scratch = BitSet()
+            for (row in order.asReversed()) {
+                if (!seen.remove(row)) continue
+                group.clear()
+                group.add(row)
+                var i = 0
+                while (i < group.size) {
+                    for (link in group[i++].call.waiting.orEmpty()) {
+                        val parent = link.destination
+                        if (parent.state === final && seen.remove(parent)) group.add(parent)
+                    }
+                }
+                if (group.size > 1) share(group, scratch)
+            }
+            // No pending events remain. Replay all known ends once per
+            // representative. New subscriptions also read the full set.
+            collecting = false
+            for (row in order) {
+                if (row !in representatives && !row.known.isEmpty()) process(row, row.known)
+            }
+            agenda.drain(::process)
+        }
+
+        private fun share(group: List<Row>, scratch: BitSet) {
+            val leader = group.first()
+            val listeners = ArrayList<Return>()
+            for (row in group) {
+                if (row !== leader) {
+                    representatives[row] = leader
+                    leader.known.include(row.known, scratch)
+                    row.known = leader.known
+                }
+                listeners.addAll(checkNotNull(row.call.waiting))
+            }
+            listeners.removeIf { it.destination.known === leader.known }
+            // The forward queue and subscribers are shared for this pass only.
+            // Backward traversal still uses each row's own returns and demand.
+            for (row in group) row.call.waiting = listeners
+        }
+
         fun run() {
             roots = graph.getInputStartVertices().map { call(id(it), start) }
             agenda.drain(::process)
+            if (sink != null) release(sink)
             // Closed calls need no GSS subscribers across updates. A later caller
             // can read all their completions directly.
             newCalls = created.size
@@ -198,12 +304,14 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
 
         private fun resume(link: Return, ends: GllPositions) {
-            val row = link.destination
+            val dest = link.destination
+            val row = if (dest.state === sink) representatives[dest] ?: dest else dest
             agenda.add(row, row.known, ends, allowed(row.state))
         }
 
         private fun process(row: Row, delta: GllPositions) {
             val state = row.state
+            if (collecting && state === sink) return
             if (state.isFinal) {
                 for (link in row.call.waiting.orEmpty()) resume(link, delta)
             }
