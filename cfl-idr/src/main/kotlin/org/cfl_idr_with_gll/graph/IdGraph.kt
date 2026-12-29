@@ -1,6 +1,7 @@
 package org.cfl_idr_with_gll.graph
 
 import org.cfl_idr_with_gll.CallBoundary
+import org.cfl_idr_with_gll.OddRows
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.cfl_idr_with_gll.terminal.ITerminalFormat
 import org.ucfs.input.ILabel
@@ -28,10 +29,12 @@ fun <V, L : ILabel> parseDyckComponent(
 ): Triple<List<String>, List<String>, InputGraph<V, L>> =
 	parseDyckComponent(graph, terminalFormat, CallBoundary.BALANCED)
 
+@JvmOverloads
 internal fun <V, L : ILabel> parseDyckComponent(
 	graph: InputGraph<V, L>,
 	terminalFormat: ITerminalFormat,
-	boundary: CallBoundary
+	boundary: CallBoundary,
+	rows: OddRows? = null
 ): Triple<List<String>, List<String>, InputGraph<V, L>> {
 	val processedLabels = HashSet<String>()
 	val parIds = mutableListOf<String>()
@@ -60,7 +63,9 @@ internal fun <V, L : ILabel> parseDyckComponent(
 
 	for (vertex in graph.vertices) {
 		for (edge in graph.getEdges(vertex)) {
-			record(edge.label.toString())
+			val label = edge.label.toString()
+			rows?.record(label)
+			record(label)
 		}
 	}
 	// A physical return can match a masked call (and vice versa).

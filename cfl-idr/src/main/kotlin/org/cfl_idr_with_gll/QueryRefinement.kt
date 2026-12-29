@@ -6,6 +6,7 @@ import org.cfl_idr_with_gll.grammar.dyckBetaGrammarKParity
 import org.cfl_idr_with_gll.graph.parseDyckComponent
 import org.cfl_idr_with_gll.models.Path
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
+import org.ucfs.grammar.combinator.regexp.Nt
 import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
@@ -136,9 +137,12 @@ internal class QueryPhase(
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
 	private var parser: QueryParser? = null
+	private var rows: OddRows? = null
 
 	fun parse(input: QueryGraph): QuerySummary {
-		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
+		val physical = input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+		val current = if (physical && alpha) OddRows() else null
+		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary, current)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
@@ -149,13 +153,13 @@ internal class QueryPhase(
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val copies = if (physical) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (physical) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
@@ -163,6 +167,7 @@ internal class QueryPhase(
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
 		val answers = QueryPaths.Builder()
+		rows = current
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
@@ -176,6 +181,7 @@ internal class QueryPhase(
 				}, emit)
 			}
 		}
+		rows = null
 		val paths = answers.build().withEquivalentStarts(groups)
 		onPhase?.accept(
 			QueryPhaseStats(
@@ -188,15 +194,21 @@ internal class QueryPhase(
 
 	private fun buildParser(calls: List<String>, fields: List<String>, reset: Boolean): QueryParser {
 		val format = DefaultTerminalFormat
+		var odd: Nt? = null
 		val grammar = when {
-			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, reset)
+			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, reset) { odd = it }
 			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
 			// Omitted boundary calls may have either parity.
 			else -> dyckBetaGrammar(format, calls, fields, reset)
 		}
 		if (alpha && boundary == CallBoundary.PARTIAL) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
-			return QueryParser(session::parse)
+			val entry = checkNotNull(odd).nonterm.startState
+			return QueryParser { graph, pair, emit ->
+				// Recompute on the current representatives, including moved edges.
+				val candidates = rows?.possible(graph)
+				session.parse(graph, candidates?.let { DeltaGll.EntryFilter(entry, it) }, pair, emit)
+			}
 		}
 		val session = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
 		return QueryParser { graph, pair, emit ->
