@@ -80,7 +80,8 @@ internal fun dyckAlphaGrammarKParity(
 	bracketsIds: List<String>,
 	k: Int,
 	boundary: CallBoundary = CallBoundary.BALANCED,
-	reset: Boolean = false
+	reset: Boolean = false,
+	oddEntry: ((Nt) -> Unit)? = null
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -100,6 +101,8 @@ internal fun dyckAlphaGrammarKParity(
 					put(mask, nt)
 				}
 			}
+
+			if (boundary == CallBoundary.PARTIAL && k == 1) oddEntry?.invoke(Smap.getValue(1))
 
 			// First the numbers in numerical order, then the remaining strings in lexicographic order
 			val sortedB = bracketsIds.sortedWith(
