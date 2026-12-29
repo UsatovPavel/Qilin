@@ -139,4 +139,22 @@ class DirectCallerTest {
             assertEquals(64, support.count { it.startsWith("2 op--") })
         }
     }
+
+    @Test
+    fun equivalentStartsAndNeutralChainRetainBothSourcesAndEveryOpening() {
+        val sources = setOf(0, 1)
+        val targets = (2..6).toSet()
+        val g = DirectGraph().apply {
+            for (s in sources) arc(s, "normal", 2)
+            arc(2, "normal", 3)
+            arc(3, "normal", 4)
+            arrivals(4, 5)
+            arc(5, "cp--0", 6)
+        }
+        val session = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+        compare(g, session, sources, targets)
+        val answer = session.parse(g)
+        assertEquals(10, answer.paths.size)
+        assertEquals(triples(g), triples(answer.graph))
+    }
 }
