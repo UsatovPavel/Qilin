@@ -148,6 +148,7 @@ internal class QueryPhase(
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
 	private var parser: QueryParser? = null
+	private var generation = 0L
 
 	fun parse(input: QueryGraph): QuerySummary = compute(input, false)
 
@@ -155,6 +156,7 @@ internal class QueryPhase(
 	fun round(input: QueryGraph): QuerySummary = compute(input, alpha && onPhase == null)
 
 	private fun compute(input: QueryGraph, union: Boolean): QuerySummary {
+		val round = ++generation
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
@@ -197,6 +199,7 @@ internal class QueryPhase(
 		val remaining = view
 		if (remaining != null) {
 			return QuerySummary(witnesses, answers.hasTarget, lazy(LazyThreadSafetyMode.NONE) {
+				check(round == generation) { "Expired alpha phase" }
 				answers.finish(groups, remaining)
 			})
 		}

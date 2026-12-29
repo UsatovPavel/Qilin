@@ -69,6 +69,15 @@ class QueryUnionTest {
     }
 
     @Test
+    fun earlyExitStillInvalidatesThePreviousRound() {
+        val phase = QueryPhase(sources, setOf(5), true, CallBoundary.PARTIAL, null)
+        val first = phase.round(graph())
+        assertTrue(first.pending)
+        assertFalse(phase.round(UnionGraph()).hasPaths)
+        kotlin.test.assertFailsWith<IllegalStateException> { first.paths }
+    }
+
+    @Test
     fun exactObserverAndIncomingEdgesKeepImmediateRows() {
         val g = graph()
         val stats = mutableListOf<QueryPhaseStats>()
