@@ -55,11 +55,13 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         var pending: GllPositions? = null
         var needed: GllPositions? = null
         val terminals = ArrayList<Step>()
-        val returns = ArrayList<Return>()
+        val returns = ArrayList<Continuation>()
     }
 
     private class Step(val prefix: Row, val from: Int, val label: ITerminal, val to: Int)
-    private class Return(val prefix: Row, val child: Call, val destination: Row)
+    private sealed interface Continuation
+    private class EmptyPath(val prefix: Row, val position: Int) : Continuation
+    private class Return(val prefix: Row, val child: Call, val destination: Row) : Continuation
 
     // Only the difference is queued. A self-edge can append a new delta while
     // the previous delta for the same row is being drained.
@@ -228,8 +230,20 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 }
                 for (e in state.nonterminalEdgesStorage) {
                     val entry = (e.symbol as Nonterminal).startState
-                    val child = call(pos, entry)
                     val dest = row.call.row(e.destinationState)
+                    // No first terminal is possible at a physical sink. Keep every
+                    // prefix even when another caller already supplied this end.
+                    if (entry.isFinal && entry.nonterminalEdgesStorage.isEmpty() &&
+                        state !== start && entry !in tails && graph.javaClass == InputGraph::class.java &&
+                        graph.edges[vertices[pos]].isNullOrEmpty()
+                    ) {
+                        if (allowed(dest.state)?.contains(pos) != false) {
+                            dest.returns.add(EmptyPath(row, pos))
+                            agenda.add(dest, dest.known, pos)
+                        }
+                        continue
+                    }
+                    val child = call(pos, entry)
                     val link = Return(row, child, dest)
                     if (entry in tails) {
                         val links = row.call.tails ?: ArrayList<Return>().also { row.call.tails = it }
@@ -449,10 +463,15 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     emit(vertices[step.from], step.label, vertices[step.to])
                     agenda.add(step.prefix, demand(step.prefix), step.from)
                 }
-                for (link in row.returns) for (final in link.child.finals) {
-                    if (!ends.intersects(final.known)) continue
-                    agenda.add(final, demand(final), ends, final.known)
-                    agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                for (link in row.returns) when (link) {
+                    is EmptyPath -> if (ends.contains(link.position)) {
+                        agenda.add(link.prefix, demand(link.prefix), link.position)
+                    }
+                    is Return -> for (final in link.child.finals) {
+                        if (!ends.intersects(final.known)) continue
+                        agenda.add(final, demand(final), ends, final.known)
+                        agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                    }
                 }
             }
         } finally {
