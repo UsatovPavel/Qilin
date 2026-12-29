@@ -28,10 +28,19 @@ internal enum class CallBoundary { BALANCED, INITIAL_RETURNS, PARTIAL }
 private typealias QueryGraph = InputGraph<Int, TerminalInputLabel>
 
 internal fun interface QueryParser {
-	fun parse(graph: QueryGraph, pair: (Int, Int) -> Unit, emit: (Int, ITerminal, Int) -> Unit)
+	fun parse(graph: QueryGraph, pair: (Int, Int) -> Unit, emit: (Int, ITerminal, Int) -> Unit): DeltaGll.AcceptedRows<Int>
 }
 
-internal data class QuerySummary(val paths: QueryPaths, val graph: QueryGraph)
+internal class QuerySummary(
+	val graph: QueryGraph,
+	val hasPaths: Boolean,
+	private val result: Lazy<QueryPaths>
+) {
+	constructor(paths: QueryPaths, graph: QueryGraph) : this(graph, paths.isNotEmpty(), lazyOf(paths))
+
+	val paths: QueryPaths get() = result.value
+	val pending: Boolean get() = !result.isInitialized()
+}
 
 /**
  * Run PAR (k = 1) with full GLL forests. Only the requested sources seed the parser.
@@ -81,7 +90,7 @@ internal fun refineQueries(
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>?,
 	boundary: CallBoundary,
-	parse: (QueryPhase, QueryGraph) -> QuerySummary = QueryPhase::parse
+	parse: (QueryPhase, QueryGraph) -> QuerySummary = QueryPhase::round
 ): Set<Path<Int>> {
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
@@ -93,12 +102,12 @@ internal fun refineQueries(
 	while (true) {
 		val before = logicalEdgeCount(current)
 		val alpha = parse(calls, current)
-		if (alpha.paths.isEmpty()) return emptySet()
+		if (!alpha.hasPaths) return emptySet()
 		// Compare raw phase inputs, before mate filtering. On a physical
 		// graph every returned edge is an input edge, duplicates removed.
 		val middle = if (stable) logicalEdgeCount(alpha.graph) else -1L
 		val beta = parse(fields, alpha.graph)
-		if (beta.paths.isEmpty()) return emptySet()
+		if (!beta.hasPaths) return emptySet()
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
 		if (after == before) return alpha.paths.commonPaths(beta.paths)
@@ -137,7 +146,12 @@ internal class QueryPhase(
 ) {
 	private var parser: QueryParser? = null
 
-	fun parse(input: QueryGraph): QuerySummary {
+	fun parse(input: QueryGraph): QuerySummary = compute(input, false)
+
+	// Only the last round needs both sets of pairs. Observers still get exact counts.
+	fun round(input: QueryGraph): QuerySummary = compute(input, onPhase == null && boundary == CallBoundary.PARTIAL)
+
+	private fun compute(input: QueryGraph, late: Boolean): QuerySummary {
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
@@ -162,21 +176,24 @@ internal class QueryPhase(
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
-		val answers = QueryPaths.Builder()
+		val answers = copies?.answers(targets) ?: QueryAnswers(targets, emptyMap())
+		lateinit var rows: DeltaGll.AcceptedRows<Int>
+		fun visit(emit: (Int, ITerminal, Int) -> Unit) {
+			rows = active.parse(parsed, if (late) answers.onPair else answers::add, emit)
+		}
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
 				for (other in groups[from].orEmpty()) record(other, label, to)
 			}
-			if (copies != null) {
-				copies.expand(active, targets, answers, emit)
-			} else {
-				active.parse(parsed, { from, to ->
-					if (to in targets) answers.add(from, to)
-				}, emit)
-			}
+			if (copies != null) copies.expand(answers, emit, ::visit) else visit(emit)
 		}
-		val paths = answers.build().withEquivalentStarts(groups)
+		if (late) {
+			return QuerySummary(witnesses, answers.hasTarget, lazy(LazyThreadSafetyMode.NONE) {
+				answers.finish(groups, rows)
+			})
+		}
+		val paths = answers.finish(groups, null)
 		onPhase?.accept(
 			QueryPhaseStats(
 				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
@@ -196,7 +213,7 @@ internal class QueryPhase(
 		}
 		if (alpha && boundary == CallBoundary.PARTIAL) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
-			return QueryParser(session::parse)
+			return QueryParser(session::parseRows)
 		}
 		val session = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
 		return QueryParser { graph, pair, emit ->
@@ -205,6 +222,7 @@ internal class QueryPhase(
 				if (u != v) pair(u, v)
 				u != v
 			}, emit)
+			session.nontrivialRows()
 		}
 	}
 }
