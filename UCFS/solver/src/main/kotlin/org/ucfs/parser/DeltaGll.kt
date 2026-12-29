@@ -137,17 +137,32 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         previous = if (opaque) emptyMap() else graph.edges.mapValues { it.value.toList() }
     }
 
-    fun update(graph: InputGraph<V, L>) {
+    /**
+     * Necessary condition supplied by the grammar owner for one non-nullable
+     * entry. For this input, every position outside [possible] must have
+     * no accepted end at [entry]. A superset is safe. Match by state identity.
+     */
+    class EntryFilter<V>(val entry: RsmState, val possible: Set<V>) {
+        init {
+            require(entry.isStart && !entry.isFinal)
+        }
+    }
+
+    fun update(graph: InputGraph<V, L>) = update(graph, null)
+
+    internal fun update(graph: InputGraph<V, L>, filter: EntryFilter<V>?) {
         @Suppress("UNCHECKED_CAST")
         val lookup = graph as? ITerminalIndexedInputGraph<V, L>
         // A subclass can override getEdges without touching graph.edges.
-        invalidate(graph, graph.javaClass != InputGraph::class.java)
-        Pass(graph, lookup).run()
+        val opaque = graph.javaClass != InputGraph::class.java
+        invalidate(graph, opaque)
+        Pass(graph, lookup, if (opaque) null else filter).run()
     }
 
     private inner class Pass(
         val graph: InputGraph<V, L>,
-        lookup: ITerminalIndexedInputGraph<V, L>?
+        lookup: ITerminalIndexedInputGraph<V, L>?,
+        val filter: EntryFilter<V>?
     ) {
         private val indexed = lookup?.let { IndexedTerminalEdges(it) }
         private val agenda = Agenda()
@@ -228,6 +243,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 }
                 for (e in state.nonterminalEdgesStorage) {
                     val entry = (e.symbol as Nonterminal).startState
+                    if (filter != null && entry === filter.entry && vertices[pos] !in filter.possible) continue
                     val child = call(pos, entry)
                     val dest = row.call.row(e.destinationState)
                     val link = Return(row, child, dest)
@@ -274,6 +290,16 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             private set
 
         fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+            parse(graph, null, pair, emit)
+        }
+
+        /** Supply a condition valid for this graph only. Opaque graphs ignore it. */
+        fun parse(
+            graph: InputGraph<V, L>,
+            filter: EntryFilter<V>?,
+            pair: (V, V) -> Unit,
+            emit: (V, ITerminal, V) -> Unit
+        ) {
             val safe = rules.isNotEmpty() && graph.javaClass == InputGraph::class.java &&
                 graph.edges.values.none { edges -> edges.any { it.targetVertex in graph.startVertices } }
             if (safe != deferred) {
@@ -281,7 +307,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 if (safe) parser.tails = rules
                 deferred = safe
             }
-            parser.update(graph)
+            parser.update(graph, filter)
             if (safe) parser.visitTails(pair, emit)
             else parser.visit({ u, v ->
                 if (u != v) pair(u, v)
