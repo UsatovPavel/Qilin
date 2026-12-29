@@ -105,4 +105,38 @@ class DirectCallerTest {
         g.removeEdge(0, TerminalInputLabel(Term("op--0")), 1)
         compare(g, session, sources, targets)
     }
+
+    @Test
+    fun parallelArrivalsCollapsePerPredecessor() {
+        val g = candidate().apply { arc(4, "op--9", 1) }
+        val projected = assertNotNull(DirectCaller.create(g)).graph
+        assertEquals(setOf("0 normal 1", "4 normal 1", "0 normal 2"), triples(projected))
+        assertEquals(1, projected.getEdges(0).count { it.targetVertex == 1 })
+    }
+
+    @Test
+    fun nestedGroupsAndCyclesRestoreEvenUnrequestedOpenings() {
+        val sources = setOf(0)
+        val g = DirectGraph().apply {
+            addStartVertex(0)
+            arc(0, "ob--f", 1)
+            arrivals(1, 2)
+            repeat(64) { arc(2, "op--orphan$it", 3) }
+            arc(3, "op--back", 2)
+            arc(2, "cp--0", 4)
+            arc(3, "cp--unmatched", 5)
+            arc(3, "reset", 6)
+            arc(6, "cb--f", 7)
+        }
+        val result = assertNotNull(DirectCaller.create(g)).graph
+        assertEquals(setOf("1 normal 2", "2 normal 3", "3 normal 2", "1 normal 4",
+            "0 ob--f 1", "3 reset 6", "6 cb--f 7"), triples(result))
+        for (targets in listOf(setOf(7), (1..7).toSet())) {
+            val session = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+            compare(g, session, sources, targets)
+            val support = triples(session.parse(g).graph)
+            assertEquals(64, support.count { it.startsWith("1 op--") })
+            assertEquals(64, support.count { it.startsWith("2 op--") })
+        }
+    }
 }

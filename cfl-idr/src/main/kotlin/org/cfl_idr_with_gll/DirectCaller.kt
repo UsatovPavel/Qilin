@@ -17,9 +17,10 @@ private fun Arc.name() = (label.terminal as? Term<*>)?.value as? String
 
 /**
  * In partial alpha, every return at a non-start reached only by openings must
- * match the immediately preceding edge. Preserve those openings for prefixes
- * ending at the intermediate vertex. Expand every supported shortcut before
- * restoring folded assignments, including any physical edge with the same label.
+ * match the immediately preceding edge. Bind those returns first. The remaining
+ * continuations end here, reset the stack or push an unmatchable opening.
+ * None can inspect the incoming call, so one assignment per predecessor suffices.
+ * Restore every physical edge before expanding folded assignments.
  */
 internal class DirectCaller private constructor(
     val graph: DirectGraph,
@@ -107,6 +108,22 @@ internal class DirectCaller private constructor(
             return result
         }
 
+        private fun shortcuts(via: Map<Int, Middle>): Map<Int, Map<Int, MutableList<Original>>> {
+            val origins = HashMap<Int, MutableMap<Int, MutableList<Original>>>()
+            fun alternatives(x: Int, y: Int) = origins.getOrPut(x) { HashMap() }.getOrPut(y) { ArrayList() }
+            for ((q, middle) in via) {
+                for (close in middle.returns) for (open in middle.matches(close)) {
+                    val list = alternatives(open.from, close.targetVertex)
+                    list.add(open)
+                    list.add(Original(q, close.label.terminal, close.targetVertex))
+                }
+                for (group in middle.arrivals.values) for (open in group) {
+                    alternatives(open.from, q).add(open)
+                }
+            }
+            return origins
+        }
+
         fun create(input: DirectGraph): DirectCaller? {
             if (input.javaClass != InputGraph::class.java) return null
             val via = candidates(input)
@@ -114,16 +131,7 @@ internal class DirectCaller private constructor(
             val projected = DirectGraph()
             projected.vertices.addAll(input.vertices)
             projected.startVertices.addAll(input.startVertices)
-            val origins = HashMap<Int, MutableMap<Int, MutableList<Original>>>()
-            for ((q, middle) in via) for (close in middle.returns) {
-                val y = close.targetVertex
-                for (open in middle.matches(close)) {
-                    val targets = origins.getOrPut(open.from) { HashMap() }
-                    val list = targets.getOrPut(y) { ArrayList() }
-                    list.add(open)
-                    list.add(Original(q, close.label.terminal, y))
-                }
-            }
+            val origins = shortcuts(via)
             for ((x, edges) in input.edges) {
                 val add = origins[x]
                 if (x !in via && add == null) {
@@ -132,7 +140,8 @@ internal class DirectCaller private constructor(
                 }
                 val out = ArrayList<Arc>()
                 for (edge in edges) {
-                    if (x in via && edge.name()?.startsWith("cp--") == true) continue
+                    // Every edge into a selected vertex is an opening already in origins.
+                    if (edge.targetVertex in via || x in via && edge.name()?.startsWith("cp--") == true) continue
                     val alternatives = add?.get(edge.targetVertex)
                     if (edge.label == assignment && alternatives != null) {
                         alternatives.add(Original(x, assignment.terminal, edge.targetVertex))
