@@ -162,7 +162,7 @@ internal class QueryPhase(
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
-		val answers = QueryPaths.Builder()
+		val answers = QueryPaths.Builder(sources, groups)
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
@@ -176,7 +176,7 @@ internal class QueryPhase(
 				}, emit)
 			}
 		}
-		val paths = answers.build().withEquivalentStarts(groups)
+		val paths = answers.build()
 		onPhase?.accept(
 			QueryPhaseStats(
 				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
