@@ -107,18 +107,34 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
+    // Only AllEnds requests a set of answers and a union of witnesses. Keep
+    // multiplicities exact so replacing one duplicate is still an edit.
+    private fun permuted(old: List<Edge<V, L>>, current: List<Edge<V, L>>?): Boolean {
+        if (current == null || old.size != current.size || old.size < 2) return false
+        val counts = HashMap<Edge<V, L>, Int>()
+        for (edge in old) counts[edge] = (counts[edge] ?: 0) + 1
+        for (edge in current) {
+            val n = counts[edge] ?: return false
+            if (n == 1) counts.remove(edge) else counts[edge] = n - 1
+        }
+        return counts.isEmpty()
+    }
+
     /**
      * Any changed path must reach the source of a changed edge. Drop exactly the
      * reverse-reachable region as a conservative unit, including unsupported
      * recursive cycles. Outside it no old path can change and no new one can
      * appear (consider the first changed edge). Virtual adjacency is opaque.
      */
-    private fun invalidate(graph: InputGraph<V, L>, opaque: Boolean) {
+    private fun invalidate(graph: InputGraph<V, L>, opaque: Boolean, unordered: Boolean) {
         if (opaque || wasOpaque) {
             calls.forEach { it.clear() }
         } else if (calls.isNotEmpty()) {
             val dirty = HashSet<V>()
-            for ((u, edges) in previous) if (edges != graph.edges[u]) dirty.add(u)
+            for ((u, edges) in previous) {
+                val current = graph.edges[u]
+                if (edges != current && !(unordered && permuted(edges, current))) dirty.add(u)
+            }
             for (u in graph.edges.keys) if (u !in previous) dirty.add(u)
             if (dirty.isNotEmpty()) {
                 val incoming = HashMap<V, MutableList<V>>()
@@ -137,11 +153,13 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         previous = if (opaque) emptyMap() else graph.edges.mapValues { it.value.toList() }
     }
 
-    fun update(graph: InputGraph<V, L>) {
+    fun update(graph: InputGraph<V, L>) = update(graph, unordered = false)
+
+    private fun update(graph: InputGraph<V, L>, unordered: Boolean) {
         @Suppress("UNCHECKED_CAST")
         val lookup = graph as? ITerminalIndexedInputGraph<V, L>
         // A subclass can override getEdges without touching graph.edges.
-        invalidate(graph, graph.javaClass != InputGraph::class.java)
+        invalidate(graph, graph.javaClass != InputGraph::class.java, unordered)
         Pass(graph, lookup).run()
     }
 
@@ -266,10 +284,12 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     }
 
     /** Separate session for all nontrivial pairs and their combined support.
-     * The ordinary selective visitor always retains its full completions. */
+     * Pair and witness order is unspecified. The ordinary selective visitor
+     * always retains its full completions. */
     class AllEnds<V, L : ILabel>(private val start: RsmState) {
         private val rules = tailRules(start)
         private var parser = DeltaGll<V, L>(start)
+        internal val newCalls: Int get() = parser.newCalls
         internal var deferred = false
             private set
 
@@ -281,7 +301,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 if (safe) parser.tails = rules
                 deferred = safe
             }
-            parser.update(graph)
+            parser.update(graph, unordered = true)
             if (safe) parser.visitTails(pair, emit)
             else parser.visit({ u, v ->
                 if (u != v) pair(u, v)

@@ -52,6 +52,16 @@ class TailEndsTest {
     }
 
     @Test
+    fun permutationsWithEdgesIntoStartsCanReuseNonDeferredCalls() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val arcs = listOf(Arc(0, "a", 1), Arc(0, "b", 2), Arc(1, "a", 0), Arc(2, "x", 3))
+        compare(session, setOf(0), arcs.toSet(), false)
+        assertTrue(session.newCalls > 0)
+        compare(session, setOf(0), arcs.reversed().toSet(), false)
+        assertEquals(0, session.newCalls)
+    }
+
+    @Test
     fun twoProofsAndARecursiveTailThatLosesItsOnlyBase() {
         val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
         val cycle = setOf(
