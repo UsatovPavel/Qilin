@@ -1,6 +1,7 @@
 package org.cfl_idr_with_gll
 
 import org.cfl_idr_with_gll.models.Path
+import java.util.BitSet
 import java.util.stream.IntStream
 
 /** Snapshot of one PAR phase. Allocate a Path only when a client iterates the answer. */
@@ -62,11 +63,31 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
             targets.getOrPut(source) { IntStream.builder() }.accept(end)
         }
 
-        fun build() = QueryPaths(targets.mapValues { (_, builder) ->
-            val values = builder.build().sorted().toArray()
+        fun build() = QueryPaths(targets.mapValues { (_, builder) -> sortedEnds(builder) })
+
+        private val scratch = BitSet()
+
+        private fun sortedEnds(builder: IntStream.Builder): IntArray {
+            val values = builder.build().toArray()
+            // Bound the scan by one machine word per input. Keep signed and sparse IDs on the array path.
+            if (values.size >= Long.SIZE_BITS && values.all { fits(it, values.size) }) {
+                for (end in values) scratch.set(end)
+                var n = 0
+                var bit = scratch.nextSetBit(0)
+                while (bit >= 0) {
+                    values[n++] = bit
+                    bit = scratch.nextSetBit(bit + 1)
+                }
+                scratch.clear()
+                return if (n == values.size) values else values.copyOf(n)
+            }
+            values.sort()
             var n = 0
             for (end in values) if (n == 0 || values[n - 1] != end) values[n++] = end
-            if (n == values.size) values else values.copyOf(n)
-        })
+            return if (n == values.size) values else values.copyOf(n)
+        }
+
+        private fun fits(end: Int, length: Int): Boolean =
+            end >= 0 && end < Int.MAX_VALUE && end / Long.SIZE_BITS < length
     }
 }
