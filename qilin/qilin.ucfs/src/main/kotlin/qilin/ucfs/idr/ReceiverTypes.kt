@@ -5,6 +5,7 @@ import qilin.core.pag.LocalVarNode
 import qilin.core.pag.MergedNewExpr
 import qilin.core.pag.Node
 import qilin.ucfs.graph.ImportedGraph
+import java.io.Writer
 import java.util.IdentityHashMap
 import soot.ArrayType
 import soot.Local
@@ -21,13 +22,46 @@ import soot.jimple.ThisRef
 
 /** Client-side interpretation of the final PAR intersection. Never constrain intermediate witnesses. */
 internal object ReceiverTypes {
+    data class Result(val rawPairs: Long, val pointsTo: Map<Int, Set<Int>>)
+
+    fun collect(nodes: List<Node>, facts: ParFacts, dump: Writer?): Result {
+        val matcher = Matcher(nodes)
+        val answer = HashMap<Int, MutableSet<Int>>()
+        var rawPairs = 0L
+        facts.forEach { id, obj ->
+            rawPairs++
+            dump?.write("$id\t$obj\n")
+            if (matcher.accepts(id, obj)) answer.getOrPut(id) { HashSet() }.add(obj)
+        }
+        return Result(rawPairs, answer)
+    }
+
     fun filter(pag: ImportedGraph, raw: Map<Int, Set<Int>>) = filterNodes(pag.nodes, raw)
 
     fun filterNodes(nodes: List<Node>, raw: Map<Int, Set<Int>>): Map<Int, Set<Int>> {
-        val locals = HashMap<SootMethod, Map<Local, Set<SootClass>>>()
-        val ancestors = IdentityHashMap<Type, Set<String>?>()
+        val matcher = Matcher(nodes)
         val answer = HashMap<Int, Set<Int>>(raw.size)
         for ((id, objects) in raw) {
+            if (matcher.bounds(id).isEmpty()) {
+                answer[id] = objects
+                continue
+            }
+            val kept = objects.filterTo(HashSet()) { obj -> matcher.accepts(id, obj) }
+            if (kept.isNotEmpty()) answer[id] = kept
+        }
+        return answer
+    }
+
+    // Paths arrive by object, not by variable. Cache both ends for this scene only.
+    // Null means unvisited. Empty bounds or unknown supertypes impose no restriction.
+    private class Matcher(private val nodes: List<Node>) {
+        private val locals = HashMap<SootMethod, Map<Local, Set<SootClass>>>()
+        private val ancestors = IdentityHashMap<Type, Set<String>?>()
+        private val receivers = arrayOfNulls<Set<SootClass>>(nodes.size)
+        private val allocations = arrayOfNulls<Set<String>>(nodes.size)
+
+        fun bounds(id: Int): Set<SootClass> {
+            receivers[id]?.let { return it }
             val node = nodes[id] as? LocalVarNode
             val method = node?.method
             val bounds = when {
@@ -36,19 +70,23 @@ internal object ReceiverTypes {
                 node.variable is Local -> locals.getOrPut(method) { identities(method) }[node.variable as Local]
                 else -> null
             }
-            if (bounds.isNullOrEmpty() || bounds.any { !resolved(it) }) {
-                answer[id] = objects
-                continue
-            }
-            val kept = objects.filterTo(HashSet()) { obj ->
-                val type = exactType(nodes[obj]) ?: return@filterTo true
-                if (type !in ancestors) ancestors[type] = supertypes(type)
-                val names = ancestors[type] ?: return@filterTo true
-                bounds.any { it.name in names }
-            }
-            if (kept.isNotEmpty()) answer[id] = kept
+            val valid = bounds?.takeIf { it.all(::resolved) }.orEmpty()
+            receivers[id] = valid
+            return valid
         }
-        return answer
+
+        fun accepts(id: Int, obj: Int): Boolean {
+            val bounds = bounds(id)
+            if (bounds.isEmpty()) return true
+            val names = allocations[obj] ?: hierarchy(obj).also { allocations[obj] = it }
+            return names.isEmpty() || bounds.any { it.name in names }
+        }
+
+        private fun hierarchy(obj: Int): Set<String> {
+            val type = exactType(nodes[obj]) ?: return emptySet()
+            if (type !in ancestors) ancestors[type] = supertypes(type)
+            return ancestors[type].orEmpty()
+        }
     }
 
     // Only the identity local itself is constrained. A later assignment anywhere in the

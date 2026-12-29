@@ -6,8 +6,8 @@ import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term
 
 /** PAR checks the call boundaries in its grammar. Real call and field edges retain their labels. */
-class PartialCallPar : ParSolver {
-    override fun pointsTo(export: IdrExport): Map<Int, Set<Int>> {
+class PartialCallPar : StreamingParSolver {
+    override fun solve(export: IdrExport): ParFacts {
         require(export.encoding == IdrExport.Encoding.VF) { "Partial calls require the ordinary VF export" }
         val graph = InputGraph<Int, TerminalInputLabel>()
         for (v in 0 until export.vertexCount) graph.addVertex(v)
@@ -20,11 +20,13 @@ class PartialCallPar : ParSolver {
 
         val objects = export.pag.graph.allocIds().toSet()
         val variables = export.pag.graph.varIds().toSet()
-        val result = HashMap<Int, MutableSet<Int>>()
-        for (path in getQueryMRWithPartialCalls(graph, objects, variables)) {
-            val (variable, obj) = checkNotNull(export.pointsToFact(path.source, path.target))
-            result.getOrPut(variable) { HashSet() }.add(obj)
+        val paths = getQueryMRWithPartialCalls(graph, objects, variables)
+        // The final set has unique (object, variable) pairs. VF only swaps their ids.
+        return ParFacts { sink ->
+            for (path in paths) {
+                val (variable, obj) = checkNotNull(export.pointsToFact(path.source, path.target))
+                sink.accept(variable, obj)
+            }
         }
-        return result
     }
 }

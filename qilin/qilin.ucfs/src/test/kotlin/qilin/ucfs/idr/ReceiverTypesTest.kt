@@ -1,5 +1,6 @@
 package qilin.ucfs.idr
 
+import java.io.StringWriter
 import org.junit.Test
 import qilin.core.PointsToAnalysis
 import qilin.core.pag.AllocNode
@@ -86,6 +87,24 @@ class ReceiverTypesTest {
         assertEquals(all, filtered[6])
         assertEquals(all, filtered[15])
         assertTrue(raw.values.all { it == (7..14).toSet() })
+
+        val dump = StringWriter()
+        val facts = ParFacts { sink ->
+            for (obj in all) for (id in raw.keys) sink.accept(id, obj)
+        }
+        val typed = ReceiverTypes.collect(nodes, facts, dump)
+        assertEquals(64L, typed.rawPairs)
+        assertEquals(filtered, typed.pointsTo)
+        assertEquals(typed, ReceiverTypes.collect(nodes, facts, null))
+        assertEquals(64, dump.toString().lines().count { it.isNotEmpty() })
+        assertEquals(raw.flatMap { (id, os) -> os.map { "$id\t$it" } }.toSet(), dump.toString().trim().lines().toSet())
+        val rejected = StringWriter()
+        val empty = ReceiverTypes.collect(nodes, ParFacts { sink ->
+            sink.accept(0, 8)
+            assertEquals("0\t8\n", rejected.toString())
+        }, rejected)
+        assertEquals(1L, empty.rawPairs)
+        assertTrue(empty.pointsTo.isEmpty())
 
         // Reflection can describe an allocation by an abstract base only.
         val upper = cls("test.Abstract", root)

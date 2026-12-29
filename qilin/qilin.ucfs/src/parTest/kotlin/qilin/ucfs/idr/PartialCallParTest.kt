@@ -27,6 +27,7 @@ class PartialCallParTest {
             assertEquals(pag.nodes.size, vf.vertexCount)
             assertTrue(old.vertexCount > vf.vertexCount)
             assertFailsWith<IllegalArgumentException> { solver.pointsTo(old) }
+            assertFailsWith<IllegalArgumentException> { solver.finalFacts(old) }
 
             val graph = InputGraph<Int, TerminalInputLabel>()
             for (v in 0 until old.vertexCount) graph.addVertex(v)
@@ -37,6 +38,20 @@ class PartialCallParTest {
             val expected = IdrRun.pointsTo(old, paths.mapTo(HashSet()) { it.source to it.target })
             assertTrue(expected.isNotEmpty(), program)
             assertEquals(expected, solver.pointsTo(vf), program)
+            val facts = solver.finalFacts(vf)
+            val seen = HashSet<Pair<Int, Int>>()
+            facts.forEach { id, obj ->
+                assertTrue(seen.add(id to obj))
+                assertEquals(null, vf.pointsToFact(id, obj))
+            }
+            assertEquals(expected.flatMap { (v, os) -> os.map { v to it } }.toSet(), seen)
+            val collected = ReceiverTypes.collect(pag.nodes, facts, null)
+            assertEquals(seen.size.toLong(), collected.rawPairs)
+            assertEquals(ReceiverTypes.filter(pag, expected), collected.pointsTo)
+            val other = object : ParSolver {
+                override fun pointsTo(export: IdrExport) = expected
+            }
+            assertEquals(collected, ReceiverTypes.collect(pag.nodes, other.finalFacts(vf), null))
         }
     }
 }

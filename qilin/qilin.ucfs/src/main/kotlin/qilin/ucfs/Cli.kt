@@ -7,6 +7,7 @@ import qilin.ucfs.graph.EdgeKind
 import qilin.ucfs.idr.IdrExport
 import qilin.ucfs.idr.IdrRun
 import qilin.ucfs.idr.ParSolver
+import qilin.ucfs.idr.finalFacts
 import qilin.ucfs.idr.MultiArrayOrigins
 import qilin.ucfs.idr.ReceiverTypes
 import java.util.ServiceLoader
@@ -346,10 +347,14 @@ fun main(args: Array<String>) {
             stats["idrVertices"] = idr.vertexCount
             stats["idrEdges"] = idr.edges.size
             stats["idrCallSites"] = idr.callSites
-            val raw = phase("idrSolve") { checkNotNull(par).pointsTo(idr) }
-            stats["idrRawPairs"] = raw.values.sumOf { it.size }
-            own.firstOrNull { it.startsWith("--dump-par-raw=") }?.let { dumpPairs(it.substringAfter("="), raw) }
-            phase("idrResultTypes") { ReceiverTypes.filter(pag, raw) }
+            val facts = phase("idrSolve") { checkNotNull(par).finalFacts(idr) }
+            val rawPath = own.firstOrNull { it.startsWith("--dump-par-raw=") }?.substringAfter("=")
+            // Collection and optional raw output now share a single pass with type checks.
+            val result = phase("idrResultTypes") {
+                rawPath?.let { File(it).bufferedWriter() }.use { ReceiverTypes.collect(pag.nodes, facts, it) }
+            }
+            stats["idrRawPairs"] = result.rawPairs
+            result.pointsTo
         }
         "idr" -> {
             // export -> cfl-idr-with-gll (separate JVM) -> pairs -> points-to sets (M7)
