@@ -265,6 +265,10 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
+    fun interface PairView<V> {
+        operator fun invoke(pair: (V, V) -> Unit)
+    }
+
     /** Separate session for all nontrivial pairs and their combined support.
      * The ordinary selective visitor always retains its full completions. */
     class AllEnds<V, L : ILabel>(private val start: RsmState) {
@@ -273,16 +277,43 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         internal var deferred = false
             private set
 
-        fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
-            val safe = rules.isNotEmpty() && graph.javaClass == InputGraph::class.java &&
+        private var current: Any? = null
+
+        private fun supportsTails(graph: InputGraph<V, L>) =
+            rules.isNotEmpty() && graph.javaClass == InputGraph::class.java &&
                 graph.edges.values.none { edges -> edges.any { it.targetVertex in graph.startVertices } }
+
+        private fun update(graph: InputGraph<V, L>, safe: Boolean) {
             if (safe != deferred) {
                 parser = DeltaGll(start)
                 if (safe) parser.tails = rules
                 deferred = safe
             }
             parser.update(graph)
-            if (safe) parser.visitTails(pair, emit)
+        }
+
+        /**
+         * Report distinct nontrivial ends and all their witnesses now. The returned
+         * view can enumerate exact pairs until the next parse on this session.
+         * Null means no callbacks ran and the caller must use ordinary parse.
+         */
+        fun parseUnion(graph: InputGraph<V, L>, end: (V) -> Unit, emit: (V, ITerminal, V) -> Unit): PairView<V>? {
+            current = null
+            if (!supportsTails(graph)) return null
+            update(graph, true)
+            val token = Any()
+            val view = parser.unionView(end, emit) { check(current === token) { "Expired pair view" } }
+            current = token
+            return view
+        }
+
+        fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+            current = null
+            val safe = supportsTails(graph)
+            update(graph, safe)
+            if (safe) parser.visitTails(emit) { incoming, productive ->
+                parser.visitComponents(incoming, productive, pair)
+            }
             else parser.visit({ u, v ->
                 if (u != v) pair(u, v)
                 u != v
@@ -290,7 +321,29 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
-    private fun visitTails(pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+    private fun unionView(end: (V) -> Unit, emit: (V, ITerminal, V) -> Unit, validate: () -> Unit): PairView<V> {
+        lateinit var view: PairView<V>
+        visitTails(emit) { incoming, productive ->
+            // A finite tail derivation ends in a final row of a reachable call.
+            // No edge enters a start, so only empty paths can end at starts.
+            val ends = GllPositions()
+            val scratch = BitSet()
+            for (call in productive) for (row in call.finals) ends.include(row.known, scratch)
+            val starts = BitSet()
+            for (root in roots) starts.set(root.origin)
+            ends.each { if (!starts[it]) end(vertices[it]) }
+            view = PairView { pair ->
+                validate()
+                visitComponents(incoming, productive, pair)
+            }
+        }
+        return view
+    }
+
+    private fun visitTails(
+        emit: (V, ITerminal, V) -> Unit,
+        finish: (Map<Call, List<Return>>, Set<Call>) -> Unit
+    ) {
         walk(emit) { agenda, demand ->
             // Build the reverse graph only for tails reachable from current roots.
             val incoming = HashMap<Call, MutableList<Return>>()
@@ -323,7 +376,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     if (productive.add(link.prefix.call)) queue.add(link.prefix.call)
                 }
             }
-            visitComponents(incoming, productive, pair)
+            finish(incoming, productive)
         }
     }
 
