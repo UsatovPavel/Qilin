@@ -47,8 +47,11 @@ class QueryRowsTest {
         val builder = QueryPaths.Builder(true)
         builder.add(0, 41)
         builder.add(1, 42)
-        val snapshot = builder.build().withEquivalentStarts(mapOf(0 to listOf(2)))
+        val original = builder.build()
+        val snapshot = original.withEquivalentStarts(mapOf(0 to listOf(2)))
+        assertFailsWith<IllegalStateException> { builder.build() }
         assertFailsWith<IllegalStateException> { builder.add(0, 111) }
+        assertEquals(setOf(Path(0, 41), Path(1, 42)), original)
         assertEquals(setOf(Path(0, 41), Path(1, 42), Path(2, 41)), snapshot)
     }
 
