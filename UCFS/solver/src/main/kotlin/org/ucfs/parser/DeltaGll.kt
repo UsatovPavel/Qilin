@@ -41,12 +41,22 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     }
 
     private class Call(val origin: Int) {
-        val rows = IdentityHashMap<RsmState, Row>(4)
+        private var rows: IdentityHashMap<RsmState, Row>? = IdentityHashMap(4)
+        var accepted: Row? = null
+            private set
         val finals = ArrayList<Row>()
         var tails: MutableList<Return>? = null
         var waiting: MutableList<Return>? = ArrayList()
-        fun row(state: RsmState): Row = rows.getOrPut(state) {
+        fun row(state: RsmState): Row = checkNotNull(rows).getOrPut(state) {
             Row(this, state).also { if (state.isFinal) finals.add(it) }
+        }
+
+        fun close(accept: RsmState) {
+            // A later pass either reuses this call intact or invalidates it entirely.
+            // A cached child may become a root, even if it wasn't a root in this pass.
+            accepted = checkNotNull(rows)[accept]
+            rows = null
+            waiting = null
         }
     }
 
@@ -171,7 +181,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             // Closed calls need no GSS subscribers across updates. A later caller
             // can read all their completions directly.
             newCalls = created.size
-            for (call in created) call.waiting = null
+            for (call in created) call.close(accept)
         }
 
         private fun call(origin: Int, entry: RsmState) = calls[origin].getOrPut(entry) {
@@ -255,7 +265,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     fun visit(select: (V, V) -> Boolean, emit: (V, ITerminal, V) -> Unit) {
         walk(emit) { agenda, demand ->
             for (root in roots) {
-                val row = root.rows[accept] ?: continue
+                val row = root.accepted ?: continue
                 row.known.each { end ->
                     if (select(vertices[root.origin], vertices[end])) {
                         agenda.add(row, demand(row), end)
