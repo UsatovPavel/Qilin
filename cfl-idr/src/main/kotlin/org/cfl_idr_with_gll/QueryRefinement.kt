@@ -136,8 +136,10 @@ internal class QueryPhase(
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
 	private var parser: QueryParser? = null
+	private var physical = false
 
 	fun parse(input: QueryGraph): QuerySummary {
+		physical = input.javaClass == InputGraph::class.java
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
@@ -149,13 +151,13 @@ internal class QueryPhase(
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val copies = if (physical && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val groups = if (physical && boundary == CallBoundary.PARTIAL) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
@@ -196,7 +198,15 @@ internal class QueryPhase(
 		}
 		if (alpha && boundary == CallBoundary.PARTIAL) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
-			return QueryParser(session::parse)
+			val original = QueryParser(session::parse)
+			return QueryParser { graph, pair, emit ->
+				val reduced = if (physical) DirectCaller.create(graph) else null
+				if (reduced == null) {
+					original.parse(graph, pair, emit)
+				} else {
+					reduced.expand(original, pair, emit)
+				}
+			}
 		}
 		val session = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
 		return QueryParser { graph, pair, emit ->
