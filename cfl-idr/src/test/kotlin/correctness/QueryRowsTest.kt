@@ -51,4 +51,17 @@ class QueryRowsTest {
         assertFailsWith<IllegalStateException> { builder.add(0, 111) }
         assertEquals(setOf(Path(0, 41), Path(1, 42), Path(2, 41)), snapshot)
     }
+
+    @Test
+    fun finishedDenseRowCanReopenWithASignedEnd() {
+        val pairs = buildList {
+            for (end in 2048 downTo 0) add(Path(-1, end))
+            for (end in 63..300) add(Path(10, end))
+            add(Path(-1, Int.MIN_VALUE))
+            add(Path(10, 64))
+            add(Path(-1, 0))
+            add(Path(11, 0))
+        }
+        checkRows(pairs)
+    }
 }
