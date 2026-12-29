@@ -8,6 +8,7 @@ import qilin.ucfs.QilinSession
 import qilin.ucfs.benchmark.CutShortcutTest
 import qilin.ucfs.graph.ImportedGraph
 import soot.SootField
+import soot.jimple.IdentityStmt
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -49,7 +50,7 @@ class CaughtReturnTest {
         val handler = reads.single { (pag.nodes[it.dst] as LocalVarNode).method.name == "relay" }
         val caught = pag.nodes[handler.dst] as LocalVarNode
         assertEquals(2, caught.method.activeBody.traps.count {
-            (it.handlerUnit as? soot.jimple.IdentityStmt)?.leftOp === caught.variable
+            (it.handlerUnit as? IdentityStmt)?.leftOp === caught.variable
         })
         val namesakes = pag.nodes.indices.filter {
             ((pag.nodes[it] as? GlobalVarNode)?.variable as? SootField)?.name == "globalThrow"
@@ -59,8 +60,20 @@ class CaughtReturnTest {
         assertTrue(reads.none { it.src == user })
         assertTrue(vf.edges.filter { it.src == handler.src }.all { it.label == "normal" })
         val answer = PartialCallPar().pointsTo(vf)
-        val types = answer.getValue(handler.dst).map { pag.nodes[it].type.toString() }
-        assertTrue("java.lang.IllegalArgumentException" in types)
-        assertTrue("java.lang.IllegalStateException" in types)
+        val typed = ReceiverTypes.filter(pag, answer)
+        for ((name, type) in listOf("first" to "IllegalArgumentException", "second" to "IllegalStateException")) {
+            val obj = pag.nodes.indices.single {
+                val n = pag.nodes[it]
+                n is AllocNode && n.method?.name == "main" && n.type.toString() == "java.lang.$type"
+            }
+            val result = pag.nodes.indices.single {
+                val n = pag.nodes[it]
+                n is LocalVarNode && n.method.name == "main" && n.variable.toString() == name
+            }
+            for (facts in listOf(answer, typed)) {
+                assertTrue(obj in facts.getValue(handler.dst))
+                assertTrue(obj in facts.getValue(result))
+            }
+        }
     }
 }
