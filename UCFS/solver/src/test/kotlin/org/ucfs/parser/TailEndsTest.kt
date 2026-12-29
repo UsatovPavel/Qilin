@@ -68,6 +68,31 @@ class TailEndsTest {
     }
 
     @Test
+    fun callbacksCannotReplaceTheGraphDuringEnumeration() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val g = InputGraph<Int, TerminalInputLabel>()
+        g.addStartVertex(0)
+        g.addVertex(1)
+        g.addEdge(0, TerminalInputLabel(Term("a")), 1)
+        fun nested() = session.parse(InputGraph(), { _, _ -> }, { _, _, _ -> })
+        var ends = 0
+        val pairs = checkNotNull(session.parseUnion(g, {
+            ends++
+            kotlin.test.assertFailsWith<IllegalStateException> { nested() }
+        }) { _, _, _ ->
+            kotlin.test.assertFailsWith<IllegalStateException> { nested() }
+        })
+        assertEquals(1, ends)
+        var count = 0
+        pairs { _, _ ->
+            count++
+            kotlin.test.assertFailsWith<IllegalStateException> { nested() }
+        }
+        assertEquals(1, count)
+        nested()
+    }
+
+    @Test
     fun distinctEndsKeepBothPrefixesAndExpireWithTheSession() {
         val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
         val input = InputGraph<Int, TerminalInputLabel>()

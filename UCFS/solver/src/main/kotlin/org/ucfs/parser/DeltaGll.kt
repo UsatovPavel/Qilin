@@ -278,6 +278,17 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             private set
 
         private var current: Any? = null
+        private var busy = false
+
+        private inline fun <T> exclusive(block: () -> T): T {
+            check(!busy) { "Cannot re-enter an active GLL session" }
+            busy = true
+            try {
+                return block()
+            } finally {
+                busy = false
+            }
+        }
 
         private fun supportsTails(graph: InputGraph<V, L>) =
             rules.isNotEmpty() && graph.javaClass == InputGraph::class.java &&
@@ -297,17 +308,22 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
          * view can enumerate exact pairs until the next parse on this session.
          * Null means no callbacks ran and the caller must use ordinary parse.
          */
-        fun parseUnion(graph: InputGraph<V, L>, end: (V) -> Unit, emit: (V, ITerminal, V) -> Unit): PairView<V>? {
+        fun parseUnion(graph: InputGraph<V, L>, end: (V) -> Unit, emit: (V, ITerminal, V) -> Unit): PairView<V>? = exclusive {
             current = null
-            if (!supportsTails(graph)) return null
+            if (!supportsTails(graph)) return@exclusive null
             update(graph, true)
             val token = Any()
-            val view = parser.unionView(end, emit) { check(current === token) { "Expired pair view" } }
+            val view = parser.unionView(end, emit)
             current = token
-            return view
+            PairView { pair ->
+                exclusive {
+                    check(current === token) { "Expired pair view" }
+                    view(pair)
+                }
+            }
         }
 
-        fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+        fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) = exclusive {
             current = null
             val safe = supportsTails(graph)
             update(graph, safe)
@@ -321,7 +337,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
-    private fun unionView(end: (V) -> Unit, emit: (V, ITerminal, V) -> Unit, validate: () -> Unit): PairView<V> {
+    private fun unionView(end: (V) -> Unit, emit: (V, ITerminal, V) -> Unit): PairView<V> {
         lateinit var view: PairView<V>
         visitTails(emit) { incoming, productive ->
             // A finite tail derivation ends in a final row of a reachable call.
@@ -333,7 +349,6 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             for (root in roots) starts.set(root.origin)
             ends.each { if (!starts[it]) end(vertices[it]) }
             view = PairView { pair ->
-                validate()
                 visitComponents(incoming, productive, pair)
             }
         }
