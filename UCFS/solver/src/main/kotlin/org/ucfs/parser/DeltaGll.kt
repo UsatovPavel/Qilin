@@ -65,15 +65,17 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     // the previous delta for the same row is being drained.
     private class Agenda {
         private val queue = ArrayDeque<Row>()
+        private val shareable = IdentityHashMap<RsmState, Boolean>()
         private val scratch = BitSet()
         // Until the first drain every known (or requested) position is pending.
         // A self-transition can extend the row while its delta is being read.
         private fun pending(row: Row, seen: GllPositions): GllPositions {
             row.pending?.let { return it }
             val state = row.state
-            val share = seen.isEmpty() &&
+            val share = seen.isEmpty() && shareable.getOrPut(state) {
                 state.terminalEdgesStorage.none { it.destinationState === state } &&
-                state.nonterminalEdgesStorage.none { it.destinationState === state }
+                    state.nonterminalEdgesStorage.none { it.destinationState === state }
+            }
             val delta = if (share) seen else GllPositions()
             row.pending = delta
             queue.addLast(row)
