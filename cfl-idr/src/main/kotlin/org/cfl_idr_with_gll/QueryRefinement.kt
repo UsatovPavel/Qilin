@@ -155,7 +155,7 @@ internal class QueryPhase(
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val plan = if (physical) planStarts(graph, starts, !alpha) else StartPlan(emptyMap(), emptyMap())
+		val plan = if (physical) planStarts(parsed, starts, !alpha) else StartPlan(emptyMap(), emptyMap())
 		val active = plan.prepare(parsed, solver)
 		val groups = plan.groups
 		val answers = QueryPaths.Builder()

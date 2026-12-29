@@ -10,7 +10,7 @@ internal class StartPlan(val groups: Map<Int, List<Int>>, val heads: Map<Int, In
     fun prepare(parsed: HeadGraph, parser: QueryParser): QueryParser {
         for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
         if (heads.isEmpty()) return parser
-        // NeutralCopies never contracts the sole assignment from a start.
+        // The parser sees one step even if copy folding grouped several assignments.
         for ((receiver, source) in heads) {
             parsed.startVertices.remove(source)
             parsed.addStartVertex(receiver)

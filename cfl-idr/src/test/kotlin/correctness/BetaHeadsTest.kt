@@ -1,6 +1,7 @@
 package correctness
 
 import org.cfl_idr_with_gll.CallBoundary
+import org.cfl_idr_with_gll.NeutralCopies
 import org.cfl_idr_with_gll.QueryPhase
 import org.cfl_idr_with_gll.QueryPhaseStats
 import org.cfl_idr_with_gll.models.Path
@@ -11,6 +12,7 @@ import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 private typealias HeadGraph = InputGraph<Int, TerminalInputLabel>
 
@@ -63,6 +65,27 @@ class BetaHeadsTest {
         }
         val result = QueryPhase(setOf(0), setOf(1), false, CallBoundary.PARTIAL, null).parse(input)
         assertEquals(setOf(Path(0, 1)), result.paths)
+        assertEquals(edges(input), edges(result.graph))
+    }
+
+    @Test
+    fun aSingleProjectedAssignmentRestoresAllPhysicalSiblings() {
+        val input = HeadGraph().apply {
+            for (v in 0..5) addVertex(v)
+            arc(0, 1)
+            arc(0, 2)
+            arc(1, 3, "ob--f")
+            arc(2, 3, "ob--f")
+            arc(3, 4, "cb--f")
+            arc(2, 5)
+        }
+        val starts = setOf(0)
+        val ends = (1..5).toSet()
+        val copies = assertNotNull(NeutralCopies.create(input, starts, true, ends))
+        val root = copies.graph.getEdges(0).single().targetVertex
+        assertEquals(mapOf(root to 0), planStarts(copies.graph, starts, true).heads)
+        val result = QueryPhase(starts, ends, false, CallBoundary.PARTIAL, null).parse(input)
+        assertEquals(setOf(1, 2, 4, 5).map { Path(0, it) }.toSet(), result.paths)
         assertEquals(edges(input), edges(result.graph))
     }
 
