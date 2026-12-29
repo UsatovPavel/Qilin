@@ -1,6 +1,7 @@
 package qilin.ucfs.idr
 
 import java.io.StringWriter
+import java.nio.file.Files
 import org.junit.Test
 import qilin.core.PointsToAnalysis
 import qilin.core.pag.AllocNode
@@ -21,6 +22,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ReceiverTypesTest {
+    @Test
+    fun newDumpUsesRegularOutputPermissionsAndLeavesNoStagingFile() {
+        val dir = Files.createTempDirectory("par-test").toFile()
+        try {
+            val ordinary = dir.resolve("ordinary").apply { writeText("") }
+            val dump = dir.resolve("raw")
+            val result = ReceiverTypes.collectAndDump(emptyList(), ParFacts { }, dump)
+            assertEquals(0L, result.rawPairs)
+            assertEquals("", dump.readText())
+            assertEquals(setOf("ordinary", "raw"), dir.list()!!.toSet())
+            if (Files.getFileStore(dir.toPath()).supportsFileAttributeView("posix")) {
+                assertEquals(Files.getPosixFilePermissions(ordinary.toPath()), Files.getPosixFilePermissions(dump.toPath()))
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     @Test
     fun restrictOnlyProvenReceiversAndHandlers() {
         qilin.pta.PTAConfig.v()

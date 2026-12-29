@@ -30,8 +30,12 @@ internal object ReceiverTypes {
         if (target == null) return collect(nodes, facts, null)
         // An invalid PAR path can be discovered late. Do not truncate an existing
         // dump before validation or publish only the prefix of a failed traversal.
-        val temp = if (target.exists()) Files.createTempFile(".par-", ".tsv")
-        else Files.createTempFile(target.absoluteFile.parentFile.toPath(), ".par-", ".tsv")
+        val parent = target.absoluteFile.parentFile
+        val temp = when {
+            !target.exists() -> File.createTempFile(".par-", ".tsv", parent).toPath()
+            parent != null && parent.canWrite() -> Files.createTempFile(parent.toPath(), ".par-", ".tsv")
+            else -> Files.createTempFile(".par-", ".tsv")
+        }
         try {
             val result = Files.newBufferedWriter(temp).use { collect(nodes, facts, it) }
             // Preserve links and permissions when a destination already exists.
