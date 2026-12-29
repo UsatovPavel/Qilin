@@ -11,7 +11,6 @@ import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.parser.DeltaGll
 import org.ucfs.rsm.symbol.ITerminal
-import org.ucfs.rsm.symbol.Term
 import java.util.Collections
 import java.util.function.Consumer
 
@@ -144,24 +143,21 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
+		val solver = parser ?: run {
 			val reset = boundary == CallBoundary.PARTIAL &&
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
-		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+		val physical = input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
+		val copies = if (physical) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
 			null
 		}
 		val parsed = copies?.graph ?: graph
-		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
-			equivalentStarts(graph, starts)
-		} else {
-			emptyMap()
-		}
-		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
-
+		val plan = if (physical) planStarts(graph, starts, !alpha) else StartPlan(emptyMap(), emptyMap())
+		val active = plan.prepare(parsed, solver)
+		val groups = plan.groups
 		val answers = QueryPaths.Builder()
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
@@ -202,8 +198,11 @@ internal class QueryPhase(
 		return QueryParser { graph, pair, emit ->
 			session.update(graph)
 			session.visit({ u, v ->
-				if (u != v) pair(u, v)
-				u != v
+				// Only a shifted beta root lies outside the original sources.
+				// Its self-pair includes the first assignment and any cycles at v.
+				val keep = u != v || u !in sources
+				if (keep) pair(u, v)
+				keep
 			}, emit)
 		}
 	}
@@ -218,28 +217,4 @@ private fun logicalEdgeCount(graph: QueryGraph): Long {
 		}
 	}
 	return count
-}
-
-/**
- * A start with no incoming edge occurs only as the first vertex of a path.
- * Replacing its sole normal edge by another start's edge to the same vertex
- * preserves every suffix, including paths ending outside the query.
- */
-internal fun equivalentStarts(graph: QueryGraph, starts: Set<Int>): Map<Int, List<Int>> {
-	if (graph.javaClass != InputGraph::class.java || starts.size < 2) return emptyMap()
-	val candidates = HashSet(starts)
-	for (edges in graph.edges.values) {
-		for (edge in edges) candidates.remove(edge.targetVertex)
-	}
-	val first = HashMap<Int, Int>()
-	val groups = HashMap<Int, MutableList<Int>>()
-	for (start in starts) {
-		if (start !in candidates) continue
-		val edge = graph.edges[start]?.singleOrNull()
-		if (edge != null && edge.label.terminal == Term("normal")) {
-			val representative = first.putIfAbsent(edge.targetVertex, start)
-			if (representative != null) groups.getOrPut(representative) { ArrayList() }.add(start)
-		}
-	}
-	return groups
 }

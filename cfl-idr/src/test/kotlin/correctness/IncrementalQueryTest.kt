@@ -200,7 +200,7 @@ class IncrementalQueryTest {
 		edge(2, "normal", 9)
 		edge(9, "normal", 3)
 		val all = setOf(0, 1, 5, 6, 7)
-		assertEquals(mapOf(0 to listOf(1)), equivalentStarts(graph, all))
+		assertEquals(mapOf(0 to listOf(1)), planStarts(graph, all, shift = false).groups)
 		val stats = mutableListOf<QueryPhaseStats>()
 		val alpha = QueryPhase(all, setOf(3), true, CallBoundary.PARTIAL) { stats.add(it) }
 		val first = alpha.parse(graph)
@@ -215,7 +215,7 @@ class IncrementalQueryTest {
 		val masked = CallLoopInputGraph()
 		masked.addEdge(0, TerminalInputLabel(Term("normal")), 2)
 		masked.addEdge(1, TerminalInputLabel(Term("normal")), 2)
-		assertTrue(equivalentStarts(masked, sources).isEmpty())
+		assertTrue(planStarts(masked, sources, shift = false).groups.isEmpty())
 	}
 
 	@Test
@@ -226,9 +226,9 @@ class IncrementalQueryTest {
 		graph.addEdge(2, TerminalInputLabel(Term("normal")), 3)
 		graph.addEdge(6, TerminalInputLabel(Term("normal")), 1)
 		val phase = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
-		assertTrue(equivalentStarts(graph, sources).isEmpty())
+		assertTrue(planStarts(graph, sources, shift = false).groups.isEmpty())
 		val first = phase.parse(graph)
-		assertEquals(1, equivalentStarts(first.graph, sources).size)
+		assertEquals(1, planStarts(first.graph, sources, shift = false).groups.size)
 		val again = phase.parse(first.graph)
 		assertEquals(first.paths, again.paths)
 		assertEquals(snapshot(first.graph), snapshot(again.graph))
