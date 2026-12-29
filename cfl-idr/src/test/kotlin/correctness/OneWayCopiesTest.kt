@@ -83,6 +83,21 @@ class OneWayCopiesTest {
     }
 
     @Test
+    fun deletingOnlyTheConflictingReturnRelocatesTheResetEdge() {
+        val targets = setOf(3, 4)
+        val session = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, null)
+        val full = path("op--x", "reset").apply { arc(2, "cp--y", 4) }
+        assertEquals(full.vertices, reduced(full))
+        compare(full, session, targets)
+        val shorter = path("op--x", "reset")
+        val folded = requireNotNull(NeutralCopies.create(shorter, sources, false))
+        val expected = path().apply { arc(1, "reset", 3) }
+        assertEquals(edges(expected), edges(folded.graph))
+        compare(shorter, session, targets)
+        assertEquals(edges(shorter), edges(session.parse(shorter).graph))
+    }
+
+    @Test
     fun unknownLabelsDisableExtraFolding() {
         val g = path("op--x", "other")
         assertEquals(g.vertices, reduced(g))
