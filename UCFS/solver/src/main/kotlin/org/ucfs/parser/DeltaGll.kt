@@ -66,16 +66,29 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     private class Agenda {
         private val queue = ArrayDeque<Row>()
         private val scratch = BitSet()
-        private fun pending(row: Row) = row.pending ?: GllPositions().also {
-            row.pending = it
+        private var reading: GllPositions? = null
+
+        // Before the first drain every position is pending. A later batch must be separate.
+        private fun pending(row: Row, seen: GllPositions): GllPositions {
+            row.pending?.let { return it }
+            val delta = if (seen.isEmpty()) seen else GllPositions()
+            row.pending = delta
             queue.addLast(row)
+            return delta
         }
+
         fun add(row: Row, seen: GllPositions, v: Int) {
-            if (!seen.contains(v)) {
-                seen.addNew(v)
-                pending(row).addNew(v)
-            }
+            if (seen.contains(v) || (seen === reading && row.pending?.contains(v) == true)) return
+            val delta = pending(row, seen)
+            delta.addNew(v)
+            if (delta !== seen && seen !== reading) seen.addNew(v)
         }
+
+        private fun subtract(positions: GllPositions) {
+            val bits = positions.bits
+            if (bits == null) positions.each(scratch::clear) else scratch.andNot(bits)
+        }
+
         fun add(row: Row, seen: GllPositions, values: GllPositions, allowed: GllPositions?) {
             val bits = values.bits
             val mask = allowed?.bits
@@ -90,19 +103,28 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             scratch.clear()
             scratch.or(bits)
             if (mask != null) scratch.and(mask)
-            val old = seen.bits
-            if (old == null) seen.each(scratch::clear) else scratch.andNot(old)
+            subtract(seen)
+            if (seen === reading) row.pending?.let { subtract(it) }
             if (scratch.isEmpty) return
             val n = scratch.cardinality()
-            seen.addDisjoint(scratch, n)
-            pending(row).addDisjoint(scratch, n)
+            val delta = pending(row, seen)
+            delta.addDisjoint(scratch, n)
+            if (delta !== seen && seen !== reading) seen.addDisjoint(scratch, n)
         }
         fun drain(process: (Row, GllPositions) -> Unit) {
             while (queue.isNotEmpty()) {
                 val row = queue.removeFirst()
                 val delta = checkNotNull(row.pending)
                 row.pending = null
+                // Keep the first batch stable even for self-transitions. Additions go to
+                // a separate batch until the traversal of this snapshot has finished.
+                reading = delta
                 process(row, delta)
+                reading = null
+                val late = row.pending
+                if (late != null && (delta === row.known || delta === row.needed)) {
+                    delta.include(late, scratch)
+                }
             }
         }
     }
@@ -238,7 +260,14 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     }
                     dest.returns.add(link)
                     child.waiting?.add(link)
-                    for (final in child.finals) resume(link, final.known)
+                    for (final in child.finals) {
+                        resume(link, final.known)
+                        // A recursive caller can subscribe to this very row after a self-step.
+                        // Replay the deferred ends now to keep its place in the FIFO queue.
+                        if (final === row && delta === row.known) {
+                            row.pending?.let { resume(link, it) }
+                        }
+                    }
                 }
             }
         }
