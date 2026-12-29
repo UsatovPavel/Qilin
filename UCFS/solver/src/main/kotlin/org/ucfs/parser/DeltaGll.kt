@@ -265,6 +265,30 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
+    /**
+     * Completed rows for a single input. Only references to positions and the
+     * append-only vertex table are needed. Updates replace invalidated calls
+     * rather than modifying completed rows. No GSS or witness walk is retained.
+     */
+    class AcceptedRows<V> internal constructor(
+        private val vertices: List<V>,
+        private val origins: IntArray,
+        private val ends: Array<out GllPositions?>
+    ) {
+        fun forEachPair(pair: (V, V) -> Unit) {
+            for ((i, origin) in origins.withIndex()) ends[i]?.each {
+                if (it != origin) pair(vertices[origin], vertices[it])
+            }
+        }
+    }
+
+    /** All nontrivial completions of the current roots, independent of visit's selection. */
+    fun nontrivialRows(): AcceptedRows<V> =
+        rows(Array(roots.size) { roots[it].rows[accept]?.known })
+
+    private fun rows(ends: Array<out GllPositions?>) =
+        AcceptedRows(vertices, IntArray(roots.size) { roots[it].origin }, ends)
+
     /** Separate session for all nontrivial pairs and their combined support.
      * The ordinary selective visitor always retains its full completions. */
     class AllEnds<V, L : ILabel>(private val start: RsmState) {
@@ -274,6 +298,11 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             private set
 
         fun parse(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+            parseRows(graph, pair, emit)
+        }
+
+        /** As in parse, also allow rereading exact pairs without walking support again. */
+        fun parseRows(graph: InputGraph<V, L>, pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit): AcceptedRows<V> {
             val safe = rules.isNotEmpty() && graph.javaClass == InputGraph::class.java &&
                 graph.edges.values.none { edges -> edges.any { it.targetVertex in graph.startVertices } }
             if (safe != deferred) {
@@ -282,15 +311,18 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 deferred = safe
             }
             parser.update(graph)
-            if (safe) parser.visitTails(pair, emit)
-            else parser.visit({ u, v ->
+            if (safe) return parser.visitTails(pair, emit)
+            val rows = parser.nontrivialRows()
+            parser.visit({ u, v ->
                 if (u != v) pair(u, v)
                 u != v
             }, emit)
+            return rows
         }
     }
 
-    private fun visitTails(pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
+    private fun visitTails(pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit): AcceptedRows<V> {
+        lateinit var result: AcceptedRows<V>
         walk(emit) { agenda, demand ->
             // Build the reverse graph only for tails reachable from current roots.
             val incoming = HashMap<Call, MutableList<Return>>()
@@ -323,8 +355,10 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                     if (productive.add(link.prefix.call)) queue.add(link.prefix.call)
                 }
             }
-            visitComponents(incoming, productive, pair)
+            result = visitComponents(incoming, productive)
+            result.forEachPair(pair)
         }
+        return result
     }
 
     // A component only mutates its own group while receiving incoming links.
@@ -371,9 +405,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
      * reach the same direct bases. Propagate root IDs once in topological order. */
     private fun visitComponents(
         incoming: Map<Call, List<Return>>,
-        productive: Set<Call>,
-        pair: (V, V) -> Unit
-    ) {
+        productive: Set<Call>
+    ): AcceptedRows<V> {
         class Frame(val call: Call, var next: Int = 0)
         val stack = ArrayDeque<Frame>()
         val seen = HashSet<Call>()
@@ -430,9 +463,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         for (sources in groups) {
             sources.ids.each { answers[it].include(sources.ends, scratch) }
         }
-        for ((i, root) in roots.withIndex()) answers[i].each {
-            if (it != root.origin) pair(vertices[root.origin], vertices[it])
-        }
+        return rows(answers)
     }
 
     private fun walk(emit: (V, ITerminal, V) -> Unit, seed: (Agenda, (Row) -> GllPositions) -> Unit) {

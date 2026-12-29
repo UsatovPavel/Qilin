@@ -49,6 +49,37 @@ class TailEndsTest {
         assertEquals(pairs, got)
         assertEquals(support, emitted)
         assertEquals(deferred, session.deferred)
+
+        val firstPass = mutableSetOf<Pair<Int, Int>>()
+        val supportAgain = mutableSetOf<Arc>()
+        val rows = session.parseRows(input, { a, b -> firstPass.add(a to b) }) { a, k, b ->
+            supportAgain.add(Arc(a, k.toString(), b))
+        }
+        assertEquals(support, supportAgain)
+        assertEquals(pairs, firstPass)
+        val replay = mutableSetOf<Pair<Int, Int>>()
+        rows.forEachPair { a, b -> assertTrue(replay.add(a to b)) }
+        assertEquals(pairs, replay)
+        assertEquals(support, supportAgain)
+    }
+
+    @Test
+    fun rowsRemainIndependentOfTheNextGraphAndNeverEmitWitnessesAgain() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val input = InputGraph<Int, TerminalInputLabel>()
+        input.addStartVertex(42)
+        input.addVertex(-1)
+        input.addEdge(42, TerminalInputLabel(Term("a")), -1)
+        var support = 0
+        val rows = session.parseRows(input, { _, _ -> }, { _, _, _ -> support++ })
+        assertEquals(1, support)
+        session.parse(InputGraph(), { _, _ -> error("stale") }, { _, _, _ -> error("stale") })
+        repeat(2) {
+            val result = mutableListOf<Pair<Int, Int>>()
+            rows.forEachPair { a, b -> result.add(a to b) }
+            assertEquals(listOf(42 to -1), result)
+            assertEquals(1, support)
+        }
     }
 
     @Test

@@ -15,6 +15,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DeltaGllTest {
+    @Test
+    fun replayAllNontrivialPairsIndependentOfSelectionAndLaterUpdates() {
+        val parser = DeltaGll<Int, TerminalInputLabel>(start)
+        parser.update(graph(setOf(Arc(0, "x", 4), Arc(2, "y", 1), Arc(2, "x", 0))))
+        var emitted = 0
+        parser.visit({ a, b -> a == 0 && b == 4 }) { _, _, _ -> emitted++ }
+        val rows = parser.nontrivialRows()
+        parser.update(graph(emptySet()))
+        parser.nontrivialRows().forEachPair { _, _ -> error("old roots") }
+        val got = mutableSetOf<Pair<Int, Int>>()
+        rows.forEachPair { a, b -> assertTrue(got.add(a to b)) }
+        assertEquals(setOf(0 to 4, 2 to 1, 2 to 0), got)
+        assertEquals(1, emitted)
+    }
+
     private data class Arc(val from: Int, val label: String, val to: Int)
 
     // S -> a S b | x | y | epsilon. Looping a,b can support a cycle with no finite base.
