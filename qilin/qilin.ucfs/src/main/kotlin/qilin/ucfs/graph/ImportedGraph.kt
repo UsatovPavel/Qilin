@@ -15,8 +15,11 @@ import qilin.util.PTAUtils
 import soot.RefLikeType
 import soot.SootMethod
 import soot.jimple.AssignStmt
+import soot.jimple.CaughtExceptionRef
+import soot.jimple.IdentityStmt
 import soot.jimple.InstanceInvokeExpr
 import soot.jimple.NullConstant
+import soot.jimple.StaticFieldRef
 import soot.jimple.spark.pag.SparkField
 
 /** Edge kinds of the context-insensitive constraint graph, in value-flow direction (as in Qilin's PAG). */
@@ -66,7 +69,11 @@ class ImportedGraph private constructor(
     val nodes: List<Node>,
     val fields: List<SparkField>,
     val edges: List<CiEdge>,
+    private val exceptionSource: Int,
+    private val handlers: Set<Int>,
 ) {
+    internal fun isCatch(from: Int, to: Int) = from == exceptionSource && to in handlers
+
     val graph = ConstraintGraph(nodes.size, BooleanArray(nodes.size) { nodes[it] is AllocNode }, fields.size, edges)
     private val index: Map<Node, Int> = HashMap<Node, Int>().also { m -> nodes.forEachIndexed { i, n -> m[n] = i } }
 
@@ -107,6 +114,10 @@ class ImportedGraph private constructor(
             check(!CoreConfig.v().ptaConfig.preciseExceptions) { "-pe (precise exceptions) is not supported by the export" }
             // CallGraphBuilder.getEntryPoints: ROOT -> FakeMain.this
             val fakeMain = PTAScene.v().fakeMainMethod
+            // Snapshot handler edges while the PAG and the scene still belong together.
+            val globalThrow = (PTAScene.v().fieldGlobalThrow as StaticFieldRef).field
+            var exceptionSource = -1
+            val handlers = HashSet<Int>()
             // getRootNode() is already parameterized (ContextAllocNode with the empty context): use the CI node
             val root: Node = pta.rootNode.let { if (it is ContextAllocNode) it.base() else it }
             add(root, pag.getMethodPAG(fakeMain).nodeFactory().caseThis(), EdgeOrigin.ROOT)
@@ -114,7 +125,8 @@ class ImportedGraph private constructor(
             // Solver.processStmts/addToPAG: MethodPAG edges of every reachable non-phantom method
             val methods: List<SootMethod> = pta.nakedReachableMethods.filter { !it.isPhantom }.sortedBy { it.signature }
             for (m in methods) {
-                val reader = pag.getMethodPAG(m).internalReader.clone()
+                val methodPag = pag.getMethodPAG(m)
+                val reader = methodPag.internalReader.clone()
                 while (reader.hasNext()) {
                     var from = reader.next()
                     val to = reader.next()
@@ -125,6 +137,15 @@ class ImportedGraph private constructor(
                         add(from, pag.getMethodPAG(register).nodeFactory().caseParm(0), EdgeOrigin.FINALIZER)
                     }
                     add(from, to, EdgeOrigin.INTRA)
+                    if (from is GlobalVarNode && from.variable === globalThrow && to is LocalVarNode &&
+                        methodPag.body.traps.any { trap ->
+                            val stmt = trap.handlerUnit as? IdentityStmt
+                            stmt?.rightOp is CaughtExceptionRef && stmt.leftOp === to.variable
+                        }
+                    ) {
+                        exceptionSource = id(from)
+                        handlers.add(id(to))
+                    }
                 }
             }
 
@@ -154,7 +175,7 @@ class ImportedGraph private constructor(
             }
             val nodes = ArrayList<Node>(nodeIds.size)
             nodeIds.keys.forEach { nodes.add(it) }
-            return ImportedGraph(nodes, fieldIds.keys.toList(), edgeSet.toList())
+            return ImportedGraph(nodes, fieldIds.keys.toList(), edgeSet.toList(), exceptionSource, handlers)
         }
     }
 }

@@ -14,7 +14,10 @@ class PartialCallPar : ParSolver {
         val labels = HashMap<String, TerminalInputLabel>()
         val transfer = StaticTransfer(export.pag)
         for ((from, to, original) in export.edges) {
-            val label = transfer.label(from, original)
+            // An exceptional exit has no matching return edge in the shared throw channel.
+            // Resume at the handler with a fresh call segment, keeping field brackets.
+            val label = if (original == "normal" && export.pag.isCatch(from, to)) "reset"
+                else transfer.label(from, original)
             graph.addEdge(from, labels.getOrPut(label) { TerminalInputLabel(Term(label)) }, to)
         }
 
