@@ -66,21 +66,54 @@ internal class NeutralCopies private constructor(
             return s == "normal" || callsNeutral && (s.startsWith("op--") || s.startsWith("cp--"))
         }
 
-        fun create(input: CopyGraph, starts: Set<Int>, callsNeutral: Boolean): NeutralCopies? {
+        // A source with no predecessors can only begin a path. Receivers of
+        // its unique normal assignments share the same prefix. Keep one
+        // receiver (never the source) and attach the others as siblings.
+        // Retain their physical parent in incoming for witness restoration.
+        private fun groupAssignments(
+            first: Map<Int, Origin>,
+            seen: Set<Int>,
+            incoming: MutableMap<Int, Origin>,
+            children: MutableMap<Int, MutableList<Int>>
+        ) {
+            val representatives = HashMap<Int, Int>()
+            for ((to, edge) in first) {
+                if (edge.from in seen) continue
+                val root = representatives.putIfAbsent(edge.from, to) ?: continue
+                incoming[to] = edge
+                children.getOrPut(root) { ArrayList() }.add(to)
+            }
+        }
+
+        fun create(
+            input: CopyGraph,
+            starts: Set<Int>,
+            callsNeutral: Boolean,
+            targets: Set<Int> = emptySet()
+        ): NeutralCopies? {
             if (input.javaClass != InputGraph::class.java) return null
+            val full = input.vertices.all { it in starts || it in targets }
+            val first = HashMap<Int, Origin>()
             val seen = HashSet<Int>()
             val incoming = HashMap<Int, Origin>()
             for ((from, edges) in input.edges) for (edge in edges) {
                 val to = edge.targetVertex
                 if (!seen.add(to)) {
                     incoming.remove(to)
-                } else if (to !in starts && from !in starts && from != to && neutral(edge.label.terminal, callsNeutral)) {
-                    incoming[to] = Origin(from, edge.label.terminal, to)
+                    first.remove(to)
+                } else if (to !in starts && from != to) {
+                    val label = edge.label.terminal
+                    if (from in starts) {
+                        if (full && label == Term("normal")) first[to] = Origin(from, label, to)
+                    } else if (neutral(label, callsNeutral)) {
+                        incoming[to] = Origin(from, label, to)
+                    }
                 }
             }
+            val children = incoming.values.groupByTo(HashMap(), { it.from }, { it.to })
+            groupAssignments(first, seen, incoming, children)
             if (incoming.isEmpty()) return null
             // Grow only from roots. Candidate cycles and their descendants stay intact.
-            val children = incoming.values.groupBy({ it.from }, { it.to })
             val roots = HashMap<Int, Int>()
             val members = HashMap<Int, List<Int>>()
             for ((root, kids) in children) {

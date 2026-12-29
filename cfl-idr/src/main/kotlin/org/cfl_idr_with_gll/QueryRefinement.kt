@@ -150,7 +150,7 @@ internal class QueryPhase(
 			buildParser(calls, fields, reset).also { parser = it }
 		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
-			NeutralCopies.create(graph, starts, !alpha)
+			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
 			null
 		}
