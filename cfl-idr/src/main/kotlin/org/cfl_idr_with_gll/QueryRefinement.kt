@@ -222,8 +222,8 @@ private fun logicalEdgeCount(graph: QueryGraph): Long {
 
 /**
  * A start with no incoming edge occurs only as the first vertex of a path.
- * Replacing its sole normal edge by another start's edge to the same vertex
- * preserves every suffix, including paths ending outside the query.
+ * Starts with the same one or two distinct normal destinations share all
+ * suffixes. Restore only the first edges that actually support a path.
  */
 internal fun equivalentStarts(graph: QueryGraph, starts: Set<Int>): Map<Int, List<Int>> {
 	if (graph.javaClass != InputGraph::class.java || starts.size < 2) return emptyMap()
@@ -232,14 +232,23 @@ internal fun equivalentStarts(graph: QueryGraph, starts: Set<Int>): Map<Int, Lis
 		for (edge in edges) candidates.remove(edge.targetVertex)
 	}
 	val first = HashMap<Int, Int>()
+	val pairs = HashMap<Pair<Int, Int>, Int>()
 	val groups = HashMap<Int, MutableList<Int>>()
 	for (start in starts) {
-		if (start !in candidates) continue
-		val edge = graph.edges[start]?.singleOrNull()
-		if (edge != null && edge.label.terminal == Term("normal")) {
-			val representative = first.putIfAbsent(edge.targetVertex, start)
-			if (representative != null) groups.getOrPut(representative) { ArrayList() }.add(start)
+		val edges = graph.edges[start]
+		if (start !in candidates || edges == null || edges.size !in 1..2 ||
+			edges.any { it.label.terminal != Term("normal") }
+		) {
+			continue
 		}
+		val a = edges[0].targetVertex
+		val representative = if (edges.size == 1) {
+			first.putIfAbsent(a, start)
+		} else {
+			val b = edges[1].targetVertex
+			if (a == b) null else pairs.putIfAbsent(minOf(a, b) to maxOf(a, b), start)
+		}
+		if (representative != null) groups.getOrPut(representative) { ArrayList() }.add(start)
 	}
 	return groups
 }
