@@ -112,4 +112,36 @@ class QueryHistoryTest {
         for (t in targets) builder.add(0, t)
         assertEquals(targets.map { Path(0, it) }.toSet(), builder.build())
     }
+
+    @Test
+    fun copyGroupsUseOneHeadButKeepAllPhysicalIds() {
+        val history = ColumnHistory(8)
+        history.addGroup(7, emptyList())
+        history.addGroup(7, listOf(0, 3, 5))
+        history.addGroup(7, listOf(0, 3, 5))
+        history.addGroup(7, listOf(4))
+        history.addGroup(2, listOf(0, 3, 5))
+        assertEquals(0, history.head(3))
+        assertEquals(0, history.head(5))
+        assertEquals(4, history.head(4))
+        val answer = history.build(mapOf(7 to listOf(9)))
+        assertEquals(11, answer.size)
+        val all = setOf(7, 9, 2)
+        assertEquals(mapOf(0 to all, 3 to all, 5 to all, 4 to setOf(7, 9)), answer.sourcesByTarget())
+    }
+
+    @Test
+    fun groupsCanSplitAcrossPhases() {
+        val a = ColumnHistory(8)
+        val b = ColumnHistory(8)
+        a.addGroup(1, listOf(7, 3, 0))
+        a.addGroup(5, listOf(7, 3, 0))
+        b.addGroup(5, listOf(0, 7))
+        b.addGroup(1, listOf(3))
+        assertEquals(7, a.head(0))
+        assertEquals(0, b.head(7))
+        val left = a.build()
+        val right = b.build()
+        assertEquals(setOf(Path(5, 0), Path(5, 7), Path(1, 3)), left.commonPaths(right))
+    }
 }

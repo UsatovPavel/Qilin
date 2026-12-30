@@ -18,7 +18,20 @@ internal class ColumnHistory(limit: Int) {
     var prefixes = 0
         private set
 
-    fun add(source: Int, end: Int) {
+    // NeutralCopies partitions the requested physical ends. A negative slot
+    // permanently links a member to the first requested ID in its group.
+    fun head(end: Int): Int = if (last[end] < 0) last[end].inv() else end
+
+    fun addGroup(source: Int, ends: List<Int>) {
+        check(extension.isNotEmpty())
+        val head = ends.firstOrNull() ?: return
+        if (last[head] == 0) {
+            for (i in 1 until ends.size) last[ends[i]] = head.inv()
+        }
+        add(source, head, ends.size)
+    }
+
+    fun add(source: Int, end: Int, count: Int = 1) {
         check(extension.isNotEmpty())
         if (sources.isEmpty() || source != current) {
             check(seen.add(source)) { "GLL reopened a completed source" }
@@ -37,7 +50,7 @@ internal class ColumnHistory(limit: Int) {
             extension[parent] = prefixes
         }
         last[end] = extension[parent]
-        sizes[sources.lastIndex]++
+        sizes[sources.lastIndex] += count
     }
 
     private fun grow() {
@@ -64,8 +77,8 @@ internal class ColumnHistory(limit: Int) {
     private fun rows(copies: Map<Int, IntArray>): Map<Int, IntArray> {
         val arrays = Array(sources.size) { IntArray(sizes[it]) }
         val offsets = IntArray(sources.size)
-        for ((end, tail) in last.withIndex()) {
-            var id = tail
+        for (end in last.indices) {
+            var id = last[head(end)]
             while (id != 0) {
                 val index = row[id]
                 arrays[index][offsets[index]++] = end

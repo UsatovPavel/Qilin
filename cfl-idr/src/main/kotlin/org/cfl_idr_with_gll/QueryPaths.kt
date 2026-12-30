@@ -87,6 +87,11 @@ internal class QueryPaths(
             targets.getOrPut(source) { IntStream.builder() }.accept(end)
         }
 
+        fun addGroup(source: Int, ends: List<Int>) {
+            if (history != null) return history.addGroup(source, ends)
+            for (end in ends) add(source, end)
+        }
+
         fun build(groups: Map<Int, List<Int>> = emptyMap()): QueryPaths {
             if (history != null) return history.build(groups)
             return ordinary().withEquivalentStarts(groups)
