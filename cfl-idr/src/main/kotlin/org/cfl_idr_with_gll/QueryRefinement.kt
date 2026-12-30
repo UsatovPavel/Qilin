@@ -182,6 +182,13 @@ internal class QueryPhase(
 				graph.edges.values.any { edges -> edges.any { it.label.toString() == "reset" } }
 			buildParser(calls, fields, reset).also { parser = it }
 		}
+		val simplified = if (alpha && input.javaClass == InputGraph::class.java &&
+			boundary == CallBoundary.PARTIAL
+		) {
+			simplifyResets(graph)
+		} else {
+			emptyMap()
+		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
@@ -197,9 +204,15 @@ internal class QueryPhase(
 
 		val answers = QueryPaths.Builder()
 		val witnesses = witnessGraph(graph) { record ->
-			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
-				record(from, label, to)
-				for (other in groups[from].orEmpty()) record(other, label, to)
+			val normal = Term("normal")
+			val reset = Term("reset")
+			fun physical(from: Int, label: ITerminal, to: Int) {
+				val wasReset = simplified.isNotEmpty() && label == normal && to in simplified[from].orEmpty()
+				record(from, if (wasReset) reset else label, to)
+			}
+			val emit: (Int, ITerminal, Int) -> Unit = { from, label, to ->
+				physical(from, label, to)
+				for (other in groups[from].orEmpty()) physical(other, label, to)
 			}
 			if (copies != null) {
 				copies.expand(active, targets, answers, emit)
