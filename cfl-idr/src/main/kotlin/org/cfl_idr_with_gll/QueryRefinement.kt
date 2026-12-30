@@ -79,7 +79,8 @@ internal fun refineQueries(
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>?,
 	boundary: CallBoundary,
-	parse: (QueryPhase, QueryGraph) -> QuerySummary = QueryPhase::round
+	parse: (QueryPhase, QueryGraph) -> QuerySummary =
+		if (graph.javaClass == InputGraph::class.java) QueryPhase::round else QueryPhase::parse
 ): Set<Path<Int>> {
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }

@@ -43,7 +43,7 @@ class StablePhaseTest {
         val observed = mutableListOf<QueryPhaseStats>()
         val result = refineQueries(g, sources, targets, Consumer(observed::add), CallBoundary.PARTIAL) { phase, graph ->
             actual++
-            phase.parse(graph)
+            phase.round(graph)
         }
         assertEquals(expected, result)
         assertEquals(stats, observed)
@@ -92,7 +92,7 @@ class StablePhaseTest {
         val stats = mutableListOf<QueryPhaseStats>()
         refineQueries(g, setOf(0), setOf(1), Consumer(stats::add), CallBoundary.PARTIAL) { p, input ->
             calls++
-            p.parse(input)
+            p.round(input).also { assertEquals(false, it.indexed) }
         }
         assertEquals(4, calls)
         assertEquals(listOf(2L, 1L, 1L, 1L), stats.map { it.logicalEdges })
