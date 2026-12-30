@@ -197,7 +197,7 @@ internal class QueryPhase(
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
-		val answers = QueryPaths.Builder()
+		val answers = QueryPaths.Builder(ColumnHistory.forTargets(targets))
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
@@ -211,7 +211,7 @@ internal class QueryPhase(
 				}, emit)
 			}
 		}
-		val paths = answers.build().withEquivalentStarts(groups)
+		val paths = answers.build(groups)
 		if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			fieldSession?.let {
 				previous = BetaBindings(it, groups, copies?.roots.orEmpty(), paths.size)

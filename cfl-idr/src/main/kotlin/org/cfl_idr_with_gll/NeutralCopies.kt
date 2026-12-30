@@ -43,11 +43,17 @@ internal class NeutralCopies private constructor(
         }
 
         parser.parse(graph, { from, to ->
-            if (to in targets) answers.add(from, to)
             val copies = members[to]
-            if (copies != null) {
-                val requested = accepted.getOrPut(to) { copies.filter { it in targets } }
-                for (copy in requested) answers.add(from, copy)
+            if (copies == null) {
+                if (to in targets) answers.add(from, to)
+            } else {
+                val requested = accepted.getOrPut(to) {
+                    buildList {
+                        if (to in targets) add(to)
+                        copies.filterTo(this) { it in targets }
+                    }
+                }
+                answers.addGroup(from, requested)
             }
         }) { from, label, to ->
             // Multiple edges can project to one terminal. Each has a valid lift.
