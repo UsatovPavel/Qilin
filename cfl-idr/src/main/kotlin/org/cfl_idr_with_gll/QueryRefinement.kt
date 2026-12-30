@@ -85,7 +85,8 @@ fun getQueryMRWithPartialCalls(
 	) {
 		val core = outerCore(prepared, sources)
 		if (core != null && core.size < prepared.vertices.size) {
-			return OuterPlan(prepared, core).solve(sources, targets)
+			// Control for K451. Use the same bit sets and query output but leave every edge in GLL.
+			return OuterPlan(prepared, prepared.vertices).solve(sources, targets)
 		}
 	}
 	return refineQueries(prepared, sources, targets, onPhase, CallBoundary.PARTIAL)
