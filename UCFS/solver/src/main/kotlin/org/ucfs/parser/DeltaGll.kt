@@ -54,8 +54,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         val known = GllPositions()
         var pending: GllPositions? = null
         var needed: GllPositions? = null
-        val terminals = ArrayList<Step>()
-        val returns = ArrayList<Return>()
+        var terminals: ArrayList<Step>? = null
+        var returns: ArrayList<Return>? = null
     }
 
     private class Step(val prefix: Row, val from: Int, val label: ITerminal, val to: Int)
@@ -236,7 +236,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                         links.add(link)
                         continue
                     }
-                    dest.returns.add(link)
+                    val links = dest.returns ?: ArrayList<Return>().also { dest.returns = it }
+                    links.add(link)
                     child.waiting?.add(link)
                     for (final in child.finals) resume(link, final.known)
                 }
@@ -245,7 +246,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
 
         private fun step(row: Row, u: Int, label: ITerminal, v: Int, next: RsmState) {
             val dest = row.call.row(next)
-            dest.terminals.add(Step(row, u, label, v))
+            val steps = dest.terminals ?: ArrayList<Step>().also { dest.terminals = it }
+            steps.add(Step(row, u, label, v))
             agenda.add(dest, dest.known, v)
         }
     }
@@ -467,14 +469,17 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         try {
             seed(agenda, ::demand)
             agenda.drain { row, ends ->
-                for (step in row.terminals) if (ends.contains(step.to)) {
+                row.terminals?.forEach { step ->
+                    if (!ends.contains(step.to)) return@forEach
                     emit(vertices[step.from], step.label, vertices[step.to])
                     agenda.add(step.prefix, demand(step.prefix), step.from)
                 }
-                for (link in row.returns) for (final in link.child.finals) {
-                    if (!ends.intersects(final.known)) continue
-                    agenda.add(final, demand(final), ends, final.known)
-                    agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                row.returns?.forEach { link ->
+                    for (final in link.child.finals) {
+                        if (!ends.intersects(final.known)) continue
+                        agenda.add(final, demand(final), ends, final.known)
+                        agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                    }
                 }
             }
         } finally {
