@@ -5,8 +5,15 @@ import org.ucfs.parser.DeltaGll
 import java.util.stream.IntStream
 
 /** Snapshot of one PAR phase. Allocate a Path only when a client iterates the answer. */
-internal class QueryPaths private constructor(private val rows: Map<Int, IntArray>) : AbstractSet<Path<Int>>() {
-    override val size = rows.values.sumOf { it.size.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+internal class QueryPaths(
+    override val size: Int,
+    storage: Lazy<Map<Int, IntArray>>
+) : AbstractSet<Path<Int>>() {
+    private val rows by storage
+
+    private constructor(rows: Map<Int, IntArray>) : this(
+        rows.values.sumOf { it.size.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazyOf(rows)
+    )
 
     fun transpose(): Map<Int, Set<Int>> = transposeRows(rows)
 
@@ -72,14 +79,20 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
         return QueryPaths(result)
     }
 
-    class Builder {
+    class Builder(private val history: ColumnHistory? = null) {
         private val targets = HashMap<Int, IntStream.Builder>()
 
         fun add(source: Int, end: Int) {
+            if (history != null) return history.add(source, end)
             targets.getOrPut(source) { IntStream.builder() }.accept(end)
         }
 
-        fun build() = QueryPaths(targets.mapValues { (_, builder) ->
+        fun build(groups: Map<Int, List<Int>> = emptyMap()): QueryPaths {
+            if (history != null) return history.build(groups)
+            return ordinary().withEquivalentStarts(groups)
+        }
+
+        private fun ordinary() = QueryPaths(targets.mapValues { (_, builder) ->
             val values = builder.build().sorted().toArray()
             var n = 0
             for (end in values) if (n == 0 || values[n - 1] != end) values[n++] = end
