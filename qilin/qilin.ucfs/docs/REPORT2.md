@@ -2,57 +2,132 @@
 
 ## Harness
 
-We brought Qilin, CFL-IDR and UCFS into [one repository](https://github.com/UsatovPavel/Qilin/pull/17) so we can develop them together and check the contracts between them in CI. Each pull request still changes only one of the three projects.
+We merged all three repositories (Qilin, CFL-IDR and UCFS) into [one](https://github.com/UsatovPavel/Qilin/pull/17) to keep development in one place and check the contracts in CI.
+Each PR still concerns only one of the three projects.
 
 ## Incremental GLL
 
-On the [experimental branch](https://github.com/UsatovPavel/Qilin/tree/36bd9a052cb1804e184083331befc406277f06ae), we made GLL incremental in two ways.
+We implemented incremental GLL. It's incremental in two ways.
 
-- [Between passes](https://github.com/UsatovPavel/Qilin/pull/29), when CFL-IDR removes edges, GLL can reuse results that do not depend on those edges.
-- [Within a pass](https://github.com/UsatovPavel/Qilin/pull/33), GLL propagates only new results. Suppose a GLL call has already reached vertices `{A, B}` in a particular grammar state. When `{B, C, D}` arrive, we only propagate `{C, D}`.
+- If we [drop edges](https://github.com/UsatovPavel/Qilin/pull/29), we don't recalculate paths that don't depend on those edges.
+- If we've already calculated reachability for `{A, B}` and then get `{B, C, D}` for the same vertex, we [continue the calculation](https://github.com/UsatovPavel/Qilin/pull/33) only for `{C, D}`.
 
-We tried several other optimizations. That work is still in progress.
+We added some other optimizations. I'm not writing about them now because there's no end in sight.
 
-## The benchmark problem
+## Benchmark problem
 
-In our [first benchmarks](BENCHMARK.md#cfl-idr--qilin-microbenchmarks-and-farmer), CFL-IDR finished Farmer in 4.61 seconds. On [larger NJR programs](BENCHMARK.md#cfl-idr-after-s-2c--filtered-spark-graph), we ran out of memory or hit the time limit. Most vertices in those graphs came from the Java runtime libraries.
+[Farmer](BENCHMARK.md#cfl-idr--qilin-microbenchmarks-and-farmer) took about four seconds. On [other NJR graphs](BENCHMARK.md#cfl-idr-after-s-2c--filtered-spark-graph), we ran out of memory or time. Most of the vertices came from the Java runtime. We decided to limit the depth of calls from the program into the Java libraries. At depth five, CFL-IDR finished. We'll use graphs with [limited call depth](drafts/state-of-coursework.md#code-state) for benchmarks.
 
-We limited how far we followed calls from application code into the libraries. At depth five, CFL-IDR finished Agapi. This gave us a way to [test changes on the same input and then increase the depth](drafts/state-of-coursework.md#code-state). A result at depth five only tells us about that smaller graph.
+---
 
-## What does the graph need to express?
+I've already written a [recap of what we did](https://github.com/UsatovPavel/Qilin/issues/56#issuecomment-8153978529) in the issue.
 
-I started asking this question after looking at the [first report](REPORT_PROGRESS.md#problem). We had a general-purpose solver, so I expected to be able to try a new analysis just by changing the grammar.
+Let's spend a day thinking without AI.
 
-Consider an object created inside a method and returned to its caller. The path from the object to the caller’s variable contains a return. The corresponding call happened before the object existed. A grammar that requires every return to match a call on this path would miss the object.
+We have GLL. We made it incremental. So I guess we've done everything.
 
-We used to add loops to make such paths balance. On large graphs the loops accounted for [almost all the edges](REPORT_PROGRESS.md#problem). A [partially balanced grammar](https://github.com/UsatovPavel/Qilin/pull/22) lets us remove the loops at the start and end of the path.
+Then there are static fields. We still haven't come up with an optimization that works for them.
 
-Static fields pose a different problem. One method can write a value and another can read it through an unrelated chain of calls. [Qilin treats the field as a global variable](https://drops.dagstuhl.de/storage/00lipics/lipics-vol222-ecoop2022/LIPIcs.ECOOP.2022.30/LIPIcs.ECOOP.2022.30.pdf#page=16). In our experimental version, we [reset the call context at the read](https://github.com/UsatovPavel/Qilin/pull/43). We still need to understand how to do this efficiently.
+I need to look at the math.
 
-[Qilin discovers calls](https://drops.dagstuhl.de/storage/00lipics/lipics-vol222-ecoop2022/LIPIcs.ECOOP.2022.30/LIPIcs.ECOOP.2022.30.pdf#page=6) while it propagates points-to information. Our integration has to decide which operations to encode as edges and which constraints to express in the grammar. That choice is part of the analysis.
+I started the optimization pipeline again. Why do I expect it to work? The code gets harder to understand. Well, at least the numbers should go down. Where I really notice it is in the architecture. There are so many extra constructs now. The spec no longer describes what we have.
 
-## What would count as an improvement?
+Hmm. Honestly, AI isn't great as the driving force here.
 
-So far, we have no clear advantage over Qilin’s `s-2c` in speed or precision. What the integration gives us is a way to try different grammars on a Java program.
+What if I use my own head? Take a closer look at the actual graph we're converting. Come up with the conversion rules myself instead of nodding along with the AI. It's a bit like pair programming now. I'm told how to write the code, and I just say OK. I'd like to switch roles and tell the AI what to do. I need to be more specific than “Here's the workflow. Go optimize.”
 
-I want to keep Spark unchanged. It gives us a common starting point for comparing graph conversions in Qilin, refinement algorithms in CFL-IDR and changes to GLL in UCFS. I would start with the graph. How does each conversion affect running time and precision?
+“RAM, time, three repositories to split the PRs between.” There's nothing about the problem itself in [FLOW.md](../../FLOW.md). I need to write some documents and decide what to study.
 
-We have already tried using `s-2c` to [filter the graph exported from Spark](BENCHMARK.md#cfl-idr-after-s-2c--filtered-spark-graph) before running CFL-IDR. Can we rule out a variable–object pair that `s-2c` kept and explain why the variable can never point to that object? That would be a concrete gain in precision.
+We can group optimizations by where they apply (GLL, CFL-IDR or the Qilin module).
 
-Qilin can choose which methods need more context. Could we make a similar choice in our analysis? Where CFL-IDR gives different lower and upper bounds, the pairs between them are a natural place to look.
+I don't want to change Spark, the part of Qilin we get the graph from. It would make it harder to get a PR accepted in Qilin, and Spark is already a well-established solution.
 
-Another question is whether we can add a method to GLL’s input when we discover a call to it. Reusing work after deleting edges is a first step. Adding edges can also make previously unreachable calls possible.
+How much do I trust each part of the solution? How willing am I to change it?
 
-## Next week
+- **CFL-IDR.** One person worked on it. It's based on one paper on reachability. Lots of room for improvement. We could replace it. We could take another paper, put together a few algorithms and compare them. UCFS is general enough anyway. There's a good chance something else would be faster. Then again, we've already looked at this and didn't find an improvement.
 
-I want to finish this stage of development. Our [workflow](../../FLOW.md) tells us how to measure time and memory. It still leaves me to decide which properties of a Java program the graph must preserve.
+  We need to look at other options. We're considering running it after `s-2c`. Then it matters less how many pairs it rules out. It's enough to rule out one more pair from Qilin's answer.
+- **GLL.** Several people worked on it. One paper. Some room for improvement.
+- **Qilin.** Lots of people worked on it. A publication. I remember it having 64 stars. This one looks hard to improve.
 
-I have spent too much time approving changes suggested by AI. As the code grew, the description of the algorithm fell behind. I want to write down the conversion rules myself, explain why each one is needed and then use AI to test those decisions.
+We have DaCapo and NJR. Farmer → small NJR programs → DaCapo. There's no point in picking NJR programs heavier than DaCapo.
 
-I will start with Farmer, move to small NJR programs and then try DaCapo. For the final measurements, I need a machine with a known memory budget. My laptop has 64 GiB of RAM.
+Describe how we build the graph we need (me).
 
-I want to understand the difference between our timings and those in [Table 5 of the Qilin paper](https://drops.dagstuhl.de/storage/00lipics/lipics-vol222-ecoop2022/LIPIcs.ECOOP.2022.30/LIPIcs.ECOOP.2022.30.pdf#page=21). On `luindex`, Qilin took 25 seconds with `2obj` and 23 seconds with `S-2obj`. Both use object sensitivity. Our usual baseline, `s-2c`, uses call sites. The authors used JDK 6 and a machine with 512 GB of RAM. My notes put a local run at about five minutes. I need to check which analysis we ran, which libraries we included and when we started and stopped the timer before I can explain the difference.
+Move to SootUp (AI).
 
-I also want to look at SootUp and study two ideas in the literature. Can [relation chaining](https://doi.org/10.1145/3798270) reduce repeated work on Java field accesses? Could [data-dependent grammars](https://www.dare.uva.nl/id/7f1bf220-8a2d-45ba-8402-a66f6c18a860) express some of the constraints that we now encode in the graph? Where the authors provide code, I want to see how they implemented these ideas.
+## Scientific contribution
 
-For publication, I am considering conferences at MIPT and ITMO. I still need to look at journals.
+First, it turned out we couldn't express it with a balanced grammar on the graph as it was. Alexey had a [partially balanced grammar](https://github.com/UsatovPavel/Qilin/pull/22). When we used a balanced one, the [loops](REPORT_PROGRESS.md#problem) gave us about ten times as many edges. I thought that since the solver was general, we could express any analysis missing from Qilin. That hasn't worked out. Qilin has a graph, but the whole graph isn't there from the start. Qilin builds it as needed. Spark's formulation of the problem includes a set of operations. It doesn't give us a graph we can just feed to UCFS.
+
+Right now I don't think we have any advantage over `s-2c`. Certainly not in time.
+
+Where it runs to completion, the precision looks about the same to me. What's new is that we can supply our own grammar to analyze the graph.
+
+## Conferences
+
+The conferences at MIPT and ITMO look suitable.
+
+Look at journals (me and AI).
+
+## Resources
+
+Where can I get enough RAM for the runs?
+
+Locally, I'm limited to 64 GB.
+
+What do cloud providers offer?
+
+For the final measurements, I'd like to know for sure what resources I can count on.
+
+As far as I know, I can't get even one CPU from Sber.
+
+Yandex gives me very little too.
+
+Maybe try a provider in China? Somewhere I can register without getting banned.
+
+Amazon banned me.
+
+I've forgotten how to think without an LLM. Hmm. There are smart people working on this. What do they think? What do they write? Well, I've read the papers. They came up with some analyses. What did they base them on? In one paper they had a language and built a family of analyses around it. Maybe the research here is to come up with a set of graph conversions. What properties do we care about? Speed and precision.
+
+In the [Qilin paper](https://drops.dagstuhl.de/storage/00lipics/lipics-vol222-ecoop2022/LIPIcs.ECOOP.2022.30/LIPIcs.ECOOP.2022.30.pdf#page=19), they say they made Qilin faster than Doop, the previous framework. They also added a lot of ways to approximate the answer. That's really the feature. A task for the AI would be to work out what approximations we could use. Why is it so easy to do this in Qilin and so hard for us? As I remember it, `2c` ran out of memory or took two hours on some DaCapo graphs. With `s-`, it took five minutes. We can't seem to come up with an approximation algorithm of our own.
+
+On-the-fly graph construction. Qilin does it. I don't like that GLL doesn't work that way for us. Now that we've made it incremental, could we add one method at a time, with its body, and recalculate? Java doesn't load everything at once at runtime either. It loads things as it needs them. Maybe if we did that, we wouldn't keep running out of memory.
+
+They write about “Iterative Constraint Solving via Difference Propagation.” Sounds like the same thing again.
+
+I wonder why Qilin doesn't keep running out of memory or time. Do its data structures take up less memory? Or is it a matter of throughput? That brings me back to runtime.
+
+Why does [Table 5](https://drops.dagstuhl.de/storage/00lipics/lipics-vol222-ecoop2022/LIPIcs.ECOOP.2022.30/LIPIcs.ECOOP.2022.30.pdf#page=21) give 23 seconds for Qilin's `S-2obj` on luindex when I remember getting about five minutes here? They get 25 seconds for `2obj`, and I remember hitting memory or time limits. I suspect we're running the benchmarks wrong. It should be faster.
+
+[“We have excluded jython and hsqldb since their context sensitive analyses do not scale due to overly conservative handling of Java reflection.”](https://drops.dagstuhl.de/storage/00lipics/lipics-vol222-ecoop2022/LIPIcs.ECOOP.2022.30/LIPIcs.ECOOP.2022.30.pdf#page=20) So if a benchmark is slow for them and for us too, can we just leave it out?
+
+The lower bound from the paper is worth mentioning if it differs from our upper bound.
+
+The paper says Qilin supports `S-kOBJ`. Does that mean we can go beyond two and get something more precise than `s-2o`?
+
+I wonder if they got the algorithm right the first time. I have no idea how people come up with anything decent. I've already churned out a thousand commits of AI slop through this pipeline. I don't think there's a universal solution.
+
+How does Qilin handle static fields in context-sensitive analyses? Why don't they have the problem of adding loops?
+
+It's a shame about support for Java 8 in Qilin. Java 8 is such a basic version. But that's outside our task. The engine is too big.
+
+The first sentence of the [CFL-IDR paper](https://doi.org/10.1007/s10009-025-00787-0) says that interleaved Dyck reachability is a standard way to formulate all sorts of context- and field-sensitive static analyses as graph problems. That's exactly what we found didn't work for us as stated.
+
+I'm reading [this paper](https://doi.org/10.1145/3798270). The authors work on chaining, basically merging consecutive edges `a` and `b` into one edge. They say we can use it to analyze fields in Java. I'm mostly reading it for my own education. They took a graph, figured out what they could do with it and tried the optimization on large inputs. Why don't we take our graph and come up with something too?
+
+They ran their experiments on a server with two 12-core Intel Xeon CPUs at 3 GHz and 2 TB of memory. I definitely need to look for more RAM.
+
+I read some more. Papers come with artifacts. Does that mean that for a lot of these papers I can just download the code and look at it? If so, and we haven't done it yet, we should do it for all the important papers and publish what we find.
+
+I'd better read the first section of [Practical General Top-Down Parsers](https://www.dare.uva.nl/id/7f1bf220-8a2d-45ba-8402-a66f6c18a860) by Afroozeh and Izmaylova (2019) myself.
+
+Actually, it's about a parser based on GLL. The GLL implementation we're looking at uses the same SPPF and GSS, though.
+
+It's interesting that they took context-free grammars, added constraints and got data-dependent grammars. They say that makes things easier to express. In a way, we're also trying to get something data-dependent for Java out of the context-free grammars in CFL-IDR.
+
+## To sum up
+
+Get the AI to answer these questions.
+
+Finish development next week. No more increments.
