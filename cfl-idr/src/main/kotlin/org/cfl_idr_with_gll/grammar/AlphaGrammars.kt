@@ -80,7 +80,7 @@ internal fun dyckAlphaGrammarKParity(
 	bracketsIds: List<String>,
 	k: Int,
 	boundary: CallBoundary = CallBoundary.BALANCED,
-	reset: Boolean = false
+	labels: PartialLabels = PartialLabels()
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -159,7 +159,7 @@ internal fun dyckAlphaGrammarKParity(
 				}
 
 				alternatives.add(Term("normal") * currentNt)
-				if (reset && parenthesesIds.isEmpty()) alternatives.add(Term("reset") * currentNt)
+				if (labels.reset && parenthesesIds.isEmpty()) alternatives.add(Term("reset") * currentNt)
 
 				// Combine all alternatives into one rule for the current non-terminal
 				if (alternatives.isNotEmpty()) {
@@ -200,7 +200,7 @@ internal fun dyckAlphaGrammarKParity(
 							// P = D (ret D)* (call D)*. A reset after any balanced
 							// fragment starts a new P even inside the pending-call suffix.
 							// XOR carries field parity across segments. D never consumes reset.
-							if (reset) {
+							if (labels.reset) {
 								val next = balanced * Term("reset") * partial[rest]
 								rule = rule or next
 								tail = tail or next
@@ -213,9 +213,9 @@ internal fun dyckAlphaGrammarKParity(
 					if (call != null) suffix[mask] /= tail
 					partial[mask] /= rule
 				}
-				S /= partial[0]
+				S /= labels.startRule(partial[0], S)
 			} else {
-				S /= Smap.getValue(0)
+				S /= labels.startRule(Smap.getValue(0), S)
 			}
 		}
 	}

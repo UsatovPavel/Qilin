@@ -1,6 +1,7 @@
 package org.cfl_idr_with_gll.graph
 
 import org.cfl_idr_with_gll.CallBoundary
+import org.cfl_idr_with_gll.grammar.isTransfer
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.cfl_idr_with_gll.terminal.ITerminalFormat
 import org.ucfs.input.ILabel
@@ -37,11 +38,11 @@ internal fun <V, L : ILabel> parseDyckComponent(
 	val parIds = mutableListOf<String>()
 	val braIds = mutableListOf<String>()
 
-	fun neutralOrReset(label: String) = label == "normal" ||
-		(boundary == CallBoundary.PARTIAL && label == "reset")
+	fun standalone(label: String) = label == "normal" ||
+		(boundary == CallBoundary.PARTIAL && (label == "reset" || isTransfer(label)))
 
 	fun record(label: String) {
-		if (label.isEmpty() || neutralOrReset(label) || !processedLabels.add(label)) return
+		if (label.isEmpty() || standalone(label) || !processedLabels.add(label)) return
 		// Supply the mate only in the alphabet. No graph edges are synthesized.
 		if (terminalFormat.getType(label) == BracketType.Parentheses &&
 			(boundary == CallBoundary.PARTIAL ||
@@ -90,7 +91,7 @@ internal fun <V, L : ILabel> parseDyckComponent(
 		for (edge in edges) {
 			val label = edge.label.toString()
 
-			if (neutralOrReset(label) || (label.isNotEmpty() && label in processedLabels && terminalFormat.matchingLabel(
+			if (standalone(label) || (label.isNotEmpty() && label in processedLabels && terminalFormat.matchingLabel(
 					label
 				) in processedLabels)
 			) {
