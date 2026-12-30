@@ -36,24 +36,31 @@ internal fun dyckBetaGrammar(
 
 		init {
 			val segment = if (labels.transfer) Nt().also { initNtReflectively(this, it, "Segment") } else S
-			var alternatives: Regexp = Epsilon or (Term("normal") * segment)
-			if (labels.reset) alternatives = alternatives or (Term("reset") * segment)
+			// A field always opens a transfer-free segment. Only the continuation
+			// after the matching close can resume the outer transfer rule.
+			fun blocks(tail: Nt): Regexp {
+				var alternatives: Regexp = Epsilon or (Term("normal") * tail)
+				if (labels.reset) alternatives = alternatives or (Term("reset") * tail)
 
-			for (brId in bracketsIds) {
-				val open = terminalFormat.generateLabel(BracketType.Brackets, brId, true)
-				val close = terminalFormat.generateLabel(BracketType.Brackets, brId, false)
-				alternatives = alternatives or ((Term(open) * segment * Term(close)) * segment)
+				for (brId in bracketsIds) {
+					val open = terminalFormat.generateLabel(BracketType.Brackets, brId, true)
+					val close = terminalFormat.generateLabel(BracketType.Brackets, brId, false)
+					alternatives = alternatives or ((Term(open) * segment * Term(close)) * tail)
+				}
+
+				for (parId in parenthesesIds) {
+					val open = terminalFormat.generateLabel(BracketType.Parentheses, parId, true)
+					val close = terminalFormat.generateLabel(BracketType.Parentheses, parId, false)
+					alternatives = alternatives or (Term(open) * tail)
+					alternatives = alternatives or (Term(close) * tail)
+				}
+				return alternatives
 			}
 
-			for (parId in parenthesesIds) {
-				val open = terminalFormat.generateLabel(BracketType.Parentheses, parId, true)
-				val close = terminalFormat.generateLabel(BracketType.Parentheses, parId, false)
-				alternatives = alternatives or (Term(open) * segment)
-				alternatives = alternatives or (Term(close) * segment)
+			segment /= blocks(segment)
+			if (labels.transfer) {
+				S /= blocks(S) or (Term("pass") * S) or (Term("put") * Term("take") * S)
 			}
-
-			segment /= alternatives
-			if (labels.transfer) S /= labels.startRule(segment, S)
 		}
 	}
 }
