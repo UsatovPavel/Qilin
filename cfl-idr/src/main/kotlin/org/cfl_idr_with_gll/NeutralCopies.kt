@@ -13,12 +13,15 @@ private typealias Origin = SppfEdge<Int>
  * A non-source with one incoming neutral edge has exactly the same accepted
  * prefixes as its parent, up to appending that edge. Any path using an outgoing
  * edge of the child can be lifted by inserting its unique chain from the root.
+ * In partial-call beta, several neutral branches may also share one entry.
+ * Keep every incoming edge of a folded join for physical witness recovery.
  * Never collapse into a start: PAR discards trivial roots before taking support.
  */
 internal class NeutralCopies private constructor(
     val graph: CopyGraph,
     val roots: Map<Int, Int>,
     private val incoming: Map<Int, Origin>,
+    private val joins: Map<Int, List<Origin>>,
     private val members: Map<Int, List<Int>>,
     private val originals: Map<Origin, List<Origin>>
 ) {
@@ -32,13 +35,28 @@ internal class NeutralCopies private constructor(
         // accepted root for the query, and retain all members for support.
         val accepted = HashMap<Int, List<Int>>()
         val restored = HashSet<Int>()
+        val pending = ArrayDeque<Int>()
         fun restoreChain(vertex: Int) {
             var v = vertex
             while (true) {
-                val edge = incoming[v] ?: return
-                if (!restored.add(v)) return
-                emit(edge.from, edge.label, v)
-                v = edge.from
+                val edge = incoming[v]
+                if (edge != null && restored.add(v)) {
+                    emit(edge.from, edge.label, v)
+                    v = edge.from
+                    continue
+                }
+                if (joins.isEmpty()) return
+                // A join may be inside an unclosed field. All branches can
+                // reach the chosen exit even if v is not itself an answer.
+                val branches = joins[v]
+                if (branches != null && restored.add(v)) {
+                    for (branch in branches) {
+                        emit(branch.from, branch.label, v)
+                        pending.addLast(branch.from)
+                    }
+                }
+                if (pending.isEmpty()) return
+                v = pending.removeLast()
             }
         }
 
@@ -86,6 +104,52 @@ internal class NeutralCopies private constructor(
             }
         }
 
+        /** Resolve dependencies between the roots of existing single-parent trees.
+         * A candidate becomes ready only after every predecessor has a final root.
+         * Unresolved cycles keep their old representatives. */
+        private fun absorbJoins(
+            joins: MutableMap<Int, MutableList<Origin>>,
+            roots: MutableMap<Int, Int>,
+            members: MutableMap<Int, MutableList<Int>>
+        ) {
+            val waiting = HashMap<Int, MutableList<Int>>()
+            val remaining = HashMap<Int, Int>()
+            val ready = ArrayDeque<Int>()
+            for ((vertex, edges) in joins) {
+                var count = 0
+                for (edge in edges) {
+                    val parent = roots[edge.from] ?: edge.from
+                    if (parent in joins) {
+                        waiting.getOrPut(parent) { ArrayList() }.add(vertex)
+                        count++
+                    }
+                }
+                if (count == 0) ready.addLast(vertex) else remaining[vertex] = count
+            }
+            while (ready.isNotEmpty()) {
+                val v = ready.removeFirst()
+                val branches = joins.getValue(v)
+                val first = branches.first().from
+                val root = roots[first] ?: first
+                if (branches.all { (roots[it.from] ?: it.from) == root }) {
+                    val group = members.getOrPut(root) { ArrayList() }
+                    group.add(v)
+                    roots[v] = root
+                    for (child in members.remove(v).orEmpty()) {
+                        roots[child] = root
+                        group.add(child)
+                    }
+                }
+                // A failed join is a distinct, final root for subsequent candidates.
+                for (next in waiting[v].orEmpty()) {
+                    val count = remaining.getValue(next) - 1
+                    remaining[next] = count
+                    if (count == 0) ready.addLast(next)
+                }
+            }
+            joins.keys.retainAll(roots.keys)
+        }
+
         fun create(
             input: CopyGraph,
             starts: Set<Int>,
@@ -97,6 +161,7 @@ internal class NeutralCopies private constructor(
             val first = HashMap<Int, Origin>()
             val seen = HashSet<Int>()
             val incoming = HashMap<Int, Origin>()
+            val joins = HashMap<Int, MutableList<Origin>>()
             val take = Term("take")
             for ((from, edges) in input.edges) for (edge in edges) {
                 // A neutral predecessor of take cannot be erased: put and take
@@ -104,11 +169,21 @@ internal class NeutralCopies private constructor(
                 if (edge.label.terminal == take) {
                     seen.add(from)
                     incoming.remove(from)
+                    joins.remove(from)
                 }
                 val to = edge.targetVertex
                 if (!seen.add(to)) {
-                    incoming.remove(to)
+                    val previous = incoming.remove(to)
                     first.remove(to)
+                    if (!callsNeutral) continue
+                    val label = edge.label.terminal
+                    if (from !in starts && from != to && neutral(label, callsNeutral)) {
+                        // An earlier non-neutral or source edge permanently blocks v.
+                        if (previous != null) joins[to] = ArrayList<Origin>(2).apply { add(previous) }
+                        joins[to]?.add(Origin(from, label, to))
+                    } else {
+                        joins.remove(to)
+                    }
                 } else if (to !in starts && from != to) {
                     val label = edge.label.terminal
                     if (from in starts) {
@@ -120,10 +195,10 @@ internal class NeutralCopies private constructor(
             }
             val children = incoming.values.groupByTo(HashMap(), { it.from }, { it.to })
             groupAssignments(first, seen, incoming, children)
-            if (incoming.isEmpty()) return null
+            if (incoming.isEmpty() && joins.isEmpty()) return null
             // Grow only from roots. Candidate cycles and their descendants stay intact.
             val roots = HashMap<Int, Int>()
-            val members = HashMap<Int, List<Int>>()
+            val members = HashMap<Int, MutableList<Int>>()
             for ((root, kids) in children) {
                 if (root in incoming) continue
                 val all = ArrayList(kids)
@@ -135,8 +210,9 @@ internal class NeutralCopies private constructor(
                 }
                 members[root] = all
             }
-            if (roots.isEmpty()) return null
             incoming.keys.retainAll(roots.keys)
+            if (joins.isNotEmpty()) absorbJoins(joins, roots, members)
+            if (roots.isEmpty()) return null
             val graph = CopyGraph()
             val originals = HashMap<Origin, MutableList<Origin>>()
             for (v in input.vertices) if (v !in roots) graph.addVertex(v)
@@ -153,7 +229,7 @@ internal class NeutralCopies private constructor(
                     }.add(Origin(from, e.label.terminal, to))
                 }
             }
-            return NeutralCopies(graph, roots, incoming, members, originals)
+            return NeutralCopies(graph, roots, incoming, joins, members, originals)
         }
     }
 }
