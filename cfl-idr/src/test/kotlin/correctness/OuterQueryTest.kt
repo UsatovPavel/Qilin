@@ -9,6 +9,7 @@ import org.ucfs.rsm.symbol.Term
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertIs
 
 private typealias OuterGraph = InputGraph<Int, TerminalInputLabel>
 
@@ -88,6 +89,32 @@ class OuterQueryTest {
         val beta = QueryPaths.Builder().apply { add(2, 3); add(1, 4) }.build()
         val answers = plan.recover(linkedSetOf(1, 2), alpha, beta).answers(setOf(3, 4, 5))
         assertEquals(setOf(Path(1, 5), Path(2, 5)), answers)
+    }
+
+    @Test
+    fun doNotSplitAnAlreadyStableGraph() {
+        val graph = OuterGraph()
+        graph.link(0, "normal", 1)
+        val paths = getQueryMRWithPartialCalls(graph, setOf(0), setOf(1))
+        assertIs<QueryPaths>(paths)
+        assertEquals(setOf(Path(0, 1)), paths)
+    }
+
+    @Test
+    fun retargetBothSessionsWhenBetaDropsAnUnmatchedWrite() {
+        val g = OuterGraph()
+        g.link(0, "op--1", 4)
+        g.link(4, "ob--f", 4)
+        g.link(2, "cb--f", 2)
+        g.link(4, "cp--1", 7)
+        g.link(7, "normal", 5)
+        g.link(8, "normal", 6)
+        g.link(6, "op--9", 5)
+        val starts = setOf(0, 8)
+        val ends = setOf(5)
+        val paths = getQueryMRWithPartialCalls(g, starts, ends)
+        assertIs<OuterPaths>(paths)
+        check(g, starts, ends, setOf(Path(0, 5), Path(8, 5)))
     }
 
     @Test

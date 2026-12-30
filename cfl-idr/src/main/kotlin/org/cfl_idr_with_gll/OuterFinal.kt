@@ -58,11 +58,6 @@ internal class OuterPlan(graph: OuterGraph, core: Set<Int>) {
         }
     }
 
-    fun solve(sources: Set<Int>, targets: Set<Int>): Set<Path<Int>> =
-        refineInterior(inner, sources) { _, alpha, beta ->
-            recover(sources, alpha, beta).answers(targets)
-        }
-
     fun recover(sources: Set<Int>, alpha: QueryPaths, beta: QueryPaths): OuterColumns {
         val index = sources.withIndex().associate { it.value to it.index }
         val left = alpha.sourceMasks(index)

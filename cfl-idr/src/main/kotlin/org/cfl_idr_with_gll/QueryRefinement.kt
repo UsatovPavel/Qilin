@@ -79,22 +79,17 @@ fun getQueryMRWithPartialCalls(
 	onPhase: Consumer<QueryPhaseStats>? = null
 ): Set<Path<Int>> {
 	val prepared = fieldPrefixes(graph, sources)
-	val active = sources.isNotEmpty() && targets.isNotEmpty()
-	if (onPhase == null && active &&
-		prepared.vertices.containsAll(sources) && prepared.vertices.containsAll(targets)
-	) {
-		val core = outerCore(prepared, sources)
-		if (core != null && core.size < prepared.vertices.size) {
-			return OuterPlan(prepared, core).solve(sources, targets)
-		}
+	if (onPhase != null || prepared.javaClass != InputGraph::class.java) {
+		return refineQueries(prepared, sources, targets, onPhase, CallBoundary.PARTIAL)
 	}
-	return refineQueries(prepared, sources, targets, onPhase, CallBoundary.PARTIAL)
+	return refineAfterBeta(prepared, sources, targets) { _, _, result -> result.answers(targets) }
 }
 
-private typealias Finish = (QueryGraph, QueryPaths, QueryPaths) -> Set<Path<Int>>
+private typealias EmitOuter = (OuterPlan, QueryGraph, OuterColumns) -> Set<Path<Int>>
 
-internal fun refineInterior(graph: QueryGraph, sources: Set<Int>, finish: Finish): Set<Path<Int>> =
-	runPhases(graph, sources, graph.vertices, null, CallBoundary.PARTIAL, QueryPhase::parse, finish)
+internal fun refineAfterBeta(
+	graph: QueryGraph, sources: Set<Int>, targets: Set<Int>, emit: EmitOuter
+): Set<Path<Int>> = runPhases(graph, sources, targets, null, CallBoundary.PARTIAL, QueryPhase::parse, emit)
 
 internal fun refineQueries(
 	graph: QueryGraph,
@@ -112,12 +107,13 @@ private fun runPhases(
 	onPhase: Consumer<QueryPhaseStats>?,
 	boundary: CallBoundary,
 	parse: (QueryPhase, QueryGraph) -> QuerySummary,
-	finish: Finish?
+	emit: EmitOuter?
 ): Set<Path<Int>> {
+	var finish: ((QueryGraph, QueryPaths, QueryPaths) -> Set<Path<Int>>)? = null
 	fun noPaths(): Set<Path<Int>> {
-		if (finish == null) return emptySet()
+		val recover = finish ?: return emptySet()
 		val empty = QueryPaths.Builder().build()
-		return finish(InputGraph(), empty, empty)
+		return recover(InputGraph(), empty, empty)
 	}
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
@@ -138,7 +134,8 @@ private fun runPhases(
 		// If alpha kept its entire support, beta cannot lose or gain a path.
 		// The first alpha has no preceding beta to reuse.
 		if (stable && middle == before) {
-			if (finish != null && savedBeta != null) return finish(alpha.graph, alpha.paths, savedBeta)
+			val recover = finish
+			if (recover != null && savedBeta != null) return recover(alpha.graph, alpha.paths, savedBeta)
 			fields.confirm(alpha, middle)?.let { return it }
 		}
 		savedBeta = null
@@ -151,6 +148,20 @@ private fun runPhases(
 			onPhase?.accept(stableStats("alpha", beta.graph, sources, after, alpha.paths.size))
 			onPhase?.accept(stableStats("beta", beta.graph, sources, after, beta.paths.size))
 			return finish?.invoke(beta.graph, alpha.paths, beta.paths) ?: alpha.paths.commonPaths(beta.paths)
+		}
+		// Split only if the first beta actually removed support. The
+		// sessions still describe the full graph. Their next update drops
+		// suffix edges and collects answers for every interior endpoint.
+		if (emit != null && current === graph) {
+			val core = outerCore(beta.graph, sources)
+			if (core != null && beta.graph.vertices.any { it !in core }) {
+				val plan = OuterPlan(beta.graph, core)
+				current = plan.inner
+				calls.retarget(core)
+				fields.retarget(core)
+				finish = { support, a, b -> emit(plan, support, plan.recover(sources, a, b)) }
+				continue
+			}
 		}
 		if (finish != null) savedBeta = beta.paths
 		current = beta.graph
@@ -194,7 +205,7 @@ private class BetaBindings(
  */
 internal class QueryPhase(
 	private val sources: Set<Int>,
-	private val targets: Set<Int>,
+	private var targets: Set<Int>,
 	private val alpha: Boolean,
 	private val boundary: CallBoundary,
 	private val onPhase: Consumer<QueryPhaseStats>?
@@ -202,6 +213,13 @@ internal class QueryPhase(
 	private var parser: QueryParser? = null
 	private var fieldSession: DeltaGll<Int, TerminalInputLabel>? = null
 	private var previous: BetaBindings? = null
+
+	// The preceding beta was collected on the full graph with the old
+	// target set. It cannot certify a stable alpha on the smaller graph.
+	fun retarget(ends: Set<Int>) {
+		targets = ends
+		previous = null
+	}
 
 	fun confirm(alpha: QuerySummary, edges: Long): QueryPaths? {
 		val saved = previous ?: return null
