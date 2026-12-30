@@ -32,6 +32,21 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
         return QueryPaths(expanded)
     }
 
+    fun commonPaths(other: QueryMembership): QueryPaths {
+        val result = HashMap<Int, IntArray>()
+        for ((source, left) in rows) {
+            val accepted = other.rows[source] ?: continue
+            val common = IntArray(left.size)
+            var n = 0
+            for (end in left) {
+                val root = other.roots[end] ?: end
+                if (root in accepted) common[n++] = end
+            }
+            if (n > 0) result[source] = if (n == left.size) left else common.copyOf(n)
+        }
+        return QueryPaths(result)
+    }
+
     fun commonPaths(other: QueryPaths): QueryPaths {
         val result = HashMap<Int, IntArray>()
         for ((source, left) in rows) {

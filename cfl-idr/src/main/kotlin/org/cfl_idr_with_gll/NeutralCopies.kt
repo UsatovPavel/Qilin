@@ -17,6 +17,7 @@ private typealias Origin = SppfEdge<Int>
  */
 internal class NeutralCopies private constructor(
     val graph: CopyGraph,
+    val roots: Map<Int, Int>,
     private val incoming: Map<Int, Origin>,
     private val members: Map<Int, List<Int>>,
     private val originals: Map<Origin, List<Origin>>
@@ -24,7 +25,7 @@ internal class NeutralCopies private constructor(
     fun expand(
         parser: QueryParser,
         targets: Set<Int>,
-        answers: QueryPaths.Builder,
+        answers: QueryCollector,
         emit: (Int, ITerminal, Int) -> Unit
     ) {
         // Even an unrequested copy can be a valid witness. Filter once per
@@ -42,12 +43,13 @@ internal class NeutralCopies private constructor(
         }
 
         parser.parse(graph, { from, to ->
-            if (to in targets) answers.add(from, to)
             val copies = members[to]
-            if (copies != null) {
-                val requested = accepted.getOrPut(to) { copies.filter { it in targets } }
-                for (copy in requested) answers.add(from, copy)
+            val requested = if (copies == null) {
+                emptyList()
+            } else {
+                accepted.getOrPut(to) { copies.filter { it in targets } }
             }
+            answers.record(from, to, requested)
         }) { from, label, to ->
             // Multiple edges can project to one terminal. Each has a valid lift.
             for (edge in originals.getValue(Origin(from, label, to))) {
@@ -145,7 +147,7 @@ internal class NeutralCopies private constructor(
                     }.add(Origin(from, e.label.terminal, to))
                 }
             }
-            return NeutralCopies(graph, incoming, members, originals)
+            return NeutralCopies(graph, roots, incoming, members, originals)
         }
     }
 }
