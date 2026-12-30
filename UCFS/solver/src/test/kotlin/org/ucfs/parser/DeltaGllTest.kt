@@ -205,4 +205,35 @@ class DeltaGllTest {
         ends.each { actual.add(it) }
         assertEquals((0..63).toSet() + setOf(1024, 1025, 100_000, 100_001), actual)
     }
+
+    @Test
+    fun membershipMatchesVisitByExternalIdsAndAfterRemoval() {
+        val session = DeltaGll<Int, TerminalInputLabel>(start)
+        val g = graph(setOf(Arc(0, "x", -7), Arc(2, "x", Int.MAX_VALUE)))
+        session.update(g)
+        val before = session.acceptedRows()
+        assertTrue(-7 in before.getValue(0))
+        assertTrue(Int.MAX_VALUE in before.getValue(2))
+        assertTrue(0 !in before.getValue(0))
+        assertTrue(Int.MAX_VALUE !in before.getValue(0))
+        assertTrue(11 !in before.getValue(2))
+        g.startVertices.remove(2)
+        session.update(g)
+        assertTrue(2 !in session.acceptedRows())
+        session.update(graph(setOf(Arc(0, "x", 11))))
+        assertTrue(-7 !in session.acceptedRows().getValue(0))
+        assertTrue(11 in session.acceptedRows().getValue(0))
+        assertTrue(-7 in before.getValue(0))
+        assertTrue(11 !in before.getValue(0))
+    }
+
+    @Test
+    fun membershipIncludesAllEndsRegardlessOfWitnessSelection() {
+        val session = DeltaGll<Int, TerminalInputLabel>(start)
+        val edges = (1..80).map { Arc(0, "x", it) }.toSet()
+        session.update(graph(edges))
+        session.visit({ _, _ -> false }) { _, _, _ -> error("no witnesses requested") }
+        val row = session.acceptedRows().getValue(0)
+        for (i in 0..81) assertEquals(i in 1..80, i in row)
+    }
 }

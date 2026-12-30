@@ -250,6 +250,28 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
+    /** Nontrivial completions of one start. Vertex IDs are append-only and
+     * an update replaces invalidated calls without mutating completed rows. */
+    class AcceptedRow<V> internal constructor(
+        private val ids: Map<V, Int>,
+        private val origin: Int,
+        private val ends: GllPositions
+    ) {
+        operator fun contains(vertex: V): Boolean {
+            val end = ids[vertex] ?: return false
+            return end != origin && ends.contains(end)
+        }
+    }
+
+    /** Snapshot membership for the current roots without retaining the GSS.
+     * A missing row has no accepted ends. Independent of witness selection. */
+    fun acceptedRows(): Map<V, AcceptedRow<V>> = buildMap {
+        for (root in roots) {
+            val ends = root.rows[accept]?.known ?: continue
+            put(vertices[root.origin], AcceptedRow(ids, root.origin, ends))
+        }
+    }
+
     /** Walk only selected roots. A return at v has a child for every final row
      * containing v and the prefix ending at the child's origin. */
     fun visit(select: (V, V) -> Boolean, emit: (V, ITerminal, V) -> Unit) {
