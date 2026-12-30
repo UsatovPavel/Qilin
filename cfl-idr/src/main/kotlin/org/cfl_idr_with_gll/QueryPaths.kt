@@ -2,18 +2,30 @@ package org.cfl_idr_with_gll
 
 import org.cfl_idr_with_gll.models.Path
 import org.ucfs.parser.DeltaGll
+import java.util.BitSet
 import java.util.stream.IntStream
 
 /** Snapshot of one PAR phase. Allocate a Path only when a client iterates the answer. */
 internal class QueryPaths(
     override val size: Int,
-    storage: Lazy<Map<Int, IntArray>>
+    storage: Lazy<Map<Int, IntArray>>,
+    private val masks: ((Map<Int, Int>) -> MutableMap<Int, BitSet>)? = null
 ) : AbstractSet<Path<Int>>() {
     private val rows by storage
 
     private constructor(rows: Map<Int, IntArray>) : this(
         rows.values.sumOf { it.size.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazyOf(rows)
     )
+
+    fun sourceMasks(index: Map<Int, Int>): MutableMap<Int, BitSet> {
+        if (masks != null) return masks.invoke(index)
+        val columns = HashMap<Int, BitSet>()
+        for ((source, ends) in rows) {
+            val bit = index.getValue(source)
+            for (end in ends) columns.getOrPut(end) { BitSet() }.set(bit)
+        }
+        return columns
+    }
 
     fun transpose(): Map<Int, Set<Int>> = transposeRows(rows)
 
