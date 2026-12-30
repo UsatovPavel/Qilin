@@ -71,6 +71,7 @@ public class Main {
     public static void setupSoot() {
         setSootOptions(PTAConfig.v());
         setSootClassPath(PTAConfig.v());
+        SharedInitialization.install();
         PTAScene.v().addBasicClasses();
         PTAScene.v().loadNecessaryClasses();
     }
