@@ -1,6 +1,7 @@
 package qilin.ucfs.idr
 
 import org.cfl_idr_with_gll.getQueryMRWithPartialCalls
+import org.cfl_idr_with_gll.sourcesByTarget
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term
@@ -24,11 +25,9 @@ class PartialCallPar : ParSolver {
 
         val objects = export.pag.graph.allocIds().toSet()
         val variables = export.pag.graph.varIds().toSet()
-        val result = HashMap<Int, MutableSet<Int>>()
-        for (path in getQueryMRWithPartialCalls(graph, objects, variables)) {
-            val (variable, obj) = checkNotNull(export.pointsToFact(path.source, path.target))
-            result.getOrPut(variable) { HashSet() }.add(obj)
-        }
-        return result
+        // In VF the query IDs already are allocation and variable IDs. Only the
+        // final answer is inverted, before receiver and handler type checks.
+        check(export.pag.graph.vertexCount == export.pag.nodes.size)
+        return getQueryMRWithPartialCalls(graph, objects, variables).sourcesByTarget()
     }
 }
