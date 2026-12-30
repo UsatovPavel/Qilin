@@ -17,6 +17,7 @@ private typealias Origin = SppfEdge<Int>
  */
 internal class NeutralCopies private constructor(
     val graph: CopyGraph,
+    val roots: Map<Int, Int>,
     private val incoming: Map<Int, Origin>,
     private val members: Map<Int, List<Int>>,
     private val originals: Map<Origin, List<Origin>>
@@ -145,7 +146,7 @@ internal class NeutralCopies private constructor(
                     }.add(Origin(from, e.label.terminal, to))
                 }
             }
-            return NeutralCopies(graph, incoming, members, originals)
+            return NeutralCopies(graph, roots, incoming, members, originals)
         }
     }
 }

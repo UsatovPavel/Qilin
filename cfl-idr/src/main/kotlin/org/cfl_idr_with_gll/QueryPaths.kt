@@ -1,6 +1,7 @@
 package org.cfl_idr_with_gll
 
 import org.cfl_idr_with_gll.models.Path
+import org.ucfs.parser.DeltaGll
 import java.util.stream.IntStream
 
 /** Snapshot of one PAR phase. Allocate a Path only when a client iterates the answer. */
@@ -30,6 +31,20 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
             for (source in duplicates) expanded[source] = ends
         }
         return QueryPaths(expanded)
+    }
+
+    // Use beta's representatives to test membership, but retain alpha's
+    // original query IDs even when the two phases collapsed different copies.
+    fun commonPaths(accepted: Map<Int, DeltaGll.AcceptedRow<Int>>, roots: Map<Int, Int>): QueryPaths {
+        val result = HashMap<Int, IntArray>()
+        for ((source, left) in rows) {
+            val row = accepted[source] ?: continue
+            val common = IntArray(left.size)
+            var n = 0
+            for (end in left) if ((roots[end] ?: end) in row) common[n++] = end
+            if (n > 0) result[source] = if (n == left.size) left else common.copyOf(n)
+        }
+        return QueryPaths(result)
     }
 
     fun commonPaths(other: QueryPaths): QueryPaths {
