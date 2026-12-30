@@ -133,14 +133,16 @@ private fun stableStats(
 }
 
 // Keep only the bindings needed to read the live beta session across
-// the next alpha. No phase graph, witness expansion or answer arrays.
+// the next alpha. A compact history can replace a traversal of the live rows.
 private class BetaBindings(
 	private val session: DeltaGll<Int, TerminalInputLabel>,
 	private val groups: Map<Int, List<Int>>,
 	private val roots: Map<Int, Int>,
-	val size: Int
+	val size: Int,
+	private val history: ColumnHistory?
 ) {
 	fun intersect(alpha: QueryPaths): QueryPaths {
+		if (alpha.history != null && history != null) return joinColumns(alpha.history, history)
 		val rows = session.acceptedRows().toMutableMap()
 		for ((key, duplicates) in groups) {
 			val row = rows[key] ?: continue
@@ -214,7 +216,7 @@ internal class QueryPhase(
 		val paths = answers.build(groups)
 		if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			fieldSession?.let {
-				previous = BetaBindings(it, groups, copies?.roots.orEmpty(), paths.size)
+				previous = BetaBindings(it, groups, copies?.roots.orEmpty(), paths.size, paths.history)
 			}
 		}
 		onPhase?.accept(

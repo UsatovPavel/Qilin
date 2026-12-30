@@ -7,7 +7,9 @@ import java.util.stream.IntStream
 /** Snapshot of one PAR phase. Allocate a Path only when a client iterates the answer. */
 internal class QueryPaths(
     override val size: Int,
-    storage: Lazy<Map<Int, IntArray>>
+    storage: Lazy<Map<Int, IntArray>>,
+    val history: ColumnHistory? = null,
+    private val columns: Map<Int, Set<Int>>? = null
 ) : AbstractSet<Path<Int>>() {
     private val rows by storage
 
@@ -15,19 +17,24 @@ internal class QueryPaths(
         rows.values.sumOf { it.size.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazyOf(rows)
     )
 
-    fun transpose(): Map<Int, Set<Int>> = transposeRows(rows)
+    fun transpose(): Map<Int, Set<Int>> = columns ?: transposeRows(rows)
 
     override fun contains(element: Path<Int>): Boolean {
         // The JVM bridge can only check Path<*> at the Set boundary.
         val path: Path<*> = element
         val source = path.source as? Int ?: return false
         val end = path.target as? Int ?: return false
+        if (columns != null) return columns[end]?.contains(source) == true
         val ends = rows[source] ?: return false
         return ends.binarySearch(end) >= 0
     }
 
     override fun iterator(): Iterator<Path<Int>> = iterator {
-        for ((source, ends) in rows) for (end in ends) yield(Path(source, end))
+        if (columns != null) {
+            for ((end, inputs) in columns) for (source in inputs) yield(Path(source, end))
+        } else {
+            for ((source, ends) in rows) for (end in ends) yield(Path(source, end))
+        }
     }
 
     // A row is immutable after build. Restore distinct source IDs without
@@ -57,26 +64,22 @@ internal class QueryPaths(
     }
 
     fun commonPaths(other: QueryPaths): QueryPaths {
+        if (history != null && other.history != null) return joinColumns(history, other.history)
         val result = HashMap<Int, IntArray>()
         for ((source, left) in rows) {
             val right = other.rows[source] ?: continue
-            val common = IntArray(minOf(left.size, right.size))
-            var i = 0
-            var j = 0
-            var n = 0
-            while (i < left.size && j < right.size) {
-                when {
-                    left[i] < right[j] -> { i++ }
-                    left[i] > right[j] -> { j++ }
-                    else -> {
-                        common[n++] = left[i++]
-                        j++
-                    }
-                }
-            }
-            if (n > 0) result[source] = if (n == common.size) common else common.copyOf(n)
+            val common = intersectSorted(left, right)
+            if (common.isNotEmpty()) result[source] = common
         }
         return QueryPaths(result)
+    }
+
+    companion object {
+        fun joined(size: Int, columns: Map<Int, Set<Int>>): QueryPaths = QueryPaths(size, lazy {
+            val builder = Builder()
+            for ((target, inputs) in columns) for (source in inputs) builder.add(source, target)
+            builder.build().rows
+        }, columns = columns)
     }
 
     class Builder(private val history: ColumnHistory? = null) {
@@ -104,4 +107,22 @@ internal class QueryPaths(
             if (n == values.size) values else values.copyOf(n)
         })
     }
+}
+
+internal fun intersectSorted(left: IntArray, right: IntArray): IntArray {
+    val common = IntArray(minOf(left.size, right.size))
+    var i = 0
+    var j = 0
+    var n = 0
+    while (i < left.size && j < right.size) {
+        when {
+            left[i] < right[j] -> { i++ }
+            left[i] > right[j] -> { j++ }
+            else -> {
+                common[n++] = left[i++]
+                j++
+            }
+        }
+    }
+    return if (n == common.size) common else common.copyOf(n)
 }

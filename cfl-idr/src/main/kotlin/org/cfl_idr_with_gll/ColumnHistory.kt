@@ -5,7 +5,8 @@ package org.cfl_idr_with_gll
  * existing history has just one possible extension, shared by all marked ends.
  * History zero denotes the empty set. All IDs are local to this phase.
  */
-internal class ColumnHistory(limit: Int) {
+internal class ColumnHistory(val limit: Int) {
+    private var copies: Map<Int, IntArray> = emptyMap()
     private val last = IntArray(limit)
     private val sources = ArrayList<Int>()
     private val seen = HashSet<Int>()
@@ -64,21 +65,37 @@ internal class ColumnHistory(limit: Int) {
         check(extension.isNotEmpty())
         extension = IntArray(0)
         seen.clear()
-        val copies = groups.mapValues { it.value.toIntArray() }
+        copies = groups.mapValues { it.value.toIntArray() }
         var pairs = 0L
         for ((i, source) in sources.withIndex()) {
             pairs += sizes[i].toLong() * (1L + (copies[source]?.size ?: 0))
         }
         // Intermediate phases usually need only size. Expand on first read,
         // visiting ends in ascending ID order so membership can binary-search.
-        return QueryPaths(pairs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazy { rows(copies) })
+        return QueryPaths(pairs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazy { rows() }, this)
     }
 
-    private fun rows(copies: Map<Int, IntArray>): Map<Int, IntArray> {
+    fun prefix(end: Int): Int = last[head(end)]
+
+    // Root order and groups can change between alpha and beta. Compare
+    // original query IDs, even when two groups have the same size.
+    fun sourceIds(prefix: Int): IntArray {
+        var id = prefix
+        val ids = java.util.stream.IntStream.builder()
+        while (id != 0) {
+            val source = sources[row[id]]
+            ids.accept(source)
+            copies[source]?.forEach { ids.accept(it) }
+            id = previous[id]
+        }
+        return ids.build().sorted().toArray()
+    }
+
+    private fun rows(): Map<Int, IntArray> {
         val arrays = Array(sources.size) { IntArray(sizes[it]) }
         val offsets = IntArray(sources.size)
         for (end in last.indices) {
-            var id = last[head(end)]
+            var id = prefix(end)
             while (id != 0) {
                 val index = row[id]
                 arrays[index][offsets[index]++] = end
