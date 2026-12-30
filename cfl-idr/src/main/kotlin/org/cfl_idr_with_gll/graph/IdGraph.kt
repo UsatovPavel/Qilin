@@ -1,6 +1,7 @@
 package org.cfl_idr_with_gll.graph
 
 import org.cfl_idr_with_gll.CallBoundary
+import org.cfl_idr_with_gll.PhaseRow
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.cfl_idr_with_gll.terminal.ITerminalFormat
 import org.ucfs.input.ILabel
@@ -84,8 +85,11 @@ internal fun <V, L : ILabel> parseDyckComponent(
 		InputGraph()
 	}
 
+	val physical = graph.javaClass == InputGraph::class.java
 	for (sourceV in graph.vertices) {
 		val edges = graph.getEdges(sourceV)
+		var retained = physical && edges is PhaseRow<*>
+		var prefix = 0
 
 		for (edge in edges) {
 			val label = edge.label.toString()
@@ -96,9 +100,14 @@ internal fun <V, L : ILabel> parseDyckComponent(
 			) {
 				parsedDyckGraph.addVertex(sourceV)
 				parsedDyckGraph.addVertex(edge.targetVertex)
-				parsedDyckGraph.addEdge(sourceV, edge.label, edge.targetVertex)
+				if (retained) prefix++ else parsedDyckGraph.addEdge(sourceV, edge.label, edge.targetVertex)
+			} else if (retained) {
+				// Materialize the matched prefix only at the first rejection.
+				if (prefix > 0) parsedDyckGraph.edges[sourceV] = ArrayList(edges.subList(0, prefix))
+				retained = false
 			}
 		}
+		if (retained && prefix > 0 && edges is PhaseRow) parsedDyckGraph.edges[sourceV] = edges.fork()
 	}
 
 	if (graph is CallLoopInputGraph) {

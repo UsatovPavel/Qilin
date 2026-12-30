@@ -196,7 +196,7 @@ internal class QueryPhase(
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
 		val answers = QueryPaths.Builder()
-		val witnesses = witnessGraph(graph) { record ->
+		val witnesses = phaseSupport(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
 				for (other in groups[from].orEmpty()) record(other, label, to)
