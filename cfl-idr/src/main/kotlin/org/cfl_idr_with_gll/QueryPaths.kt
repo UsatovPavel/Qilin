@@ -21,6 +21,14 @@ internal class QueryPaths private constructor(private val rows: Map<Int, IntArra
         for ((source, ends) in rows) for (end in ends) yield(Path(source, end))
     }
 
+    // A changed source can lose its final target and disappear from the new map.
+    fun replacing(sources: Set<Int>, replacement: QueryPaths): QueryPaths {
+        val merged = HashMap(rows)
+        for (source in sources) merged.remove(source)
+        merged.putAll(replacement.rows)
+        return QueryPaths(merged)
+    }
+
     // A row is immutable after build. Restore distinct source IDs without
     // copying a possibly large array of endpoints for every duplicate.
     fun withEquivalentStarts(groups: Map<Int, List<Int>>): QueryPaths {

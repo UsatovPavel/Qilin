@@ -162,6 +162,8 @@ internal class QueryPhase(
 	private var parser: QueryParser? = null
 	private var fieldSession: DeltaGll<Int, TerminalInputLabel>? = null
 	private var previous: BetaBindings? = null
+	private var owners: AlphaOwners? = null
+	private var parsedOnce = false
 
 	fun confirm(alpha: QuerySummary, edges: Long): QueryPaths? {
 		val saved = previous ?: return null
@@ -171,6 +173,8 @@ internal class QueryPhase(
 
 	fun parse(input: QueryGraph): QuerySummary {
 		previous = null
+		val old = owners
+		owners = null
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
@@ -195,8 +199,14 @@ internal class QueryPhase(
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
+		val physicalAlpha = alpha && boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java
+		val dirty = if (physicalAlpha) old?.affected(graph, starts, targets, groups) else null
 		val answers = QueryPaths.Builder()
 		val witnesses = witnessGraph(graph) { record ->
+			if (dirty != null) {
+				checkNotNull(old).replay(active, dirty, record)
+				parsed.startVertices.retainAll(dirty)
+			}
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
 				for (other in groups[from].orEmpty()) record(other, label, to)
@@ -209,7 +219,14 @@ internal class QueryPhase(
 				}, emit)
 			}
 		}
-		val paths = answers.build().withEquivalentStarts(groups)
+		val updated = answers.build().withEquivalentStarts(groups)
+		val paths = if (dirty == null) updated else checkNotNull(old).paths.replacing(dirty, updated)
+		// Avoid retaining the first, usually largest forest input. After a split the
+		// session no longer has all old roots for replay, so skip the next split.
+		if (physicalAlpha && parsedOnce && dirty == null && canTrackOwners(graph, starts)) {
+			owners = AlphaOwners(starts, parsed, copies, groups, witnesses, paths)
+		}
+		parsedOnce = true
 		if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			fieldSession?.let {
 				previous = BetaBindings(it, groups, copies?.roots.orEmpty(), paths.size)
