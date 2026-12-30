@@ -28,9 +28,11 @@ import soot.SootClass;
 import soot.SootMethod;
 import soot.Type;
 import soot.jimple.SpecialInvokeExpr;
+import soot.options.Options;
 import soot.util.NumberedString;
 import soot.util.queue.ChunkedQueue;
 
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Map;
@@ -71,7 +73,8 @@ public class VirtualCalls {
     public SootMethod resolveSpecial(SpecialInvokeExpr iie, NumberedString subSig, SootMethod container, boolean appOnly) {
         SootMethod target = iie.getMethod();
         /* cf. JVM spec, invokespecial instruction */
-        if (Scene.v().getFastHierarchy().canStoreType(container.getDeclaringClass().getType(),
+        if (!target.getDeclaringClass().isInterface()
+                && Scene.v().getFastHierarchy().canStoreType(container.getDeclaringClass().getType(),
                 target.getDeclaringClass().getType())
                 && container.getDeclaringClass().getType() != target.getDeclaringClass().getType()
                 && !target.getName().equals("<init>")
@@ -88,32 +91,57 @@ public class VirtualCalls {
     }
 
     public SootMethod resolveNonSpecial(RefType t, NumberedString subSig, boolean appOnly) {
-        Map<NumberedString, SootMethod> vtbl = typeToVtbl.computeIfAbsent(t, k -> DataFactory.createMap(8));
-        SootMethod ret = vtbl.get(subSig);
-        if (ret != null) {
-            return ret;
-        }
         SootClass cls = t.getSootClass();
-        if (appOnly && cls.isLibraryClass()) {
-            return null;
+        if (appOnly && cls.isLibraryClass()) return null;
+
+        var vtbl = typeToVtbl.computeIfAbsent(t, k -> DataFactory.createMap(8));
+        SootMethod target = vtbl.get(subSig);
+        if (target == null) {
+            target = lookup(cls, subSig);
+            if (target == null) return null;
+            vtbl.put(subSig, target);
+        }
+        return appOnly && target.getDeclaringClass().isLibraryClass() ? null : target;
+    }
+
+    private SootMethod lookup(SootClass receiver, NumberedString subSig) {
+        // A parent's cached default can be overridden by a subinterface of the receiver.
+        for (var c = receiver; c != null; c = c.getSuperclassUnsafe()) {
+            var method = c.getMethodUnsafe(subSig);
+            if (method != null) return method.isAbstract() ? null : method;
         }
 
-        SootMethod m = cls.getMethodUnsafe(subSig);
-        if (m != null) {
-            if (!m.isAbstract()) {
-                ret = m;
-            }
-        } else {
-            SootClass c = cls.getSuperclassUnsafe();
-            if (c != null) {
-                ret = resolveNonSpecial(c.getType(), subSig);
-            }
+        int version = Options.v().java_version();
+        if (!receiver.isConcrete() || (version != 0 && version < 8)) return null;
+
+        var pending = new ArrayDeque<SootClass>();
+        for (var c = receiver; c != null; c = c.getSuperclassUnsafe()) {
+            pending.addAll(c.getInterfaces());
         }
-        if (ret == null) {
-            return null;
+        var seen = new HashSet<SootClass>();
+        var declarations = new HashSet<SootMethod>();
+        while (!pending.isEmpty()) {
+            var iface = pending.remove();
+            if (!seen.add(iface)) continue;
+            var method = iface.getMethodUnsafe(subSig);
+            if (method != null && method.isPublic() && !method.isStatic()) {
+                declarations.add(method);
+            }
+            pending.addAll(iface.getInterfaces());
         }
-        vtbl.put(subSig, ret);
-        return ret;
+
+        // Even an abstract redeclaration suppresses an inherited default.
+        SootMethod selected = null;
+        for (var method : declarations) {
+            if (method.isAbstract() || method.isPhantom()) continue;
+            if (declarations.stream().anyMatch(other -> other != method &&
+                    Scene.v().getOrMakeFastHierarchy().canStoreClass(other.getDeclaringClass(), method.getDeclaringClass()))) {
+                continue;
+            }
+            if (selected != null) return null;
+            selected = method;
+        }
+        return selected;
     }
 
     public void resolve(Type t, Type declaredType, NumberedString subSig, SootMethod container,
