@@ -8,6 +8,8 @@ import java.util.stream.IntStream
 internal class QueryPaths private constructor(private val rows: Map<Int, IntArray>) : AbstractSet<Path<Int>>() {
     override val size = rows.values.sumOf { it.size.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
+    fun transpose(): Map<Int, Set<Int>> = transposeRows(rows)
+
     override fun contains(element: Path<Int>): Boolean {
         // The JVM bridge can only check Path<*> at the Set boundary.
         val path: Path<*> = element
