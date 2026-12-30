@@ -20,11 +20,9 @@ class PartialCallPar : ParSolver {
 
         val objects = export.pag.graph.allocIds().toSet()
         val variables = export.pag.graph.varIds().toSet()
-        val result = HashMap<Int, MutableSet<Int>>()
-        for (path in getQueryMRWithPartialCalls(graph, objects, variables)) {
-            val (variable, obj) = checkNotNull(export.pointsToFact(path.source, path.target))
-            result.getOrPut(variable) { HashSet() }.add(obj)
-        }
-        return result
+        val paths = getQueryMRWithPartialCalls(graph, objects, variables)
+        return groupObjects(export.vertexCount, paths.asSequence().map { path ->
+            checkNotNull(export.pointsToFact(path.source, path.target))
+        })
     }
 }
