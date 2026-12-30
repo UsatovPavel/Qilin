@@ -39,13 +39,21 @@ class StablePhaseTest {
             current = b.graph
         }
         var actual = 0
+        var ready: BetaInput? = null
         val observed = mutableListOf<QueryPhaseStats>()
         val result = refineQueries(g, sources, targets, Consumer(observed::add), CallBoundary.PARTIAL) { phase, graph ->
             actual++
-            phase.parse(graph)
+            if (actual % 2 == 1) {
+                phase.prepare(graph).also { ready = it.prepared }
+            } else {
+                phase.consume(checkNotNull(ready))
+            }
         }
         assertEquals(expected, result)
         assertEquals(stats, observed)
+        val direct = mutableListOf<QueryPhaseStats>()
+        assertEquals(expected, refineQueries(g, sources, targets, Consumer(direct::add), CallBoundary.PARTIAL))
+        assertEquals(stats, direct)
         return actual
     }
 

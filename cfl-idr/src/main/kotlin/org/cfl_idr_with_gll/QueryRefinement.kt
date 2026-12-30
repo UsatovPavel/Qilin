@@ -31,7 +31,7 @@ internal fun interface QueryParser {
 	fun parse(graph: QueryGraph, pair: (Int, Int) -> Unit, emit: (Int, ITerminal, Int) -> Unit)
 }
 
-internal data class QuerySummary(val paths: QueryPaths, val graph: QueryGraph)
+internal data class QuerySummary(val paths: QueryPaths, val graph: QueryGraph, val prepared: BetaInput? = null)
 
 /**
  * Run PAR (k = 1) with full GLL forests. Only the requested sources seed the parser.
@@ -81,7 +81,7 @@ internal fun refineQueries(
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>?,
 	boundary: CallBoundary,
-	parse: (QueryPhase, QueryGraph) -> QuerySummary = QueryPhase::parse
+	parse: ((QueryPhase, QueryGraph) -> QuerySummary)? = null
 ): Set<Path<Int>> {
 	require(graph.vertices.containsAll(sources)) { "query source not in graph" }
 	require(graph.vertices.containsAll(targets)) { "query target not in graph" }
@@ -92,18 +92,18 @@ internal fun refineQueries(
 	var current = graph
 	while (true) {
 		val before = logicalEdgeCount(current)
-		val alpha = parse(calls, current)
+		val alpha = parse?.invoke(calls, current) ?: if (stable) calls.prepare(current) else calls.parse(current)
 		if (alpha.paths.isEmpty()) return emptySet()
 		// Compare raw phase inputs, before mate filtering. On a physical
 		// graph every returned edge is an input edge, duplicates removed.
-		val middle = if (stable) logicalEdgeCount(alpha.graph) else -1L
+		val middle = alpha.prepared?.rawSize ?: if (stable) logicalEdgeCount(alpha.graph) else -1L
 		// The preceding beta retained every edge of every successful path.
 		// If alpha kept its entire support, beta cannot lose or gain a path.
 		// The first alpha has no preceding beta to reuse.
 		if (stable && middle == before) {
 			fields.confirm(alpha, middle)?.let { return it }
 		}
-		val beta = parse(fields, alpha.graph)
+		val beta = parse?.invoke(fields, alpha.graph) ?: alpha.prepared?.let(fields::consume) ?: fields.parse(alpha.graph)
 		if (beta.paths.isEmpty()) return emptySet()
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
@@ -169,9 +169,27 @@ internal class QueryPhase(
 		return saved.intersect(alpha.paths)
 	}
 
-	fun parse(input: QueryGraph): QuerySummary {
+	fun parse(input: QueryGraph): QuerySummary = compute(input, null, false)
+
+	// The fused path hands the filtered graph directly to beta. A caller
+	// requesting a standalone phase via parse still gets the raw support.
+	fun prepare(input: QueryGraph): QuerySummary {
+		check(alpha && boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java)
+		return compute(input, null, true)
+	}
+
+	fun consume(input: BetaInput): QuerySummary {
+		check(!alpha && boundary == CallBoundary.PARTIAL)
+		return compute(input.graph, input, false)
+	}
+
+	private fun compute(input: QueryGraph, ready: BetaInput?, prepare: Boolean): QuerySummary {
 		previous = null
-		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
+		val (calls, fields, graph) = if (ready != null) {
+			Triple(ready.calls, ready.fields, ready.graph)
+		} else {
+			parseDyckComponent(input, DefaultTerminalFormat, boundary)
+		}
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
@@ -196,7 +214,7 @@ internal class QueryPhase(
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
 		val answers = QueryPaths.Builder()
-		val witnesses = witnessGraph(graph) { record ->
+		val visit: ((Int, ITerminal, Int) -> Unit) -> Unit = { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
 				for (other in groups[from].orEmpty()) record(other, label, to)
@@ -209,6 +227,8 @@ internal class QueryPhase(
 				}, emit)
 			}
 		}
+		val prepared = if (prepare) betaInput(visit) else null
+		val witnesses = prepared?.graph ?: witnessGraph(graph, visit)
 		val paths = answers.build().withEquivalentStarts(groups)
 		if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			fieldSession?.let {
@@ -221,7 +241,7 @@ internal class QueryPhase(
 				graph.vertices.size, logicalEdgeCount(graph), paths.size
 			)
 		)
-		return QuerySummary(paths, witnesses)
+		return QuerySummary(paths, witnesses, prepared)
 	}
 
 	private fun buildParser(calls: List<String>, fields: List<String>, reset: Boolean): QueryParser {
