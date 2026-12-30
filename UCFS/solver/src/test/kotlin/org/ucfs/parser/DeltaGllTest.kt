@@ -98,6 +98,36 @@ class DeltaGllTest {
     }
 
     @Test
+    fun aReturnCanNeedOnlyThePrefixOrOnlyTheChild() {
+        val forest = DeltaGll<Int, TerminalInputLabel>(start)
+        val prefix = Arc(0, "a", 3)
+        val closing = Arc(3, "b", 5)
+        val direct = Arc(2, "x", 5)
+        val nested = Arc(3, "x", 4)
+        val otherEnd = Arc(4, "b", 6)
+        val input = setOf(prefix, closing, direct, nested, otherEnd)
+        forest.update(graph(input))
+
+        fun check(from: Int, to: Int, vararg proof: Arc) {
+            val wanted = InputRange(from, to)
+            val edges = mutableSetOf<Arc>()
+            val selected = forest.collect({ it == wanted }) { u, c, v -> edges.add(Arc(u, c.toString(), v)) }
+            assertEquals(setOf(wanted), selected)
+            assertEquals(proof.toSet(), edges)
+        }
+
+        check(0, 5, prefix, closing) // S in a S b takes epsilon.
+        check(2, 5, direct) // The wrapper has an empty prefix.
+        check(0, 0) // The empty answer still reaches the selector.
+        check(0, 6, prefix, nested, otherEnd)
+        val loop = Arc(3, "y", 3)
+        forest.update(graph(input + loop))
+        check(0, 5, prefix, loop, closing)
+        forest.update(graph(input))
+        check(0, 5, prefix, closing)
+    }
+
+    @Test
     fun onlyDemandedEndsOfASharedCallContributeWitnesses() {
         val arcs = buildSet {
             for (root in listOf(0, 2)) add(Arc(root, "a", 3))

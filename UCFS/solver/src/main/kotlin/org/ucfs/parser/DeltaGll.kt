@@ -56,6 +56,9 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         var needed: GllPositions? = null
         val terminals = ArrayList<Step>()
         val returns = ArrayList<Return>()
+
+        // Only valid for the reverse walk, after all incoming proofs have been recorded.
+        fun hasPredecessors() = terminals.isNotEmpty() || returns.isNotEmpty()
     }
 
     private class Step(val prefix: Row, val from: Int, val label: ITerminal, val to: Int)
@@ -278,8 +281,9 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         walk(emit) { agenda, demand ->
             for (root in roots) {
                 val row = root.rows[accept] ?: continue
+                val trace = row.hasPredecessors()
                 row.known.each { end ->
-                    if (select(vertices[root.origin], vertices[end])) {
+                    if (select(vertices[root.origin], vertices[end]) && trace) {
                         agenda.add(row, demand(row), end)
                     }
                 }
@@ -326,7 +330,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             while (todo.isNotEmpty()) {
                 val call = todo.removeFirst()
                 for (row in call.finals) if (!row.known.isEmpty()) {
-                    agenda.add(row, demand(row), row.known, null)
+                    if (row.hasPredecessors()) agenda.add(row, demand(row), row.known, null)
                     if (productive.add(call)) queue.add(call)
                 }
                 for (link in call.tails.orEmpty()) {
@@ -341,7 +345,9 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             while (queue.isNotEmpty()) {
                 val child = queue.removeFirst()
                 for (link in incoming.getValue(child)) {
-                    agenda.add(link.prefix, demand(link.prefix), child.origin)
+                    if (link.prefix.hasPredecessors()) {
+                        agenda.add(link.prefix, demand(link.prefix), child.origin)
+                    }
                     if (productive.add(link.prefix.call)) queue.add(link.prefix.call)
                 }
             }
@@ -469,12 +475,20 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             agenda.drain { row, ends ->
                 for (step in row.terminals) if (ends.contains(step.to)) {
                     emit(vertices[step.from], step.label, vertices[step.to])
-                    agenda.add(step.prefix, demand(step.prefix), step.from)
+                    if (step.prefix.hasPredecessors()) {
+                        agenda.add(step.prefix, demand(step.prefix), step.from)
+                    }
                 }
-                for (link in row.returns) for (final in link.child.finals) {
-                    if (!ends.intersects(final.known)) continue
-                    agenda.add(final, demand(final), ends, final.known)
-                    agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                for (link in row.returns) {
+                    val tracePrefix = link.prefix.hasPredecessors()
+                    for (final in link.child.finals) {
+                        val traceChild = final.hasPredecessors()
+                        if (!tracePrefix && !traceChild) continue
+                        if (!ends.intersects(final.known)) continue
+                        // An empty child can still complete a nonempty prefix, and vice versa.
+                        if (traceChild) agenda.add(final, demand(final), ends, final.known)
+                        if (tracePrefix) agenda.add(link.prefix, demand(link.prefix), link.child.origin)
+                    }
                 }
             }
         } finally {
