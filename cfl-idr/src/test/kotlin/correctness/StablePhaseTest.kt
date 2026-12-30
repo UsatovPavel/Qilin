@@ -20,8 +20,7 @@ class StablePhaseTest {
         addEdge(a, TerminalInputLabel(Term(label)), b)
     }
 
-    private fun compare(g: StableGraph, targets: Set<Int> = g.vertices): Int {
-        val sources = setOf(0)
+    private fun compare(g: StableGraph, targets: Set<Int> = g.vertices, sources: Set<Int> = setOf(0)): Int {
         val stats = mutableListOf<QueryPhaseStats>()
         val count = { input: StableGraph -> input.edges.values.sumOf { it.size } }
         val alpha = QueryPhase(sources, targets, true, CallBoundary.PARTIAL, Consumer(stats::add))
@@ -67,7 +66,7 @@ class StablePhaseTest {
         g.link(2, "cb--g", 3)
         g.link(0, "ob--g", 4)
         g.link(4, "cb--f", 5)
-        assertEquals(4, compare(g))
+        assertEquals(3, compare(g))
         assertEquals(2, compare(g, setOf(3, 5)))
     }
 
@@ -78,8 +77,48 @@ class StablePhaseTest {
         g.link(0, "ob--f", 2)
         g.link(2, "ob--f", 1)
         g.link(3, "cb--f", 4)
-        assertEquals(4, compare(g, setOf(1)))
+        assertEquals(3, compare(g, setOf(1)))
         assertEquals(1, compare(g, setOf(4)))
+    }
+
+    @Test
+    fun stableAlphaReusesOnlySurvivingStartsAndRequestedCopies() {
+        val g = StableGraph()
+        g.link(0, "normal", 1)
+        g.link(-1, "normal", 1)
+        g.link(1, "normal", 7)
+        g.link(8, "ob--f", 2)
+        g.link(2, "cb--g", 3)
+        g.link(8, "ob--g", 4)
+        g.link(4, "cb--f", 5)
+        assertEquals(3, compare(g, setOf(7, 3, 5), setOf(0, -1, 8)))
+    }
+
+    @Test
+    fun losingOnlyOneParallelLabelStillRequiresBeta() {
+        val g = StableGraph()
+        g.link(0, "op--1", 1)
+        g.link(0, "ob--f", 1)
+        g.link(1, "cp--2", 2)
+        g.link(1, "normal", 2)
+        g.link(2, "cb--g", 3)
+        g.link(0, "ob--g", 4)
+        g.link(4, "cb--f", 5)
+        assertEquals(4, compare(g, setOf(2)))
+    }
+
+    @Test
+    fun stableAlphaStillNeedsTheFieldIntersection() {
+        val g = StableGraph()
+        g.link(0, "ob--f", 2)
+        g.link(2, "cb--g", 3)
+        g.link(0, "ob--g", 4)
+        g.link(4, "cb--f", 5)
+        g.link(0, "ob--a", 10)
+        g.link(10, "ob--b", 11)
+        g.link(11, "cb--b", 12)
+        g.link(12, "cb--a", 13)
+        assertEquals(3, compare(g, setOf(3, 5, 11, 13)))
     }
 
     @Test

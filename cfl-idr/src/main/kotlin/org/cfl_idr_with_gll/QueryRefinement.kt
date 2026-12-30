@@ -97,14 +97,20 @@ internal fun refineQueries(
 		// Compare raw phase inputs, before mate filtering. On a physical
 		// graph every returned edge is an input edge, duplicates removed.
 		val middle = if (stable) logicalEdgeCount(alpha.graph) else -1L
+		// The preceding beta retained every edge of every successful path.
+		// If alpha kept its entire support, beta cannot lose or gain a path.
+		// The first alpha has no preceding beta to reuse.
+		if (stable && middle == before) {
+			fields.confirm(alpha, middle)?.let { return it }
+		}
 		val beta = parse(fields, alpha.graph)
 		if (beta.paths.isEmpty()) return emptySet()
 		val after = logicalEdgeCount(beta.graph)
 		check(after <= before) { "query refinement introduced edges" }
 		if (after == before) return alpha.paths.commonPaths(beta.paths)
 		if (after == middle) {
-			onPhase?.accept(stableStats("alpha", beta.graph, sources, after, alpha.paths))
-			onPhase?.accept(stableStats("beta", beta.graph, sources, after, beta.paths))
+			onPhase?.accept(stableStats("alpha", beta.graph, sources, after, alpha.paths.size))
+			onPhase?.accept(stableStats("beta", beta.graph, sources, after, beta.paths.size))
 			return alpha.paths.commonPaths(beta.paths)
 		}
 		current = beta.graph
@@ -116,10 +122,28 @@ internal fun refineQueries(
 // that support and cannot gain new ones. Report skipped confirmations on
 // the stable graph, whose vertices and starts may differ from earlier input.
 private fun stableStats(
-	name: String, graph: QueryGraph, sources: Set<Int>, edges: Long, paths: QueryPaths
+	name: String, graph: QueryGraph, sources: Set<Int>, edges: Long, size: Int
 ): QueryPhaseStats {
 	val starts = sources.filterTo(HashSet()) { it in graph.vertices }
-	return QueryPhaseStats(name, Collections.unmodifiableSet(starts), graph.vertices.size, edges, paths.size)
+	return QueryPhaseStats(name, Collections.unmodifiableSet(starts), graph.vertices.size, edges, size)
+}
+
+// Keep only the bindings needed to read the live beta session across
+// the next alpha. No phase graph, witness expansion or answer arrays.
+private class BetaBindings(
+	private val session: DeltaGll<Int, TerminalInputLabel>,
+	private val groups: Map<Int, List<Int>>,
+	private val roots: Map<Int, Int>,
+	val size: Int
+) {
+	fun intersect(alpha: QueryPaths): QueryPaths {
+		val rows = session.acceptedRows().toMutableMap()
+		for ((key, duplicates) in groups) {
+			val row = rows[key] ?: continue
+			for (source in duplicates) rows[source] = row
+		}
+		return alpha.commonPaths(rows, roots)
+	}
 }
 
 /**
@@ -136,8 +160,17 @@ internal class QueryPhase(
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
 	private var parser: QueryParser? = null
+	private var fieldSession: DeltaGll<Int, TerminalInputLabel>? = null
+	private var previous: BetaBindings? = null
+
+	fun confirm(alpha: QuerySummary, edges: Long): QueryPaths? {
+		val saved = previous ?: return null
+		onPhase?.accept(stableStats("beta", alpha.graph, sources, edges, saved.size))
+		return saved.intersect(alpha.paths)
+	}
 
 	fun parse(input: QueryGraph): QuerySummary {
+		previous = null
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
@@ -177,6 +210,11 @@ internal class QueryPhase(
 			}
 		}
 		val paths = answers.build().withEquivalentStarts(groups)
+		if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
+			fieldSession?.let {
+				previous = BetaBindings(it, groups, copies?.roots.orEmpty(), paths.size)
+			}
+		}
 		onPhase?.accept(
 			QueryPhaseStats(
 				if (alpha) "alpha" else "beta", Collections.unmodifiableSet(starts),
@@ -199,6 +237,7 @@ internal class QueryPhase(
 			return QueryParser(session::parse)
 		}
 		val session = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
+		if (!alpha) fieldSession = session
 		return QueryParser { graph, pair, emit ->
 			session.update(graph)
 			session.visit({ u, v ->
