@@ -9,7 +9,11 @@ flowchart TD
     limited("(3) OOM/ time limit<br/>big CS-analysis")
     completed("completed big CS-analysis")
     compare{"reconciliation of<br/>answer with s-2c"}
-    nextStep(( ))
+    metrics["Compare with Qilin s-2c<br/>May-fail casts<br/>Average points-to set size<br/>Call graph edges<br/>Polymorphic call sites"]
+    higher{"Is any value higher<br/>than in Qilin s-2c?"}
+    proof{"Is there a mathematical proof<br/>that every increase follows<br/>from the problem formulation<br/>in the CFL-IDR paper?"}
+    accepted("Pass the correctness check<br/>for dev")
+    rejected("Do not merge into dev")
     precise("More precise than Qilin<br/>big CS-analysis")
 
     nonCS -->|"CFL-IDR integration -<br/>analog of UCFS integration"| incorrect
@@ -21,8 +25,13 @@ flowchart TD
     limited -->|optimizations| completed
     completed --> compare
     compare -->|"wrongly lost pairs exists (bug)"| incorrect
-    compare -.->|"none wrongly lost pairs"| nextStep
-    nextStep -.->|"more hard analysis than<br/>PAR: PARUnl, COMD"| precise
+    compare -.->|"none wrongly lost pairs"| metrics
+    metrics --> higher
+    higher -->|No| accepted
+    higher -->|Yes| proof
+    proof -->|Yes| accepted
+    proof -->|No| rejected
+    accepted -.->|"more hard analysis than<br/>PAR: PARUnl, COMD"| precise
 ```
 
 State (3) better than (2)
