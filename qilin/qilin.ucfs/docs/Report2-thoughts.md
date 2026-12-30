@@ -1,5 +1,7 @@
 # Progress report 2
 
+## It is thoughts, not report
+
 ## Harness
 
 We merged all three repositories (Qilin, CFL-IDR and UCFS) into [one](https://github.com/UsatovPavel/Qilin/pull/17) to keep development in one place and check the contracts in CI.
