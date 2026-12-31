@@ -534,9 +534,18 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 emit(vertices[step.from], step.label, vertices[step.to])
                 work.one(step.prefix, step.from)
             }
+            // Only destinations with unconditional resume contain every
+            // completion. A terminal lookahead can exclude a child's end.
+            val unfiltered = full && (row.state.isFinal || row.state.nonterminalEdgesStorage.isNotEmpty())
             for (link in row.returns) for (final in link.child.finals) {
-                if (!ends.intersects(final.known)) continue
-                work.subset(final, ends)
+                if (unfiltered) {
+                    if (final.known.isEmpty()) continue
+                    work.all(final)
+                } else {
+                    if (!ends.intersects(final.known)) continue
+                    work.subset(final, ends)
+                }
+                // A shared child may be complete, but each prefix still matters.
                 work.one(link.prefix, link.child.origin)
             }
         }
