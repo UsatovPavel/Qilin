@@ -49,23 +49,7 @@ private class Prefixes {
     }
 
     fun propagate(ids: IntArray) {
-        val work = ArrayDeque<Int>()
-        val queued = HashSet<Int>()
-        for ((bit, id) in ids.withIndex()) {
-            low[id] = BitSet().apply { set(bit) }
-            work.addLast(id)
-        }
-        while (work.isNotEmpty()) {
-            val u = work.removeFirst()
-            queued.remove(u)
-            val added = low.getValue(u)
-            for (v in next[u].orEmpty()) {
-                val dest = low.getOrPut(v) { BitSet() }
-                val old = dest.cardinality()
-                dest.or(added)
-                if (old != dest.cardinality() && queued.add(v)) work.addLast(v)
-            }
-        }
+        PrefixComponents(next).propagate(ids, low)
     }
 
     fun recordFree(emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit) {
@@ -99,10 +83,14 @@ private class Prefixes {
         for (id in ids) low.remove(id)
         for (id in helpers) low.remove(id)
         low.keys.retainAll(targets)
+        // The free mask belongs to the whole component. Only the final
+        // column of this particular end may receive a field contribution.
+        val extended = HashMap<Int, BitSet>()
         for ((source, end) in paths) {
-            val bits = seeds.getValue(source)
-            if (!bits.isEmpty) low.getOrPut(end) { BitSet() }.or(bits)
+            val column = extended.getOrPut(end) { low[end]?.clone() as BitSet? ?: BitSet() }
+            column.or(seeds.getValue(source))
         }
+        low.putAll(extended)
         return QueryPaths.fromColumns(ids, low)
     }
 }
