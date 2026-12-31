@@ -72,7 +72,7 @@ internal class ColumnHistory(limit: Int) {
             pairs += sizes[i].toLong() * (1L + (copies[source]?.size ?: 0))
         }
         // Intermediate phases usually need only size. Expand on first read,
-        // visiting ends in ascending ID order so membership can binary-search.
+        // visiting ends in ascending ID order for either row representation.
         return QueryPaths(pairs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazy { rows(copies) }) {
             columns(copies, it)
         }
@@ -101,7 +101,7 @@ internal class ColumnHistory(limit: Int) {
         return result
     }
 
-    private fun rows(copies: Map<Int, IntArray>): Map<Int, IntArray> {
+    private fun rows(copies: Map<Int, IntArray>): Map<Int, QueryRow> {
         val arrays = Array(sources.size) { IntArray(sizes[it]) }
         val offsets = IntArray(sources.size)
         for (end in last.indices) {
@@ -114,9 +114,10 @@ internal class ColumnHistory(limit: Int) {
         }
         return buildMap {
             for ((i, source) in sources.withIndex()) {
-                put(source, arrays[i])
+                val ends = QueryRow.sorted(arrays[i])
+                put(source, ends)
                 val duplicates = copies[source] ?: continue
-                for (other in duplicates) put(other, arrays[i])
+                for (other in duplicates) put(other, ends)
             }
         }
     }

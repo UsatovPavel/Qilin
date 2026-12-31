@@ -2,6 +2,7 @@ package correctness
 
 import org.cfl_idr_with_gll.ColumnHistory
 import org.cfl_idr_with_gll.QueryPaths
+import org.cfl_idr_with_gll.QueryRow
 import org.cfl_idr_with_gll.models.Path
 import org.cfl_idr_with_gll.sourcesByTarget
 import kotlin.random.Random
@@ -80,7 +81,7 @@ class QueryHistoryTest {
         var count = 0
         val paths = QueryPaths(2, lazy {
             count++
-            mapOf(1 to intArrayOf(2, 3))
+            mapOf(1 to QueryRow.sorted(intArrayOf(2, 3)))
         })
         assertEquals(2, paths.size)
         assertTrue(paths.isNotEmpty())

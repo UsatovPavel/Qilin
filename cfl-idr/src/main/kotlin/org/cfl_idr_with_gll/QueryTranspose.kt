@@ -13,38 +13,30 @@ fun Set<Path<Int>>.sourcesByTarget(): Map<Int, Set<Int>> {
 }
 
 // Rows are sorted and unique. Only the private scratch copy may be overwritten.
-private fun commonTargets(rows: Collection<IntArray>): IntArray {
+private fun commonTargets(rows: Collection<QueryRow>): IntArray {
     val counts = rows.groupingBy { it.size }.eachCount()
     val length = counts.maxWithOrNull(compareBy<Map.Entry<Int, Int>> { it.key.toLong() * it.value }
         .thenBy { it.key })?.key ?: return IntArray(0)
     val cohort = rows.asSequence().filter { it.size == length }.iterator()
-    val common = cohort.next().copyOf()
+    val common = cohort.next().copyIds()
     var n = length
     while (n > 0 && cohort.hasNext()) {
-        val row = cohort.next()
-        var j = 0
-        var kept = 0
-        for (i in 0 until n) {
-            while (j < row.size && row[j] < common[i]) j++
-            if (j < row.size && row[j] == common[i]) common[kept++] = common[i]
-        }
-        n = kept
+        n = cohort.next().intersectInto(common, n)
     }
     return common.copyOf(n)
 }
 
-private fun IntArray.includesAll(common: IntArray): Boolean {
+private fun QueryRow.includesAll(common: IntArray): Boolean {
     if (size < common.size) return false
     var i = 0
-    for (target in common) {
-        while (i < size && this[i] < target) i++
-        if (i == size || this[i] != target) return false
-        i++
+    for (id in this) {
+        if (id > common[i]) return false
+        if (id == common[i] && ++i == common.size) return true
     }
-    return true
+    return false
 }
 
-internal fun transposeRows(rows: Map<Int, IntArray>): Map<Int, Set<Int>> {
+internal fun transposeRows(rows: Map<Int, QueryRow>): Map<Int, Set<Int>> {
     val common = commonTargets(rows.values)
     val sources = HashSet<Int>()
     if (common.size > 1) {
