@@ -72,9 +72,15 @@ public class CallGraphBuilder {
     protected final PTA pta;
     protected final PAG pag;
     protected CallGraph cicg;
+    private final ArrayCopies arrayCopies;
+
+    public ArrayCopies getArrayCopies() {
+        return arrayCopies;
+    }
 
     public CallGraphBuilder(PTA pta) {
         this.pta = pta;
+        this.arrayCopies = new ArrayCopies(pta);
         this.pag = pta.getPag();
         PTAScene.v().setCallGraph(new CallGraph());
         receiverToSites = DataFactory.createMap(PTAScene.v().getLocalNumberer().size());
@@ -203,6 +209,7 @@ public class CallGraphBuilder {
                 rmQueue.add(callee);
             }
             processCallAssign(edge);
+            arrayCopies.register(edge);
         }
     }
 

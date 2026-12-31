@@ -128,6 +128,12 @@ class ImportedGraph private constructor(
                 }
             }
 
+            // The reflective copy allocation depends on a propagated array type.
+            // It is absent from the static MethodPAG read above.
+            pta.cgb.arrayCopies.forEachAllocation { heap, local ->
+                add(pta.heapAbstractor().abstractHeap(heap), local, EdgeOrigin.INTRA)
+            }
+
             // CallGraphBuilder.processCallAssign (+ receiver -> this of CallGraphBuilder.addVirtualEdge)
             for (e in pta.callGraph) {
                 val srcnf = pag.getMethodPAG(e.src()).nodeFactory()
