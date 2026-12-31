@@ -7,9 +7,8 @@ import org.ucfs.rsm.symbol.Term
 private const val BOTH = 3
 private const val WORK_PER_SIGN = 16
 
-// Real vertices are Ints. A String is a private intermediate vertex for a call ID.
-private data class Step(val vertex: Any, val bit: Int)
-private typealias Steps = HashMap<Any, MutableList<Step>>
+private data class Step(val vertex: Int, val bit: Int)
+private typealias Steps = HashMap<Int, MutableList<Step>>
 
 private class Interval {
     val starts = HashSet<Int>()
@@ -27,7 +26,7 @@ private fun Steps.possible(starts: Set<Int>, ends: Set<Int>, budget: Long): Int?
     var mask = 0
     while (pending.isNotEmpty()) {
         val (v, bit) = pending.removeLast()
-        if (v is Int && v in ends) mask = mask or (1 shl bit)
+        if (v in ends) mask = mask or (1 shl bit)
         if (mask == BOTH) return BOTH
         val next = this[v].orEmpty()
         remaining -= 1L + next.size
@@ -38,14 +37,14 @@ private fun Steps.possible(starts: Set<Int>, ends: Set<Int>, budget: Long): Int?
 }
 
 // A balanced interior cannot cross reset or a complete field transfer.
-// Replace every maximal nested call by a jump of either parity. Every
+// Keep each call and return as a neutral step. Every
 // actual interior still has a walk, even after deleting edges in later phases.
 internal fun innerParity(graph: InputGraph<Int, TerminalInputLabel>, budget: Int = WORK_PER_SIGN): Map<String, Int> {
     if (graph.javaClass != InputGraph::class.java) return emptyMap()
     val calls = HashMap<String, Interval>()
     val forward = Steps()
     val backward = Steps()
-    fun arc(u: Any, v: Any, bit: Int) {
+    fun arc(u: Int, v: Int, bit: Int) {
         forward.getOrPut(u) { ArrayList() }.add(Step(v, bit))
         backward.getOrPut(v) { ArrayList() }.add(Step(u, bit))
     }
@@ -58,13 +57,12 @@ internal fun innerParity(graph: InputGraph<Int, TerminalInputLabel>, budget: Int
             label.startsWith("op--") -> {
                 val id = label.substringAfter("--")
                 calls.getOrPut(id) { Interval() }.starts.add(v)
-                arc(u, id, 0)
+                arc(u, v, 0)
             }
             label.startsWith("cp--") -> {
                 val id = label.substringAfter("--")
                 calls.getOrPut(id) { Interval() }.ends.add(u)
-                arc(id, v, 0)
-                arc(id, v, 1)
+                arc(u, v, 0)
             }
             label == "reset" || label == "put" || label == "take" || label == "pass" -> { Unit }
             else -> { return emptyMap() }
