@@ -1,6 +1,7 @@
 package org.ucfs.parser
 
 import org.ucfs.input.ILabel
+import org.ucfs.input.InputGraph
 import org.ucfs.parser.context.Context
 import org.ucfs.rsm.RsmEdge
 import org.ucfs.rsm.RsmState
@@ -25,10 +26,14 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
     private data class Continuation<V>(val caller: Call<V>, val returnState: RsmState)
     private data class Descriptor<V>(val position: V, val call: Call<V>, val state: RsmState)
 
+    private enum class FinalPolicy { DESCRIPTORS, GROUPED, UNIQUE_WRAPPER }
+
     private val input = context.input
     private val calls = HashMap<RsmState, MutableMap<V, Call<V>>>()
     private val scheduled = HashSet<Descriptor<V>>()
-    private val finalPositions = if (supportsFinalPositionGrouping(context.fictiveStartState)) {
+    private val policy = finalPolicy(context.fictiveStartState, context.fictiveFinalState)
+    private val wrapperReturn = context.fictiveFinalState.takeIf { policy == FinalPolicy.UNIQUE_WRAPPER }
+    private val finalPositions = if (policy != FinalPolicy.DESCRIPTORS) {
         ScheduledPositions<Call<V>, V>()
     } else null
     private val queue = ArrayDeque<Descriptor<V>>()
@@ -48,19 +53,36 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
 
     private fun enqueue(position: V, call: Call<V>, state: RsmState) {
         val descriptor = Descriptor(position, call, state)
-        val added = if (finalPositions != null && isFinalWithoutTransitions(state)) {
-            finalPositions.add(call, state, position)
-        } else scheduled.add(descriptor)
+        // The child's ends set delivers each old or new position exactly once to
+        // this sole continuation. Keep the queue order without indexing it again.
+        val added = when {
+            state === wrapperReturn -> true
+            finalPositions != null && isFinalWithoutTransitions(state) -> finalPositions.add(call, state, position)
+            else -> scheduled.add(descriptor)
+        }
         if (added) queue.addLast(descriptor)
     }
 
     private fun isFinalWithoutTransitions(state: RsmState): Boolean =
         state.isFinal && state.terminalEdgesStorage.isEmpty() && state.nonterminalEdgesStorage.isEmpty()
 
-    private fun supportsFinalPositionGrouping(start: RsmState): Boolean {
+    // Recheck the reachable grammar for each parse. Only the ordinary graph has
+    // no custom edge provider that could introduce extra transitions during parsing.
+    private fun finalPolicy(start: RsmState, finish: RsmState): FinalPolicy {
+        var unique = input.javaClass == InputGraph::class.java &&
+            !start.isFinal && start.terminalEdgesStorage.isEmpty() &&
+            start.nonterminalEdgesStorage.singleOrNull()?.destinationState === finish &&
+            isFinalWithoutTransitions(finish)
         val visited = IdentityHashMap<RsmState, Boolean>()
         val finalStateGroups = HashMap<RsmState, Boolean>()
         val pending = ArrayDeque<RsmState>()
+        // Calls are keyed by equality, while physically distinct states may have
+        // different transitions. Reject aliases as well as direct re-entry.
+        fun follow(target: RsmState) {
+            if (unique && (target == start || target == finish)) unique = false
+            pending.addLast(target)
+        }
+
         pending.addLast(start)
         while (pending.isNotEmpty()) {
             val state = pending.removeLast()
@@ -69,22 +91,22 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
             if (state.isFinal) {
                 val group = isFinalWithoutTransitions(state)
                 val previous = finalStateGroups.putIfAbsent(state, group)
-                if (previous != null && previous != group) return false
+                if (previous != null && previous != group) return FinalPolicy.DESCRIPTORS
             }
-            for (edge in state.terminalEdgesStorage) pending.addLast(edge.destinationState)
+            for (edge in state.terminalEdgesStorage) follow(edge.destinationState)
             for (edge in state.nonterminalEdgesStorage) {
-                val nonterminal = edge.symbol as? Nonterminal ?: return false
+                val nonterminal = edge.symbol as? Nonterminal ?: return FinalPolicy.DESCRIPTORS
                 val entry = try {
                     nonterminal.startState
                 } catch (_: UninitializedPropertyAccessException) {
                     // Leave unused incomplete rules to the original lazy traversal.
-                    return false
+                    return FinalPolicy.DESCRIPTORS
                 }
-                pending.addLast(entry)
-                pending.addLast(edge.destinationState)
+                follow(entry)
+                if (unique && state === start) pending.addLast(finish) else follow(edge.destinationState)
             }
         }
-        return true
+        return if (unique) FinalPolicy.UNIQUE_WRAPPER else FinalPolicy.GROUPED
     }
 
     private fun call(start: RsmState, origin: V): Call<V> {
@@ -101,6 +123,8 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
             call.origin in input.getInputStartVertices()
         ) {
             results.add(call.origin to end)
+            // No rule can call the wrapper, so no caller can need a replay.
+            if (descriptor.state === wrapperReturn) return
         }
         if (call.ends.add(end)) {
             for ((caller, returnState) in call.callers) resume(end, caller, returnState)
