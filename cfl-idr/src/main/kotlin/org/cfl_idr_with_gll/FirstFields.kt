@@ -109,7 +109,12 @@ private class Prefixes {
 
 // GLL must still visit every original continuation, including nested
 // writes. Only the initial edges out of private group starts are new.
-internal fun firstFields(graph: FieldGraph, starts: Set<Int>, targets: Set<Int>): QuerySummary? {
+internal fun firstFields(
+    graph: FieldGraph,
+    starts: Set<Int>,
+    targets: Set<Int>,
+    owned: Boolean = false
+): QuerySummary? {
     if (graph.javaClass != InputGraph::class.java) return null
     val prefixes = Prefixes()
     if (!prefixes.read(graph, starts)) return null
@@ -120,7 +125,7 @@ internal fun firstFields(graph: FieldGraph, starts: Set<Int>, targets: Set<Int>)
     grouped.edges.putAll(graph.edges)
     val seeds = prefixes.collect(grouped)
     val result = QueryPhase(seeds.keys, targets, false, CallBoundary.PARTIAL, null).parsePlain(grouped)
-    val support = witnessGraph(graph) { emit ->
+    val support = witnessGraph(graph, owned) { emit ->
         prefixes.recordFree(emit)
         for ((u, edges) in result.graph.edges) for (e in edges) {
             val v = e.targetVertex

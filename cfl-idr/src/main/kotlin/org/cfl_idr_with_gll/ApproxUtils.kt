@@ -41,11 +41,20 @@ internal fun extractWitnessGraph(
 
 internal fun witnessGraph(
 	input: InputGraph<Int, TerminalInputLabel>,
+	ownedFiltered: Boolean = false,
 	visit: ((Int, ITerminal, Int) -> Unit) -> Unit
 ): InputGraph<Int, TerminalInputLabel> {
 	if (input !is CallLoopInputGraph) {
 		val edges = mutableSetOf<SppfEdge<Int>>()
 		visit { from, label, to -> edges.add(SppfEdge(from, label, to)) }
+		// The phase owns the fresh mate-filtered graph, whose vertices are exactly
+		// its edge endpoints. Emitted triples are a subset, counted once each.
+		// Matching the physical count also rules out duplicate input triples.
+		if (ownedFiltered && input.startVertices.isEmpty() &&
+			input.edges.values.sumOf { it.size.toLong() } == edges.size.toLong()
+		) {
+			return input
+		}
 		return createGraphFromEdges(edges)
 	}
 	val physical = mutableSetOf<SppfEdge<Int>>()

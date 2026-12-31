@@ -228,7 +228,7 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		if (groupFields) {
-			firstFields(graph, starts, targets)?.let {
+			firstFields(graph, starts, targets, owned = true)?.let {
 				// Group IDs and memberships can change on each beta. Only
 				// the restored original IDs are valid for confirmation.
 				grouped = it.paths
