@@ -54,7 +54,9 @@ internal class SingleEntries private constructor(
             val name = (label as? Term<*>)?.value as? String ?: return null
             return when {
                 name.startsWith("op--") || name.startsWith("cp--") -> name
-                name.startsWith("ob--") || name.startsWith("cb--") -> name
+                // Partial alpha with k=1 flips the same bit on every field
+                // sign. The lift still reports each physical label.
+                name.startsWith("ob--") || name.startsWith("cb--") -> "field"
                 else -> null
             }
         }

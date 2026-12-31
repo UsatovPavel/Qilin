@@ -126,4 +126,19 @@ class SingleEntryQueryTest {
         assertNull(SingleEntries.create(g))
         assertNull(SingleEntries.create(object : EntryGraph() {}))
     }
+
+    @Test
+    fun parityCombinesDifferentFieldSignsButOnlyProductiveMembersContribute() {
+        edge(0, "normal", 1)
+        edge(1, "ob--f", 2)
+        edge(1, "cb--g", 2)
+        edge(1, "cb--g", 3)
+        edge(1, "ob--g", 4)
+        edge(2, "cb--f", 5)
+        edge(3, "ob--g", 6)
+        assertEquals(5, assertNotNull(SingleEntries.create(g)).graph.vertices.size)
+        val got = compare()
+        assertTrue(Path(0, 5) in got.paths && Path(0, 6) in got.paths)
+        assertEquals(edges(g) - Triple(1, "ob--g", 4), edges(got.graph))
+    }
 }
