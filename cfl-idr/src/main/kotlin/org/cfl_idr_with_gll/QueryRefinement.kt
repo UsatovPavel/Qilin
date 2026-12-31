@@ -202,19 +202,39 @@ internal class QueryPhase(
 	private var parser: QueryParser? = null
 	private var fieldSession: DeltaGll<Int, TerminalInputLabel>? = null
 	private var previous: BetaBindings? = null
+	private var grouped: QueryPaths? = null
 
 	fun confirm(alpha: QuerySummary, edges: Long): QueryPaths? {
+		grouped?.let {
+			onPhase?.accept(stableStats("beta", alpha.graph, sources, edges, it.size))
+			return alpha.paths.commonPaths(it)
+		}
 		val saved = previous ?: return null
 		onPhase?.accept(stableStats("beta", alpha.graph, sources, edges, saved.size))
 		return saved.intersect(alpha.paths)
 	}
 
-	fun parse(input: QueryGraph): QuerySummary {
+	fun parse(input: QueryGraph): QuerySummary =
+		parseInput(input, !alpha && boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java)
+
+	fun parsePlain(input: QueryGraph): QuerySummary = parseInput(input, false)
+
+	private fun parseInput(input: QueryGraph, groupFields: Boolean): QuerySummary {
 		previous = null
+		grouped = null
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
+		}
+		if (groupFields) {
+			firstFields(graph, starts, targets)?.let {
+				// Group IDs and memberships can change on each beta. Only
+				// the restored original IDs are valid for confirmation.
+				grouped = it.paths
+				onPhase?.accept(stableStats("beta", graph, sources, logicalEdgeCount(graph), it.paths.size))
+				return it
+			}
 		}
 		starts.forEach(graph::addStartVertex)
 		val active = parser ?: run {

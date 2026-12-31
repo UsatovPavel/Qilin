@@ -116,4 +116,36 @@ internal class QueryPaths(
             if (n == values.size) values else values.copyOf(n)
         })
     }
+
+    companion object {
+        fun fromColumns(ids: IntArray, columns: Map<Int, BitSet>): QueryPaths {
+            val size = columns.values.sumOf { it.cardinality().toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val rows = lazy {
+                val builder = QueryPaths.Builder()
+                for ((end, bits) in columns) {
+                    var bit = bits.nextSetBit(0)
+                    while (bit >= 0) {
+                        builder.add(ids[bit], end)
+                        bit = bits.nextSetBit(bit + 1)
+                    }
+                }
+                builder.build().rows
+            }
+            return QueryPaths(size, rows) { index ->
+                if (ids.indices.all { index[ids[it]] == it }) {
+                    HashMap(columns)
+                } else {
+                    columns.mapValuesTo(HashMap()) { (_, original) ->
+                        val remapped = BitSet()
+                        var bit = original.nextSetBit(0)
+                        while (bit >= 0) {
+                            remapped.set(index.getValue(ids[bit]))
+                            bit = original.nextSetBit(bit + 1)
+                        }
+                        remapped
+                    }
+                }
+            }
+        }
+    }
 }
