@@ -97,6 +97,21 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             seen.addDisjoint(scratch, n)
             pending(row).addDisjoint(scratch, n)
         }
+        // A root is seeded once, before the first reverse delta is drained.
+        // The client must still see each completion, including rejected ends.
+        fun seed(row: Row, seen: GllPositions, select: (Int) -> Boolean) {
+            if (row.known.bits == null) {
+                row.known.each { if (select(it)) add(row, seen, it) }
+                return
+            }
+            scratch.clear()
+            row.known.each { if (select(it)) scratch.set(it) }
+            val n = scratch.cardinality()
+            if (n == 0) return
+            seen.addDisjoint(scratch, n)
+            pending(row).addDisjoint(scratch, n)
+        }
+
         fun drain(process: (Row, GllPositions) -> Unit) {
             while (queue.isNotEmpty()) {
                 val row = queue.removeFirst()
@@ -278,11 +293,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         walk(emit) { agenda, demand ->
             for (root in roots) {
                 val row = root.rows[accept] ?: continue
-                row.known.each { end ->
-                    if (select(vertices[root.origin], vertices[end])) {
-                        agenda.add(row, demand(row), end)
-                    }
-                }
+                agenda.seed(row, demand(row)) { end -> select(vertices[root.origin], vertices[end]) }
             }
         }
     }
