@@ -93,8 +93,10 @@ fun getQueryMRWithPartialCalls(
 
 private typealias Finish = (QueryGraph, QueryPaths, QueryPaths) -> Set<Path<Int>>
 
+private val standardParse = QueryPhase::parse
+
 internal fun refineInterior(graph: QueryGraph, sources: Set<Int>, finish: Finish): Set<Path<Int>> =
-	runPhases(graph, sources, graph.vertices, null, CallBoundary.PARTIAL, QueryPhase::parse, finish)
+	runPhases(graph, sources, graph.vertices, null, CallBoundary.PARTIAL, standardParse, finish)
 
 internal fun refineQueries(
 	graph: QueryGraph,
@@ -102,7 +104,7 @@ internal fun refineQueries(
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>?,
 	boundary: CallBoundary,
-	parse: (QueryPhase, QueryGraph) -> QuerySummary = QueryPhase::parse
+	parse: (QueryPhase, QueryGraph) -> QuerySummary = standardParse
 ): Set<Path<Int>> = runPhases(graph, sources, targets, onPhase, boundary, parse, null)
 
 private fun runPhases(
@@ -129,7 +131,12 @@ private fun runPhases(
 	var current = graph
 	while (true) {
 		val before = logicalEdgeCount(current)
-		val alpha = parse(calls, current)
+		// Only the built-in beta guarantees complete, physical field witnesses.
+		val alpha = if (stable && current !== graph && parse === standardParse) {
+			calls.parseBetaSupport(current)
+		} else {
+			parse(calls, current)
+		}
 		if (alpha.paths.isEmpty()) return noPaths()
 		// Compare raw phase inputs, before mate filtering. On a physical
 		// graph every returned edge is an input edge, duplicates removed.
@@ -219,10 +226,27 @@ internal class QueryPhase(
 
 	fun parsePlain(input: QueryGraph): QuerySummary = parseInput(input, false)
 
-	private fun parseInput(input: QueryGraph, groupFields: Boolean): QuerySummary {
+	// Every field terminal in an exact beta witness has its mate in that
+	// same witness. PARTIAL permits unpaired calls. The initial alpha already
+	// built the grammar, so the mate filter would only copy the graph here.
+	internal fun parseBetaSupport(input: QueryGraph): QuerySummary {
+		check(alpha && boundary == CallBoundary.PARTIAL && parser != null)
+		check(input.javaClass == InputGraph::class.java && input.startVertices.isEmpty())
+		return try {
+			parseInput(input, groupFields = false, reuseSupport = true)
+		} finally {
+			input.startVertices.clear()
+		}
+	}
+
+	private fun parseInput(input: QueryGraph, groupFields: Boolean, reuseSupport: Boolean = false): QuerySummary {
 		previous = null
 		grouped = null
-		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
+		val (calls, fields, graph) = if (reuseSupport) {
+			Triple(emptyList(), emptyList(), input)
+		} else {
+			parseDyckComponent(input, DefaultTerminalFormat, boundary)
+		}
 		val starts = sources.filterTo(HashSet()) { it in graph.vertices }
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())

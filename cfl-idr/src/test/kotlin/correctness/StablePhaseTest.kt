@@ -46,7 +46,39 @@ class StablePhaseTest {
         }
         assertEquals(expected, result)
         assertEquals(stats, observed)
+        val ordinary = mutableListOf<QueryPhaseStats>()
+        val direct = refineQueries(g, sources, targets, Consumer(ordinary::add), CallBoundary.PARTIAL)
+        assertEquals(expected, direct)
+        assertEquals(stats, ordinary)
         return actual
+    }
+
+    @Test
+    fun repeatAlphaOnBetaSupportKeepsPhysicalListsAndClearsStarts() {
+        val g = StableGraph()
+        g.link(0, "cp--1", 1)
+        g.link(-1, "cp--1", 1)
+        g.link(1, "ob--f", 2)
+        g.link(2, "reset", 3)
+        g.link(3, "cb--f", 4)
+        g.link(3, "cb--f", 5)
+        g.link(1, "ob--a", 6)
+        g.link(6, "cb--b", 7)
+        g.link(1, "ob--b", 8)
+        g.link(8, "cb--a", 9)
+        val starts = setOf(0, -1)
+        val alpha = QueryPhase(starts, g.vertices, true, CallBoundary.PARTIAL, null)
+        val beta = QueryPhase(starts, g.vertices, false, CallBoundary.PARTIAL, null)
+        val support = beta.parse(alpha.parse(g).graph).graph
+        val before = support.edges.mapValues { it.value.toList() }
+        val fresh = QueryPhase(starts, g.vertices, true, CallBoundary.PARTIAL, null).parse(support)
+        val direct = alpha.parseBetaSupport(support)
+        assertEquals(setOf(0, -1, 1, 2, 3, 4, 5), support.vertices)
+        assertEquals(before, support.edges)
+        assertEquals(emptySet(), support.startVertices)
+        assertEquals(fresh.paths, direct.paths)
+        assertEquals(fresh.graph.edges.mapValues { it.value.toSet() }, direct.graph.edges.mapValues { it.value.toSet() })
+        compare(g, g.vertices, starts)
     }
 
     @Test
