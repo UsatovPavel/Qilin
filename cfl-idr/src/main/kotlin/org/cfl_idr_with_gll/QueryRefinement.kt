@@ -215,11 +215,11 @@ internal class QueryPhase(
 	}
 
 	fun parse(input: QueryGraph): QuerySummary =
-		parseInput(input, !alpha && boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java)
+		parseInput(input, boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java)
 
 	fun parsePlain(input: QueryGraph): QuerySummary = parseInput(input, false)
 
-	private fun parseInput(input: QueryGraph, groupFields: Boolean): QuerySummary {
+	private fun parseInput(input: QueryGraph, groupStarts: Boolean): QuerySummary {
 		previous = null
 		grouped = null
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
@@ -227,7 +227,7 @@ internal class QueryPhase(
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
-		if (groupFields) {
+		if (groupStarts && !alpha) {
 			firstFields(graph, starts, targets)?.let {
 				// Group IDs and memberships can change on each beta. Only
 				// the restored original IDs are valid for confirmation.
@@ -237,8 +237,15 @@ internal class QueryPhase(
 			}
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
-			buildParser(calls, fields, partialLabels(graph)).also { parser = it }
+		fun original(): QueryParser = parser ?: buildParser(calls, fields, partialLabels(graph)).also { parser = it }
+		val active = if (groupStarts && alpha) {
+			QueryParser { inputGraph, pair, emit ->
+				if (!firstCalls(inputGraph, calls, fields, partialLabels(graph), pair, emit)) {
+					original().parse(inputGraph, pair, emit)
+				}
+			}
+		} else {
+			original()
 		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha, targets)

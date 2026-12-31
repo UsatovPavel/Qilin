@@ -11,6 +11,12 @@ import org.ucfs.grammar.combinator.regexp.or
 import org.ucfs.grammar.combinator.regexp.times
 import org.ucfs.rsm.symbol.Term
 
+// A marker consumes one physical opening. Only a matching return can
+// discharge it. Its name is outside the graph's ordinary terminal alphabet.
+internal data class FirstCall(val site: String, val state: Int) {
+    val marker = Term("first:$state:$site")
+}
+
 /**
  * Creates an Alpha grammar that precisely tracks parentheses but approximates brackets.
  *
@@ -80,7 +86,8 @@ internal fun dyckAlphaGrammarKParity(
 	bracketsIds: List<String>,
 	k: Int,
 	boundary: CallBoundary = CallBoundary.BALANCED,
-	labels: PartialLabels = PartialLabels()
+	labels: PartialLabels = PartialLabels(),
+	first: Collection<FirstCall> = emptyList()
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -213,7 +220,25 @@ internal fun dyckAlphaGrammarKParity(
 					if (call != null) suffix[mask] /= tail
 					partial[mask] /= rule
 				}
-				S /= labels.startRule(partial[0], S)
+				if (first.isEmpty()) {
+					S /= labels.startRule(partial[0], S)
+				} else {
+					require(k == 1 && boundary == CallBoundary.PARTIAL)
+					// After a transfer use the ordinary grammar again. A new
+					// synthetic marker is legal only as the very first step.
+					val resume = Nt().also { initNtReflectively(grammar, it, "Resume") }
+					resume /= labels.startRule(partial[0], resume)
+					val alternatives = ArrayList<Regexp>()
+					for (head in first) {
+						val close = Term(terminalFormat.generateLabel(BracketType.Parentheses, head.site, false))
+						val rest = if (head.state < 2) partial else suffix
+						for (inner in 0..1) {
+							val next = rest[(head.state and 1) xor inner]
+							alternatives.add(head.marker * Smap.getValue(inner) * close * labels.startRule(next, resume))
+						}
+					}
+					S /= alternatives.reduce { a, b -> a or b }
+				}
 			} else {
 				S /= labels.startRule(Smap.getValue(0), S)
 			}
