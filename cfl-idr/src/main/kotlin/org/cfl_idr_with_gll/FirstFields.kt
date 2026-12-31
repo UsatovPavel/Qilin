@@ -1,6 +1,11 @@
 package org.cfl_idr_with_gll
 
+import org.cfl_idr_with_gll.grammar.PartialLabels
+import org.cfl_idr_with_gll.grammar.dyckBetaGrammar
 import org.cfl_idr_with_gll.models.SppfEdge
+import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
+import org.ucfs.parser.DeltaGll
+import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term
@@ -8,6 +13,7 @@ import java.util.BitSet
 
 private typealias FieldGraph = InputGraph<Int, TerminalInputLabel>
 private typealias FieldEdge = SppfEdge<Int>
+private typealias Emit = (Int, ITerminal, Int) -> Unit
 private data class Opening(val label: String, val base: Int)
 
 // A first field write is preceded only by neutral steps and complete
@@ -16,7 +22,9 @@ private class Prefixes {
     private val next = HashMap<Int, MutableList<Int>>()
     private val helpers = HashSet<Int>()
     private val neutral = ArrayList<FieldEdge>()
-    val writes = HashMap<Opening, MutableList<Int>>()
+    private val reads = HashMap<String, MutableMap<Int, MutableList<Int>>>()
+    private val calls = HashSet<String>()
+    private val writes = HashMap<Opening, MutableList<Int>>()
     val low = HashMap<Int, BitSet>()
 
     fun read(graph: FieldGraph, starts: Set<Int>): Boolean {
@@ -27,13 +35,18 @@ private class Prefixes {
             val label = (term as? Term<*>)?.value as? String ?: return false
             when {
                 label.startsWith("ob--") -> { writes.getOrPut(Opening(label, v)) { ArrayList() }.add(u) }
-                label.startsWith("cb--") -> { Unit }
+                label.startsWith("cb--") -> {
+                    reads.getOrPut("ob--" + label.substringAfter("--")) { HashMap() }.getOrPut(u) { ArrayList() }.add(v)
+                }
                 else -> {
                     when (label) {
-                        "put" -> helpers.add(v)
-                        "take" -> helpers.add(u)
-                        "pass", "normal", "reset" -> Unit
-                        else -> if (!label.startsWith("op--") && !label.startsWith("cp--")) return false
+                        "put" -> { helpers.add(v) }
+                        "take" -> { helpers.add(u) }
+                        "pass", "normal", "reset" -> { Unit }
+                        else -> {
+                            if (!label.startsWith("op--") && !label.startsWith("cp--")) return false
+                            calls.add(label.substringAfter("--"))
+                        }
                     }
                     neutral.add(FieldEdge(u, term, v))
                     next.getOrPut(u) { ArrayList() }.add(v)
@@ -68,71 +81,101 @@ private class Prefixes {
         }
     }
 
-    fun recordFree(emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit) {
+    fun recordFree(emit: Emit) {
+        // Outer S accepts after take, never between put and take.
+        val live = HashSet<Int>()
+        for (e in neutral) if (e.from in low && e.to in helpers) live.add(e.to)
         for (e in neutral) {
-            if (e.from !in low) continue
+            if (e.from !in low && e.from !in live) continue
             if (e.to in helpers && next[e.to].isNullOrEmpty()) continue
             emit(e.from, e.label, e.to)
         }
     }
 
-    fun collect(graph: FieldGraph): Map<Int, BitSet> {
-        val groups = HashMap<BitSet, Int>()
-        var candidate = -1
-        for ((key, from) in writes) {
-            val bits = BitSet()
-            for (x in from) low[x]?.let(bits::or)
-            if (bits.isEmpty) continue
-            val start = groups.getOrPut(bits) {
-                while (candidate in graph.vertices) candidate--
-                graph.addVertex(candidate)
-                candidate--
-            }
-            graph.addEdge(start, TerminalInputLabel(Term(key.label)), key.base)
-        }
-        return groups.entries.associate { it.value to it.key }
+    private fun parser(graph: FieldGraph, starts: Set<Int>, transfer: Boolean): DeltaGll<Int, TerminalInputLabel> {
+        val view = FieldGraph()
+        view.vertices.addAll(graph.vertices)
+        view.edges.putAll(graph.edges)
+        starts.forEach(view::addStartVertex)
+        val fields = writes.keys.mapTo(HashSet()) { it.label.substringAfter("--") }
+        val rules = dyckBetaGrammar(DefaultTerminalFormat, calls.toList(), fields.toList(),
+            PartialLabels(reset = true, transfer = transfer))
+        return DeltaGll<Int, TerminalInputLabel>(rules.rsm).also { it.update(view) }
     }
 
-    fun answers(ids: IntArray, targets: Set<Int>, seeds: Map<Int, BitSet>, paths: QueryPaths): QueryPaths {
-        // Freeze the groups before adding any paths through fields. A path
-        // through a field is not a free prefix for another first write.
+    fun inside(graph: FieldGraph): DeltaGll<Int, TerminalInputLabel> {
+        val bases = writes.keys.filter { it.label in reads }.mapTo(HashSet()) { it.base }
+        return parser(graph, bases, false)
+    }
+
+    // Only B may occur inside a field. Its epsilon path is absent from
+    // acceptedRows, which deliberately exposes non-diagonal answers only.
+    fun blocks(inner: DeltaGll<Int, TerminalInputLabel>, visit: (Opening, List<Int>, Int, List<Int>) -> Unit) {
+        val rows = inner.acceptedRows()
+        for ((key, from) in writes) {
+            val row = rows[key.base]
+            for ((c, to) in reads[key.label].orEmpty()) {
+                if (key.base == c || row?.contains(c) == true) visit(key, from, c, to)
+            }
+        }
+    }
+
+    fun extend(graph: FieldGraph, inner: DeltaGll<Int, TerminalInputLabel>) {
+        // Freeze L until all first exits have been found. A source may
+        // cross fields within L before it leaves L for the first time.
+        val seeds = HashMap<Int, BitSet>()
+        val masks = HashMap<Opening, BitSet>()
+        blocks(inner) { key, from, _, to ->
+            val mask = masks.getOrPut(key) {
+                BitSet().apply { for (x in from) low[x]?.let(this::or) }
+            }
+            if (mask.isEmpty) return@blocks
+            for (y in to) {
+                val extra = mask.clone() as BitSet
+                low[y]?.let(extra::andNot)
+                if (!extra.isEmpty) seeds.getOrPut(y) { BitSet() }.or(extra)
+            }
+        }
+        if (seeds.isEmpty()) return
+        val outer = parser(graph, seeds.keys, true)
+        outer.visit({ y, end ->
+            low.getOrPut(end) { BitSet() }.or(seeds.getValue(y))
+            false
+        }, { _, _, _ -> })
+    }
+
+    fun recordFields(inner: DeltaGll<Int, TerminalInputLabel>, emit: Emit) {
+        // Preserve every derivation, including fields that added no pair.
+        val needed = HashMap<Int, MutableSet<Int>>()
+        blocks(inner) { key, from, c, to ->
+            if (from.any { it in low }) {
+                for (x in from) if (x in low) emit(x, Term(key.label), key.base)
+                for (y in to) emit(c, Term("cb--" + key.label.substringAfter("--")), y)
+                needed.getOrPut(key.base) { HashSet() }.add(c)
+            }
+        }
+        inner.visit({ b, c -> needed[b]?.contains(c) == true }, emit)
+    }
+
+    fun answers(ids: IntArray, targets: Set<Int>): QueryPaths {
         for (id in ids) low.remove(id)
         for (id in helpers) low.remove(id)
         low.keys.retainAll(targets)
-        for ((source, end) in paths) {
-            val bits = seeds.getValue(source)
-            if (!bits.isEmpty) low.getOrPut(end) { BitSet() }.or(bits)
-        }
         return QueryPaths.fromColumns(ids, low)
     }
 }
 
-// GLL must still visit every original continuation, including nested
-// writes. Only the initial edges out of private group starts are new.
 internal fun firstFields(graph: FieldGraph, starts: Set<Int>, targets: Set<Int>): QuerySummary? {
     if (graph.javaClass != InputGraph::class.java) return null
     val prefixes = Prefixes()
     if (!prefixes.read(graph, starts)) return null
     val ids = starts.toIntArray()
     prefixes.propagate(ids)
-    val grouped = FieldGraph()
-    grouped.vertices.addAll(graph.vertices)
-    grouped.edges.putAll(graph.edges)
-    val seeds = prefixes.collect(grouped)
-    val result = QueryPhase(seeds.keys, targets, false, CallBoundary.PARTIAL, null).parsePlain(grouped)
+    val inner = prefixes.inside(graph)
+    prefixes.extend(graph, inner)
     val support = witnessGraph(graph) { emit ->
         prefixes.recordFree(emit)
-        for ((u, edges) in result.graph.edges) for (e in edges) {
-            val v = e.targetVertex
-            if (u !in seeds) {
-                emit(u, e.label.terminal, v)
-            } else {
-                // A matched suffix can be prefixed by every free path to
-                // this opening, even if its endpoint was not queried.
-                val key = Opening(e.label.toString(), v)
-                for (x in prefixes.writes.getValue(key)) if (x in prefixes.low) emit(x, e.label.terminal, v)
-            }
-        }
+        prefixes.recordFields(inner, emit)
     }
-    return QuerySummary(prefixes.answers(ids, targets, seeds, result.paths), support)
+    return QuerySummary(prefixes.answers(ids, targets), support)
 }

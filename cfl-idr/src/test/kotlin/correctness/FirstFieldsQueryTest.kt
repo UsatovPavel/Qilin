@@ -128,4 +128,33 @@ class FirstFieldsQueryTest {
         g.link(1, "take", 2)
         assertNull(firstFields(g, setOf(0), setOf(2)))
     }
+
+    @Test
+    fun firstExitKeepsDiagonalCyclesTransfersAndLaterFields() {
+        val g = FieldsGraph()
+        g.link(0, "ob--a", 1)
+        g.link(1, "normal", 1)
+        g.link(1, "cb--a", 2)
+        g.link(2, "put", 3)
+        g.link(3, "take", 4)
+        g.link(4, "ob--b", 5)
+        g.link(5, "cb--b", 6)
+        g.link(6, "normal", 2)
+        val result = solve(g, setOf(0), setOf(6))
+        assertEquals(setOf(Path(0, 6)), result.paths)
+        assertEquals(edges(g), edges(result.graph))
+    }
+
+    @Test
+    fun transferCannotConnectAnOpeningToItsClose() {
+        val g = FieldsGraph()
+        g.link(0, "normal", 7)
+        val supported = edges(g)
+        g.link(0, "ob--a", 1)
+        g.link(1, "pass", 2)
+        g.link(2, "cb--a", 3)
+        val result = solve(g, setOf(0), setOf(3, 7))
+        assertEquals(setOf(Path(0, 7)), result.paths)
+        assertEquals(supported, edges(result.graph))
+    }
 }
