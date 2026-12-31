@@ -157,4 +157,21 @@ class FirstFieldsQueryTest {
         assertEquals(setOf(Path(0, 7)), result.paths)
         assertEquals(supported, edges(result.graph))
     }
+
+    @Test
+    fun restoreCopiesInsideAFieldAndAtAnUnrequestedEnd() {
+        val g = FieldsGraph()
+        g.link(0, "normal", 1)
+        g.link(0, "normal", 2)
+        g.link(1, "ob--f", 3)
+        g.link(2, "ob--f", 3)
+        g.link(3, "normal", 4)
+        g.link(4, "op--9", 5)
+        g.link(5, "cb--f", 6)
+        g.link(6, "normal", 7)
+        g.link(6, "normal", 8)
+        val result = solve(g, setOf(0), setOf(7))
+        assertEquals(setOf(Path(0, 7)), result.paths)
+        assertEquals(edges(g), edges(result.graph))
+    }
 }

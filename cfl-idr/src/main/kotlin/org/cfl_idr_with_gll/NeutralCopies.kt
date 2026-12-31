@@ -5,6 +5,7 @@ import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Term
+import java.util.BitSet
 
 private typealias CopyGraph = InputGraph<Int, TerminalInputLabel>
 private typealias Origin = SppfEdge<Int>
@@ -22,16 +23,9 @@ internal class NeutralCopies private constructor(
     private val members: Map<Int, List<Int>>,
     private val originals: Map<Origin, List<Origin>>
 ) {
-    fun expand(
-        parser: QueryParser,
-        targets: Set<Int>,
-        answers: QueryPaths.Builder,
-        emit: (Int, ITerminal, Int) -> Unit
-    ) {
-        // Even an unrequested copy can be a valid witness. Filter once per
-        // accepted root for the query, and retain all members for support.
-        val accepted = HashMap<Int, List<Int>>()
-        val restored = HashSet<Int>()
+    private inner class Lift(private val emit: (Int, ITerminal, Int) -> Unit) {
+        private val restored = HashSet<Int>()
+
         fun restoreChain(vertex: Int) {
             var v = vertex
             while (true) {
@@ -42,6 +36,42 @@ internal class NeutralCopies private constructor(
             }
         }
 
+        fun edge(from: Int, label: ITerminal, to: Int) {
+            // Multiple edges can project to one terminal. Each has a valid lift.
+            for (origin in originals.getValue(Origin(from, label, to))) {
+                emit(origin.from, origin.label, origin.to)
+                restoreChain(origin.from)
+            }
+        }
+    }
+
+    fun expandColumns(
+        columns: MutableMap<Int, BitSet>,
+        emit: (Int, ITerminal, Int) -> Unit
+    ): (Int, ITerminal, Int) -> Unit {
+        val lift = Lift(emit)
+        // Masks are final. Every reachable copy shares the root's column.
+        for ((root, copies) in members) {
+            val mask = columns[root] ?: continue
+            for (child in copies) {
+                columns[child] = mask
+                lift.restoreChain(child)
+            }
+        }
+        // Inside a field, lifted edges may need chains with no outer answer.
+        return lift::edge
+    }
+
+    fun expand(
+        parser: QueryParser,
+        targets: Set<Int>,
+        answers: QueryPaths.Builder,
+        emit: (Int, ITerminal, Int) -> Unit
+    ) {
+        // Even an unrequested copy can be a valid witness. Filter once per
+        // accepted root for the query, and retain all members for support.
+        val accepted = HashMap<Int, List<Int>>()
+        val lift = Lift(emit)
         parser.parse(graph, { from, to ->
             val copies = members[to]
             if (copies == null) {
@@ -55,16 +85,10 @@ internal class NeutralCopies private constructor(
                 }
                 answers.addGroup(from, requested)
             }
-        }) { from, label, to ->
-            // Multiple edges can project to one terminal. Each has a valid lift.
-            for (edge in originals.getValue(Origin(from, label, to))) {
-                emit(edge.from, edge.label, edge.to)
-                restoreChain(edge.from)
-            }
-        }
+        }, lift::edge)
         // A successful intermediate end needs all its neutral extensions even
         // if none of their outgoing edges were traversed or queried.
-        for (root in accepted.keys) for (child in members.getValue(root)) restoreChain(child)
+        for (root in accepted.keys) for (child in members.getValue(root)) lift.restoreChain(child)
     }
 
     companion object {

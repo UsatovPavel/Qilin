@@ -167,15 +167,19 @@ private class Prefixes {
 
 internal fun firstFields(graph: FieldGraph, starts: Set<Int>, targets: Set<Int>): QuerySummary? {
     if (graph.javaClass != InputGraph::class.java) return null
-    val prefixes = Prefixes()
-    if (!prefixes.read(graph, starts)) return null
+    val original = Prefixes()
+    if (!original.read(graph, starts)) return null
+    val copies = NeutralCopies.create(graph, starts, true, graph.vertices)
+    val input = copies?.graph ?: graph
+    val prefixes = if (copies == null) original else Prefixes().also { check(it.read(input, starts)) }
     val ids = starts.toIntArray()
     prefixes.propagate(ids)
-    val inner = prefixes.inside(graph)
-    prefixes.extend(graph, inner)
+    val inner = prefixes.inside(input)
+    prefixes.extend(input, inner)
     val support = witnessGraph(graph) { emit ->
-        prefixes.recordFree(emit)
-        prefixes.recordFields(inner, emit)
+        val lift = copies?.expandColumns(prefixes.low, emit) ?: emit
+        prefixes.recordFree(lift)
+        prefixes.recordFields(inner, lift)
     }
     return QuerySummary(prefixes.answers(ids, targets), support)
 }
