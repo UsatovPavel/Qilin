@@ -22,15 +22,13 @@ internal class NeutralCopies private constructor(
     private val members: Map<Int, List<Int>>,
     private val originals: Map<Origin, List<Origin>>
 ) {
+    fun answers(targets: Set<Int>) = QueryAnswers(targets, members)
+
     fun expand(
-        parser: QueryParser,
-        targets: Set<Int>,
-        answers: QueryPaths.Builder,
-        emit: (Int, ITerminal, Int) -> Unit
+        answers: QueryAnswers,
+        emit: (Int, ITerminal, Int) -> Unit,
+        visit: ((Int, ITerminal, Int) -> Unit) -> Unit
     ) {
-        // Even an unrequested copy can be a valid witness. Filter once per
-        // accepted root for the query, and retain all members for support.
-        val accepted = HashMap<Int, List<Int>>()
         val restored = HashSet<Int>()
         fun restoreChain(vertex: Int) {
             var v = vertex
@@ -42,20 +40,7 @@ internal class NeutralCopies private constructor(
             }
         }
 
-        parser.parse(graph, { from, to ->
-            val copies = members[to]
-            if (copies == null) {
-                if (to in targets) answers.add(from, to)
-            } else {
-                val requested = accepted.getOrPut(to) {
-                    buildList {
-                        if (to in targets) add(to)
-                        copies.filterTo(this) { it in targets }
-                    }
-                }
-                answers.addGroup(from, requested)
-            }
-        }) { from, label, to ->
+        visit { from, label, to ->
             // Multiple edges can project to one terminal. Each has a valid lift.
             for (edge in originals.getValue(Origin(from, label, to))) {
                 emit(edge.from, edge.label, edge.to)
@@ -64,7 +49,7 @@ internal class NeutralCopies private constructor(
         }
         // A successful intermediate end needs all its neutral extensions even
         // if none of their outgoing edges were traversed or queried.
-        for (root in accepted.keys) for (child in members.getValue(root)) restoreChain(child)
+        for (root in answers.reachedCopies) for (child in members.getValue(root)) restoreChain(child)
     }
 
     companion object {
