@@ -12,6 +12,9 @@ public class TypedCopy {
         Item[] empty = new Item[0];
         Item[] copy = list.toArray(empty);
         observe(empty, copy, copy[0], value);
+        ArrayList<String> words = new ArrayList<>();
+        words.add("value");
+        words.toArray(new String[0]);
     }
 
     static void observe(Item[] input, Item[] result, Item read, Item original) {}

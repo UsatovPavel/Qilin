@@ -1,6 +1,7 @@
 package qilin.core.builder;
 
 import qilin.core.PTA;
+import qilin.core.PTAScene;
 import qilin.core.pag.AllocNode;
 import qilin.core.pag.Node;
 import qilin.core.pag.LocalVarNode;
@@ -35,8 +36,8 @@ public final class ArrayCopies {
     private final PTA pta;
     private final Map<VarNode, Set<Target>> pending = new HashMap<>();
     private final Map<Site, AllocNode> sites = new LinkedHashMap<>();
-    private record Target(AssignStmt call, VarNode local, Context context) {}
-    private record Site(AssignStmt call, VarNode local, ArrayType type) {}
+    private record Target(AssignStmt call, LocalVarNode local, Context context) {}
+    private record Site(AssignStmt call, LocalVarNode local, ArrayType type) {}
 
     ArrayCopies(PTA pta) {
         this.pta = pta;
@@ -50,6 +51,21 @@ public final class ArrayCopies {
 
     public static boolean isCopy(AllocNode heap) {
         return heap.getNewExpr() instanceof CopyExpr;
+    }
+
+    // A pre-analysis and its context-sensitive pass share Jimple expressions, never PAG nodes.
+    public static final class Sites {
+        private record Key(AssignStmt call, ArrayType type) {}
+        private final Map<Key, JNewArrayExpr> expressions = new HashMap<>();
+
+        public void recordLogged(AssignStmt call, ArrayType type, JNewArrayExpr expression) {
+            expressions.put(new Key(call, type), expression);
+        }
+
+        private JNewArrayExpr expression(AssignStmt call, ArrayType type) {
+            return expressions.computeIfAbsent(new Key(call, type),
+                    k -> new CopyExpr(type, call.getInvokeExpr().getArg(1)));
+        }
     }
 
     private static final class CopyExpr extends JNewArrayExpr {
@@ -84,7 +100,7 @@ public final class ArrayCopies {
                     || !call.containsInvokeExpr() || !call.getInvokeExpr().getMethodRef().getSignature().equals(NEW)
                     || !from(dst, call.getInvokeExpr().getArg(0), dst.getParameterLocal(2),
                         "<java.lang.Class: java.lang.Class getComponentType()>")) continue;
-            var dest = (VarNode) pag.getMethodPAG(e.tgt()).nodeFactory().getNode(local);
+            var dest = (LocalVarNode) pag.getMethodPAG(e.tgt()).nodeFactory().getNode(local);
             Target target = new Target(call, dest, e.tgtCtxt());
             if (pending.computeIfAbsent(watch, k -> new HashSet<>()).add(target)) {
                 watch.getP2Set().forall(visitor(target));
@@ -103,10 +119,13 @@ public final class ArrayCopies {
             public void visit(Node source) {
                 if (!(source.getType() instanceof ArrayType type) || !(type.getElementType() instanceof RefLikeType)
                         || type.toString().equals("java.lang.Object[]")) return;
+                var expression = PTAScene.v().arrayCopySites.expression(target.call(), type);
+                // TamiFlex already emits the assignment into the method body for this exact type.
+                if (!(expression instanceof CopyExpr)) return;
                 Site site = new Site(target.call(), target.local(), type);
                 var pag = pta.getPag();
                 var heap = sites.computeIfAbsent(site, k -> pag.makeAllocNode(
-                        new CopyExpr(type, k.call().getInvokeExpr().getArg(1)), type, ((LocalVarNode) k.local()).getMethod()));
+                        expression, type, k.local().getMethod()));
                 pag.addEdge(pta.parameterize(pta.heapAbstractor().abstractHeap(heap), target.context()),
                         pta.parameterize(target.local(), target.context()));
             }

@@ -263,9 +263,9 @@ public class TamiflexModel extends ReflectionModel {
         for (String arrayType : arrayTypes) {
             ArrayType at = (ArrayType) PTAScene.v().getTypeUnsafe(arrayType, true);
             JNewArrayExpr newExpr = new JNewArrayExpr(at.getElementType(), IntConstant.v(1));
-            if (s instanceof AssignStmt) {
-                Value lvalue = ((AssignStmt) s).getLeftOp();
-                ret.add(new JAssignStmt(lvalue, newExpr));
+            if (s instanceof AssignStmt call) {
+                PTAScene.v().arrayCopySites.recordLogged(call, at, newExpr);
+                ret.add(new JAssignStmt(call.getLeftOp(), newExpr));
             }
         }
         return ret;
