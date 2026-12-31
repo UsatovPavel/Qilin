@@ -97,19 +97,28 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             seen.addDisjoint(scratch, n)
             pending(row).addDisjoint(scratch, n)
         }
-        // A root is seeded once, before the first reverse delta is drained.
-        // The client must still see each completion, including rejected ends.
-        fun seed(row: Row, seen: GllPositions, select: (Int) -> Boolean) {
-            if (row.known.bits == null) {
-                row.known.each { if (select(it)) add(row, seen, it) }
-                return
-            }
+        // A root is seeded once. Collect dense selections in one batch, but
+        // keep sparse rows sparse even if the vertex IDs are very high.
+        fun seed(row: Row, seen: GllPositions, safe: () -> Boolean, select: (Int) -> Boolean): Boolean {
+            val dense = row.known.bits != null
+            var complete = true
+            var self = false
             scratch.clear()
-            row.known.each { if (select(it)) scratch.set(it) }
-            val n = scratch.cardinality()
-            if (n == 0) return
-            seen.addDisjoint(scratch, n)
-            pending(row).addDisjoint(scratch, n)
+            row.known.each {
+                if (select(it)) {
+                    if (dense) scratch.set(it) else seen.addNew(it)
+                } else if (it == row.call.origin) self = true
+                else complete = false
+            }
+            if (complete && (!self || safe())) return true
+            if (dense) {
+                val n = scratch.cardinality()
+                if (n != 0) {
+                    seen.addDisjoint(scratch, n)
+                    pending(row).addDisjoint(scratch, n)
+                }
+            } else if (!seen.isEmpty()) pending(row).include(seen, scratch)
+            return false
         }
 
         fun drain(process: (Row, GllPositions) -> Unit) {
@@ -290,10 +299,18 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     /** Walk only selected roots. A return at v has a child for every final row
      * containing v and the prefix ending at the child's origin. */
     fun visit(select: (V, V) -> Boolean, emit: (V, ITerminal, V) -> Unit) {
-        walk(emit) { agenda, demand ->
+        // An unselected origin can contribute only epsilon if no edge enters
+        // a start. Unknown adjacency and actual loops keep exact selection.
+        val isolated by lazy {
+            if (wasOpaque) false else {
+                val starts = roots.mapTo(HashSet()) { vertices[it.origin] }
+                previous.values.none { list -> list.any { it.targetVertex in starts } }
+            }
+        }
+        walk(emit) { work ->
             for (root in roots) {
                 val row = root.rows[accept] ?: continue
-                agenda.seed(row, demand(row)) { end -> select(vertices[root.origin], vertices[end]) }
+                work.seed(row, { isolated }) { end -> select(vertices[root.origin], vertices[end]) }
             }
         }
     }
@@ -324,7 +341,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     }
 
     private fun visitTails(pair: (V, V) -> Unit, emit: (V, ITerminal, V) -> Unit) {
-        walk(emit) { agenda, demand ->
+        walk(emit) { work ->
             // Build the reverse graph only for tails reachable from current roots.
             val incoming = HashMap<Call, MutableList<Return>>()
             val productive = HashSet<Call>()
@@ -337,7 +354,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             while (todo.isNotEmpty()) {
                 val call = todo.removeFirst()
                 for (row in call.finals) if (!row.known.isEmpty()) {
-                    agenda.add(row, demand(row), row.known, null)
+                    work.all(row)
                     if (productive.add(call)) queue.add(call)
                 }
                 for (link in call.tails.orEmpty()) {
@@ -352,7 +369,7 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             while (queue.isNotEmpty()) {
                 val child = queue.removeFirst()
                 for (link in incoming.getValue(child)) {
-                    agenda.add(link.prefix, demand(link.prefix), child.origin)
+                    work.one(link.prefix, child.origin)
                     if (productive.add(link.prefix.call)) queue.add(link.prefix.call)
                 }
             }
@@ -468,28 +485,70 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
         }
     }
 
-    private fun walk(emit: (V, ITerminal, V) -> Unit, seed: (Agenda, (Row) -> GllPositions) -> Unit) {
+    // A full row is read directly from the forward pass. The marker belongs
+    // to this walk only and is never passed to the mutable delta queue.
+    private class Witnesses {
         val agenda = Agenda()
         val touched = ArrayList<Row>()
-        fun demand(row: Row) = row.needed ?: GllPositions().also {
+        val complete = ArrayDeque<Row>()
+        private val marker = GllPositions()
+
+        private fun demand(row: Row) = row.needed ?: GllPositions().also {
             row.needed = it
             touched.add(row)
         }
-        try {
-            seed(agenda, ::demand)
-            agenda.drain { row, ends ->
-                for (step in row.terminals) if (ends.contains(step.to)) {
-                    emit(vertices[step.from], step.label, vertices[step.to])
-                    agenda.add(step.prefix, demand(step.prefix), step.from)
-                }
-                for (link in row.returns) for (final in link.child.finals) {
-                    if (!ends.intersects(final.known)) continue
-                    agenda.add(final, demand(final), ends, final.known)
-                    agenda.add(link.prefix, demand(link.prefix), link.child.origin)
-                }
+
+        fun seed(row: Row, safe: () -> Boolean, select: (Int) -> Boolean) {
+            if (agenda.seed(row, demand(row), safe, select)) {
+                row.needed = marker
+                complete.addLast(row)
             }
+        }
+
+        fun all(row: Row) {
+            if (row.needed === marker || row.known.isEmpty()) return
+            if (row.needed != null) {
+                // A prefix might already have requested a subset of this row.
+                agenda.add(row, demand(row), row.known, null)
+                return
+            }
+            row.needed = marker
+            touched.add(row)
+            complete.addLast(row)
+        }
+
+        fun one(row: Row, end: Int) {
+            if (row.needed !== marker) agenda.add(row, demand(row), end)
+        }
+
+        fun subset(row: Row, ends: GllPositions) {
+            if (row.needed !== marker) agenda.add(row, demand(row), ends, row.known)
+        }
+    }
+
+    private fun walk(emit: (V, ITerminal, V) -> Unit, seed: (Witnesses) -> Unit) {
+        val work = Witnesses()
+        fun visitRow(row: Row, ends: GllPositions) {
+            val full = ends === row.known
+            for (step in row.terminals) if (full || ends.contains(step.to)) {
+                emit(vertices[step.from], step.label, vertices[step.to])
+                work.one(step.prefix, step.from)
+            }
+            for (link in row.returns) for (final in link.child.finals) {
+                if (!ends.intersects(final.known)) continue
+                work.subset(final, ends)
+                work.one(link.prefix, link.child.origin)
+            }
+        }
+        try {
+            seed(work)
+            while (work.complete.isNotEmpty()) {
+                val row = work.complete.removeFirst()
+                visitRow(row, row.known)
+            }
+            work.agenda.drain(::visitRow)
         } finally {
-            for (row in touched) {
+            for (row in work.touched) {
                 row.needed = null
                 row.pending = null
             }
