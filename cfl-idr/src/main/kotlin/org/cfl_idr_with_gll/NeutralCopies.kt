@@ -26,22 +26,12 @@ internal class NeutralCopies private constructor(
         parser: QueryParser,
         targets: Set<Int>,
         answers: QueryPaths.Builder,
-        emit: (Int, ITerminal, Int) -> Unit
-    ) {
-        // Even an unrequested copy can be a valid witness. Filter once per
-        // accepted root for the query, and retain all members for support.
+        groups: Map<Int, List<Int>>,
+        filtered: CopyGraph
+    ): CopyGraph {
         val accepted = HashMap<Int, List<Int>>()
-        val restored = HashSet<Int>()
-        fun restoreChain(vertex: Int) {
-            var v = vertex
-            while (true) {
-                val edge = incoming[v] ?: return
-                if (!restored.add(v)) return
-                emit(edge.from, edge.label, v)
-                v = edge.from
-            }
-        }
-
+        val used = LinkedHashSet<Origin>()
+        var covered = 0
         parser.parse(graph, { from, to ->
             val copies = members[to]
             if (copies == null) {
@@ -56,15 +46,55 @@ internal class NeutralCopies private constructor(
                 answers.addGroup(from, requested)
             }
         }) { from, label, to ->
-            // Multiple edges can project to one terminal. Each has a valid lift.
-            for (edge in originals.getValue(Origin(from, label, to))) {
+            // Every grouped start has exactly one normal edge to the same target.
+            if (used.add(Origin(from, label, to))) covered += 1 + groups[from].orEmpty().size
+        }
+        if (covered == originals.size && complete(filtered, accepted.keys)) return filtered
+        return witnessGraph(filtered) { record ->
+            restore(used, accepted.keys) { from, label, to ->
+                record(from, label, to)
+                for (other in groups[from].orEmpty()) record(other, label, to)
+            }
+        }
+    }
+
+    private fun complete(filtered: CopyGraph, accepted: Set<Int>): Boolean {
+        // Every hidden branch ends at a visible edge or a leaf. Only acceptance
+        // of the representative can justify a leaf with no outgoing edge.
+        for ((child, root) in roots) {
+            if (filtered.edges[child].isNullOrEmpty() && root !in accepted) return false
+        }
+        // Each hidden edge is a unique incoming edge. Parallel visible triples
+        // can only occur inside the same projected key, with the same source.
+        for (origins in originals.values) {
+            if (origins.size > 1 && origins.toHashSet().size != origins.size) return false
+        }
+        return true
+    }
+
+    private fun restore(
+        used: Set<Origin>,
+        accepted: Set<Int>,
+        emit: (Int, ITerminal, Int) -> Unit
+    ) {
+        val restored = HashSet<Int>()
+        fun restoreChain(vertex: Int) {
+            var v = vertex
+            while (true) {
+                val edge = incoming[v] ?: return
+                if (!restored.add(v)) return
+                emit(edge.from, edge.label, v)
+                v = edge.from
+            }
+        }
+
+        for (key in used) {
+            for (edge in originals.getValue(key)) {
                 emit(edge.from, edge.label, edge.to)
                 restoreChain(edge.from)
             }
         }
-        // A successful intermediate end needs all its neutral extensions even
-        // if none of their outgoing edges were traversed or queried.
-        for (root in accepted.keys) for (child in members.getValue(root)) restoreChain(child)
+        for (root in accepted) for (child in members.getValue(root)) restoreChain(child)
     }
 
     companion object {

@@ -228,7 +228,7 @@ internal class QueryPhase(
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
 		if (groupFields) {
-			firstFields(graph, starts, targets, owned = true)?.let {
+			firstFields(graph, starts, targets)?.let {
 				// Group IDs and memberships can change on each beta. Only
 				// the restored original IDs are valid for confirmation.
 				grouped = it.paths
@@ -236,7 +236,6 @@ internal class QueryPhase(
 				return it
 			}
 		}
-		starts.forEach(graph::addStartVertex)
 		val active = parser ?: run {
 			buildParser(calls, fields, partialLabels(graph)).also { parser = it }
 		}
@@ -245,6 +244,7 @@ internal class QueryPhase(
 		} else {
 			null
 		}
+		if (copies == null) starts.forEach(graph::addStartVertex)
 		val parsed = copies?.graph ?: graph
 		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			equivalentStarts(graph, starts)
@@ -254,17 +254,16 @@ internal class QueryPhase(
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
 		val answers = QueryPaths.Builder(ColumnHistory.forTargets(targets))
-		val witnesses = witnessGraph(graph) { record ->
-			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
-				record(from, label, to)
-				for (other in groups[from].orEmpty()) record(other, label, to)
-			}
-			if (copies != null) {
-				copies.expand(active, targets, answers, emit)
-			} else {
+		val witnesses = if (copies != null) {
+			copies.expand(active, targets, answers, groups, graph)
+		} else {
+			witnessGraph(graph) { record ->
 				active.parse(parsed, { from, to ->
 					if (to in targets) answers.add(from, to)
-				}, emit)
+				}) { from, label, to ->
+					record(from, label, to)
+					for (other in groups[from].orEmpty()) record(other, label, to)
+				}
 			}
 		}
 		val paths = answers.build(groups)
