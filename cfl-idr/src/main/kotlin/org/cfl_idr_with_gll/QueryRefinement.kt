@@ -238,7 +238,14 @@ internal class QueryPhase(
 		}
 		starts.forEach(graph::addStartVertex)
 		val active = parser ?: run {
-			buildParser(calls, fields, partialLabels(graph)).also { parser = it }
+			val parity = if (alpha && boundary == CallBoundary.PARTIAL &&
+				input.javaClass == InputGraph::class.java
+			) {
+				innerParity(graph)
+			} else {
+				emptyMap()
+			}
+			buildParser(calls, fields, partialLabels(graph), parity).also { parser = it }
 		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
@@ -295,10 +302,12 @@ internal class QueryPhase(
 		return PartialLabels(reset, transfer)
 	}
 
-	private fun buildParser(calls: List<String>, fields: List<String>, labels: PartialLabels): QueryParser {
+	private fun buildParser(
+		calls: List<String>, fields: List<String>, labels: PartialLabels, parity: Map<String, Int>
+	): QueryParser {
 		val format = DefaultTerminalFormat
 		val grammar = when {
-			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, labels)
+			alpha -> dyckAlphaGrammarKParity(format, calls, fields, 1, boundary, labels, parity)
 			boundary == CallBoundary.BALANCED -> dyckBetaGrammarKParity(format, calls, fields, 1)
 			// Omitted boundary calls may have either parity.
 			else -> dyckBetaGrammar(format, calls, fields, labels)

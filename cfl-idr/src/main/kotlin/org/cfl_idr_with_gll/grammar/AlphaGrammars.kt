@@ -80,7 +80,8 @@ internal fun dyckAlphaGrammarKParity(
 	bracketsIds: List<String>,
 	k: Int,
 	boundary: CallBoundary = CallBoundary.BALANCED,
-	labels: PartialLabels = PartialLabels()
+	labels: PartialLabels = PartialLabels(),
+	innerParity: Map<String, Int> = emptyMap()
 ): Grammar {
 	return object : Grammar() {
 		val S by Nt().asStart()
@@ -148,7 +149,9 @@ internal fun dyckAlphaGrammarKParity(
 					val close = Term(terminalFormat.generateLabel(BracketType.Parentheses, parId, false))
 
 					// We iterate over all possible masks for the content INSIDE the parentheses (innerMask)
+					val required = innerParity[parId]
 					for (innerMask in 0 until numStates) {
+						if (required != null && required != innerMask) continue
 						val S_inner = Smap.getValue(innerMask)
 
 						val nextMask = currentMask xor innerMask
