@@ -215,11 +215,11 @@ internal class QueryPhase(
 	}
 
 	fun parse(input: QueryGraph): QuerySummary =
-		parseInput(input, !alpha && boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java)
+		parseInput(input, boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java)
 
 	fun parsePlain(input: QueryGraph): QuerySummary = parseInput(input, false)
 
-	private fun parseInput(input: QueryGraph, groupFields: Boolean): QuerySummary {
+	private fun parseInput(input: QueryGraph, groupStarts: Boolean): QuerySummary {
 		previous = null
 		grouped = null
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
@@ -227,7 +227,7 @@ internal class QueryPhase(
 		if (starts.isEmpty() || targets.none { it in graph.vertices }) {
 			return QuerySummary(QueryPaths.Builder().build(), InputGraph())
 		}
-		if (groupFields) {
+		if (groupStarts && !alpha) {
 			firstFields(graph, starts, targets)?.let {
 				// Group IDs and memberships can change on each beta. Only
 				// the restored original IDs are valid for confirmation.
@@ -237,7 +237,7 @@ internal class QueryPhase(
 			}
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
+		val session = parser ?: run {
 			buildParser(calls, fields, partialLabels(graph)).also { parser = it }
 		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
@@ -252,6 +252,11 @@ internal class QueryPhase(
 			emptyMap()
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
+		// Recompute the physical projection after every graph change. All
+		// retained IDs still name original vertices. DeltaGll.update compares
+		// the projected adjacency, including changes to representatives.
+		val entries = if (groupStarts && alpha) SingleEntries.create(parsed) else null
+		val active = entries?.expand(session) ?: session
 
 		val answers = QueryPaths.Builder(ColumnHistory.forTargets(targets))
 		val witnesses = witnessGraph(graph) { record ->
