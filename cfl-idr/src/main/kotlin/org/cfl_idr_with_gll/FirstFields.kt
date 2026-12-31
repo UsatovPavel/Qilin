@@ -77,18 +77,25 @@ private class Prefixes {
     }
 
     fun collect(graph: FieldGraph): Map<Int, BitSet> {
-        val groups = HashMap<BitSet, Int>()
-        var candidate = -1
+        val columns = LinkedHashMap<BitSet, MutableList<Opening>>()
         for ((key, from) in writes) {
             val bits = BitSet()
             for (x in from) low[x]?.let(bits::or)
-            if (bits.isEmpty) continue
-            val start = groups.getOrPut(bits) {
-                while (candidate in graph.vertices) candidate--
-                graph.addVertex(candidate)
-                candidate--
+            if (!bits.isEmpty) columns.getOrPut(bits) { ArrayList() }.add(key)
+        }
+        val groups = HashMap<BitSet, Int>()
+        var candidate = -1
+        for ((column, roots) in fieldBasis(columns.keys)) {
+            for (root in roots) {
+                val start = groups.getOrPut(root) {
+                    while (candidate in graph.vertices) candidate--
+                    graph.addVertex(candidate)
+                    candidate--
+                }
+                for (key in columns.getValue(column)) {
+                    graph.addEdge(start, TerminalInputLabel(Term(key.label)), key.base)
+                }
             }
-            graph.addEdge(start, TerminalInputLabel(Term(key.label)), key.base)
         }
         return groups.entries.associate { it.value to it.key }
     }
