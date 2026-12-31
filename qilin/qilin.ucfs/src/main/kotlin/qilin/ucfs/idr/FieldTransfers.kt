@@ -34,6 +34,25 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
             }
         }
 
+        private data class Block(val writes: List<Int>, val reads: Set<Int>) {
+            fun cost(columns: Int = reads.size): Long =
+                minOf(writes.size.toLong() * columns, writes.size.toLong() + columns)
+        }
+
+        // Every writer in a block has exactly the same readers. A large set of
+        // unknown readers can recur in many otherwise different blocks. Move
+        // those columns to one shared product only if this saves physical edges.
+        private fun shareReaders(blocks: List<Block>, common: Set<Int>): List<Block> {
+            if (common.size < 2 || blocks.size < 2) return blocks
+            val shared = blocks.filter { it.reads.size >= common.size && it.reads.containsAll(common) }
+            if (shared.size < 2) return blocks
+            val combined = Block(shared.flatMap { it.writes }, common)
+            val splitCost = combined.cost() + shared.sumOf { it.cost(it.reads.size - common.size) }
+            if (splitCost >= shared.sumOf { it.cost() }) return blocks
+            val selected = shared.toHashSet()
+            return blocks.map { if (it in selected) Block(it.writes, it.reads - common) else it } + combined
+        }
+
         internal fun group(
             n: Int, edges: List<IdrEdge>, packed: Boolean,
             path: (Int, Int) -> List<Int>? = { _, _ -> null },
@@ -61,6 +80,7 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
                     for (x in writes) for (y in reads) extra.add(IdrEdge(x, y, "pass"))
                 }
             }
+            var commonReaders: Set<Int> = emptySet()
             // Field IDs identify declarations, including the declaring class.
             val fields = edges.filter { it.label.startsWith("ob--") || it.label.startsWith("cb--") }
             for (accesses in fields.groupBy { it.label.substringAfter("--") }.values) {
@@ -84,6 +104,7 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
                 // A missing receiver set cannot rule out aliasing on either side.
                 register(unknown.writes, all.reads)
                 register(all.writes, unknown.reads)
+                if (unknown.reads.size > commonReaders.size) commonReaders = unknown.reads
                 for ((obj, g) in known) {
                     if (g.stores.isEmpty() || g.loads.isEmpty()) continue
                     // Retain broad products where specialization could expand a packed graph.
@@ -111,10 +132,13 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
             }
             // Equal product memberships imply identical successors. Partition the
             // writes once so two products cannot charge for the same pair twice.
-            for ((ids, writes) in rows.entries.groupBy({ it.value }, { it.key })) {
+            val blocks = rows.entries.groupBy({ it.value }, { it.key }).map { (ids, writes) ->
                 val reads = LinkedHashSet<Int>()
                 for (id in ids) reads.addAll(products[id])
-                connect(writes, reads)
+                Block(writes, reads)
+            }
+            for (block in if (packed) shareReaders(blocks, commonReaders) else blocks) {
+                connect(block.writes, block.reads)
             }
             for ((pair, words) in routes) {
                 val (x, y) = pair
