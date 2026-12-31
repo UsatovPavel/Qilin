@@ -151,6 +151,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
     ) {
         private val indexed = lookup?.let { IndexedTerminalEdges(it) }
         private val agenda = Agenda()
+        private val owners = if (tails.isEmpty()) null else ReturnOwners(graph, ::id)
+        private val singles = IdentityHashMap<Call, MutableMap<Int, MutableList<Row>>>()
         private val created = ArrayList<Call>()
         private val lookahead = IdentityHashMap<RsmState, GllPositions>()
         private val masked by lazy {
@@ -206,6 +208,12 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
             val state = row.state
             if (state.isFinal) {
                 for (link in row.call.waiting.orEmpty()) resume(link, delta)
+                singles[row.call]?.let { pending ->
+                    delta.each { q ->
+                        pending.remove(q)?.forEach { dest -> agenda.add(dest, dest.known, q) }
+                    }
+                    if (pending.isEmpty()) singles.remove(row.call)
+                }
             }
             if (state.terminalEdgesStorage.isEmpty() && state.nonterminalEdgesStorage.isEmpty()) return
             val index = transitions.getOrPut(state) {
@@ -228,6 +236,8 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                 }
                 for (e in state.nonterminalEdgesStorage) {
                     val entry = (e.symbol as Nonterminal).startState
+                    val q = owners?.only(entry, e.destinationState, vertices[pos]) ?: ReturnOwners.ALL
+                    if (q == ReturnOwners.NONE) continue
                     val child = call(pos, entry)
                     val dest = row.call.row(e.destinationState)
                     val link = Return(row, child, dest)
@@ -237,6 +247,15 @@ class DeltaGll<V, L : ILabel>(private val start: RsmState) {
                         continue
                     }
                     dest.returns.add(link)
+                    // Preserve the full link for the backward walk, including late proofs.
+                    if (q >= 0) {
+                        if (child.finals.any { it.known.contains(q) }) {
+                            agenda.add(dest, dest.known, q)
+                        } else if (child.waiting != null) {
+                            singles.getOrPut(child) { HashMap() }.getOrPut(q) { ArrayList() }.add(dest)
+                        }
+                        continue
+                    }
                     child.waiting?.add(link)
                     for (final in child.finals) resume(link, final.known)
                 }
