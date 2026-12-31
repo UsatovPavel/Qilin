@@ -1,5 +1,7 @@
 package org.cfl_idr_with_gll
 
+import java.util.BitSet
+
 /**
  * GLL finishes a source before visiting the next one. During that block every
  * existing history has just one possible extension, shared by all marked ends.
@@ -71,7 +73,32 @@ internal class ColumnHistory(limit: Int) {
         }
         // Intermediate phases usually need only size. Expand on first read,
         // visiting ends in ascending ID order so membership can binary-search.
-        return QueryPaths(pairs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazy { rows(copies) })
+        return QueryPaths(pairs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazy { rows(copies) }) {
+            columns(copies, it)
+        }
+    }
+
+    // Equal prefixes are immutable inside the core. Only suffix endpoints
+    // are updated during propagation, starting from private clones.
+    private fun columns(copies: Map<Int, IntArray>, index: Map<Int, Int>): MutableMap<Int, BitSet> {
+        val byPrefix = HashMap<Int, BitSet>()
+        val result = HashMap<Int, BitSet>()
+        for (end in last.indices) {
+            val prefix = last[head(end)]
+            if (prefix == 0) continue
+            result[end] = byPrefix.getOrPut(prefix) {
+                val bits = BitSet()
+                var id = prefix
+                while (id != 0) {
+                    val source = sources[row[id]]
+                    bits.set(index.getValue(source))
+                    copies[source]?.forEach { bits.set(index.getValue(it)) }
+                    id = previous[id]
+                }
+                bits
+            }
+        }
+        return result
     }
 
     private fun rows(copies: Map<Int, IntArray>): Map<Int, IntArray> {

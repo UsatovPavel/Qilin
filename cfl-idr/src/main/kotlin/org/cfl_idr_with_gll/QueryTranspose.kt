@@ -5,6 +5,7 @@ import java.util.Collections
 
 /** Invert a completed answer, omitting unreachable targets. */
 fun Set<Path<Int>>.sourcesByTarget(): Map<Int, Set<Int>> {
+    if (this is OuterPaths) return columns
     if (this is QueryPaths) return transpose()
     val result = HashMap<Int, MutableSet<Int>>()
     for ((source, target) in this) result.getOrPut(target) { HashSet() }.add(source)
