@@ -16,6 +16,7 @@ private class Prefixes {
     private val next = HashMap<Int, MutableList<Int>>()
     private val helpers = HashSet<Int>()
     private val neutral = ArrayList<FieldEdge>()
+    private val reads = HashMap<String, MutableList<Int>>()
     val writes = HashMap<Opening, MutableList<Int>>()
     val low = HashMap<Int, BitSet>()
 
@@ -27,7 +28,7 @@ private class Prefixes {
             val label = (term as? Term<*>)?.value as? String ?: return false
             when {
                 label.startsWith("ob--") -> { writes.getOrPut(Opening(label, v)) { ArrayList() }.add(u) }
-                label.startsWith("cb--") -> { Unit }
+                label.startsWith("cb--") -> { reads.getOrPut("o" + label.drop(1)) { ArrayList() }.add(v) }
                 else -> {
                     when (label) {
                         "put" -> helpers.add(v)
@@ -78,11 +79,18 @@ private class Prefixes {
 
     fun collect(graph: FieldGraph): Map<Int, BitSet> {
         val groups = HashMap<BitSet, Int>()
+        val covered = HashMap<String, BitSet>()
         var candidate = -1
         for ((key, from) in writes) {
             val bits = BitSet()
             for (x in from) low[x]?.let(bits::or)
             if (bits.isEmpty) continue
+            // The first field that leads outside the free answers must
+            // have a read whose destination lacks this source. With no
+            // such read we still need the opening to recover support.
+            // One common start with an empty mask handles all such keys.
+            val ends = reads[key.label] ?: continue
+            bits.andNot(covered.getOrPut(key.label) { commonSources(ends, low) })
             val start = groups.getOrPut(bits) {
                 while (candidate in graph.vertices) candidate--
                 graph.addVertex(candidate)
@@ -105,6 +113,16 @@ private class Prefixes {
         }
         return QueryPaths.fromColumns(ids, low)
     }
+}
+
+// Even an unrequested intermediate read can lead to another opening.
+internal fun commonSources(ends: List<Int>, low: Map<Int, BitSet>): BitSet {
+    val common = low[ends.first()]?.clone() as? BitSet ?: return BitSet()
+    for (i in 1 until ends.size) {
+        if (common.isEmpty) break
+        common.and(low[ends[i]] ?: return BitSet())
+    }
+    return common
 }
 
 // GLL must still visit every original continuation, including nested

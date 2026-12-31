@@ -5,6 +5,7 @@ import org.cfl_idr_with_gll.models.Path
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term
+import java.util.BitSet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -118,6 +119,17 @@ class FirstFieldsQueryTest {
         val last = phase.parse(g)
         assertEquals(setOf(Path(-1, 4)), last.paths)
         assertEquals(last.paths, phase.confirm(last, 2))
+    }
+
+    @Test
+    fun onlyRemoveSourcesPresentAtEveryReadAndPreserveTheFreeColumns() {
+        val x = BitSet().apply { set(2); set(65) }
+        val y = BitSet().apply { set(65); set(132) }
+        val low = mapOf(1 to x, 2 to y)
+        assertEquals(BitSet().apply { set(65) }, commonSources(listOf(1, 2), low))
+        assertEquals(BitSet(), commonSources(listOf(1, 2, 3), low))
+        assertEquals(2, x.cardinality())
+        assertEquals(2, y.cardinality())
     }
 
     @Test
