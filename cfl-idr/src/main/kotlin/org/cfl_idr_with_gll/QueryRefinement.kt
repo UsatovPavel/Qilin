@@ -33,7 +33,15 @@ internal fun interface QueryParser {
 	fun parse(graph: QueryGraph, pair: (Int, Int) -> Unit, emit: (Int, ITerminal, Int) -> Unit)
 }
 
-internal data class QuerySummary(val paths: QueryPaths, val graph: QueryGraph)
+private class PartialParser(val session: DeltaGll.AllEnds<Int, TerminalInputLabel>) :
+	QueryParser by QueryParser(session::parse)
+
+internal class QuerySummary(private val result: QueryPaths?, val graph: QueryGraph) {
+	// Only a nonempty alpha with a proof of strict shrinkage may omit rows.
+	val skipped: Boolean get() = result == null
+	val hasPaths: Boolean get() = result == null || result.isNotEmpty()
+	val paths: QueryPaths get() = checkNotNull(result) { "Intermediate alpha has no rows" }
+}
 
 /**
  * Run PAR (k = 1) with full GLL forests. Only the requested sources seed the parser.
@@ -91,10 +99,13 @@ fun getQueryMRWithPartialCalls(
 	return refineQueries(prepared, sources, targets, onPhase, CallBoundary.PARTIAL)
 }
 
+private fun defaultParser(graph: QueryGraph): (QueryPhase, QueryGraph) -> QuerySummary =
+	if (graph.javaClass == InputGraph::class.java) QueryPhase::round else QueryPhase::parse
+
 private typealias Finish = (QueryGraph, QueryPaths, QueryPaths) -> Set<Path<Int>>
 
 internal fun refineInterior(graph: QueryGraph, sources: Set<Int>, finish: Finish): Set<Path<Int>> =
-	runPhases(graph, sources, graph.vertices, null, CallBoundary.PARTIAL, QueryPhase::parse, finish)
+	runPhases(graph, sources, graph.vertices, null, CallBoundary.PARTIAL, defaultParser(graph), finish)
 
 internal fun refineQueries(
 	graph: QueryGraph,
@@ -102,7 +113,7 @@ internal fun refineQueries(
 	targets: Set<Int>,
 	onPhase: Consumer<QueryPhaseStats>?,
 	boundary: CallBoundary,
-	parse: (QueryPhase, QueryGraph) -> QuerySummary = QueryPhase::parse
+	parse: (QueryPhase, QueryGraph) -> QuerySummary = defaultParser(graph)
 ): Set<Path<Int>> = runPhases(graph, sources, targets, onPhase, boundary, parse, null)
 
 private fun runPhases(
@@ -130,14 +141,14 @@ private fun runPhases(
 	while (true) {
 		val before = logicalEdgeCount(current)
 		val alpha = parse(calls, current)
-		if (alpha.paths.isEmpty()) return noPaths()
+		if (!alpha.hasPaths) return noPaths()
 		// Compare raw phase inputs, before mate filtering. On a physical
 		// graph every returned edge is an input edge, duplicates removed.
 		val middle = if (stable) logicalEdgeCount(alpha.graph) else -1L
 		// The preceding beta retained every edge of every successful path.
 		// If alpha kept its entire support, beta cannot lose or gain a path.
 		// The first alpha has no preceding beta to reuse.
-		if (stable && middle == before) {
+		if (stable && middle == before && !alpha.skipped) {
 			if (finish != null && savedBeta != null) return finish(alpha.graph, alpha.paths, savedBeta)
 			fields.confirm(alpha, middle)?.let { return it }
 		}
@@ -145,6 +156,7 @@ private fun runPhases(
 		val beta = parse(fields, alpha.graph)
 		if (beta.paths.isEmpty()) return noPaths()
 		val after = logicalEdgeCount(beta.graph)
+		check(!alpha.skipped || (after < middle && middle <= before))
 		check(after <= before) { "query refinement introduced edges" }
 		if (after == before) return finish?.invoke(beta.graph, alpha.paths, beta.paths) ?: alpha.paths.commonPaths(beta.paths)
 		if (after == middle) {
@@ -214,12 +226,19 @@ internal class QueryPhase(
 		return saved.intersect(alpha.paths)
 	}
 
+	fun round(input: QueryGraph): QuerySummary {
+		if (!alpha || onPhase != null || boundary != CallBoundary.PARTIAL) return parse(input)
+		if (input.javaClass != InputGraph::class.java) return parse(input)
+		if (input.edges.values.any { edges -> edges.any { it.targetVertex in sources } }) return parse(input)
+		return parseInput(input, false, true)
+	}
+
 	fun parse(input: QueryGraph): QuerySummary =
 		parseInput(input, !alpha && boundary == CallBoundary.PARTIAL && input.javaClass == InputGraph::class.java)
 
 	fun parsePlain(input: QueryGraph): QuerySummary = parseInput(input, false)
 
-	private fun parseInput(input: QueryGraph, groupFields: Boolean): QuerySummary {
+	private fun parseInput(input: QueryGraph, groupFields: Boolean, union: Boolean = false): QuerySummary {
 		previous = null
 		grouped = null
 		val (calls, fields, graph) = parseDyckComponent(input, DefaultTerminalFormat, boundary)
@@ -253,21 +272,27 @@ internal class QueryPhase(
 		}
 		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
 
-		val answers = QueryPaths.Builder(ColumnHistory.forTargets(targets))
+		val answers = copies?.answers(targets) ?: QueryAnswers(targets)
+		var view: DeltaGll.PairView<Int>? = null
+		fun visit(emit: (Int, ITerminal, Int) -> Unit) {
+			if (union && active is PartialParser) {
+				view = active.session.parseUnion(parsed, answers::accept, emit)
+			}
+			if (view == null) active.parse(parsed, answers::add, emit)
+		}
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
 				record(from, label, to)
 				for (other in groups[from].orEmpty()) record(other, label, to)
 			}
-			if (copies != null) {
-				copies.expand(active, targets, answers, emit)
-			} else {
-				active.parse(parsed, { from, to ->
-					if (to in targets) answers.add(from, to)
-				}, emit)
-			}
+			if (copies != null) copies.expand(answers, emit, ::visit) else visit(emit)
 		}
-		val paths = answers.build(groups)
+		// Check only after restoring every copy, short chain and equivalent start.
+		// No closure retaining the reverse tail index escapes this phase.
+		if (view != null && answers.hasTarget && losesField(witnesses)) {
+			return QuerySummary(null, witnesses)
+		}
+		val paths = answers.finish(groups, view)
 		if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			fieldSession?.let {
 				previous = BetaBindings(it, groups, copies?.roots.orEmpty(), paths.size)
@@ -305,7 +330,7 @@ internal class QueryPhase(
 		}
 		if (alpha && boundary == CallBoundary.PARTIAL) {
 			val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
-			return QueryParser(session::parse)
+			return PartialParser(session)
 		}
 		val session = DeltaGll<Int, TerminalInputLabel>(grammar.rsm)
 		if (!alpha) fieldSession = session
