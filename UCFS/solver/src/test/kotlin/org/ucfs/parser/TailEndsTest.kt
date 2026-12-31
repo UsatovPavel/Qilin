@@ -49,6 +49,81 @@ class TailEndsTest {
         assertEquals(pairs, got)
         assertEquals(support, emitted)
         assertEquals(deferred, session.deferred)
+
+        val union = mutableSetOf<Int>()
+        val edgesUsed = mutableSetOf<Arc>()
+        val expand = session.parseUnion(input, { assertTrue(union.add(it)) }) { u, c, v ->
+            edgesUsed.add(Arc(u, c.toString(), v))
+        }
+        assertEquals(deferred, expand != null)
+        if (expand != null) {
+            assertEquals(pairs.map { it.second }.toSet(), union)
+            assertEquals(support, edgesUsed)
+            val actual = mutableSetOf<Pair<Int, Int>>()
+            expand { u, v -> assertTrue(actual.add(u to v)) }
+            assertEquals(pairs, actual)
+            session.parse(input, { _, _ -> }, { _, _, _ -> })
+            kotlin.test.assertFailsWith<IllegalStateException> { expand { _, _ -> } }
+        }
+    }
+
+    @Test
+    fun callbacksCannotReplaceTheGraphDuringEnumeration() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val g = InputGraph<Int, TerminalInputLabel>()
+        g.addStartVertex(0)
+        g.addVertex(1)
+        g.addEdge(0, TerminalInputLabel(Term("a")), 1)
+        fun nested() = session.parse(InputGraph(), { _, _ -> }, { _, _, _ -> })
+        var ends = 0
+        val pairs = checkNotNull(session.parseUnion(g, {
+            ends++
+            kotlin.test.assertFailsWith<IllegalStateException> { nested() }
+        }) { _, _, _ ->
+            kotlin.test.assertFailsWith<IllegalStateException> { nested() }
+        })
+        assertEquals(1, ends)
+        var count = 0
+        pairs { _, _ ->
+            count++
+            kotlin.test.assertFailsWith<IllegalStateException> { nested() }
+        }
+        assertEquals(1, count)
+        nested()
+    }
+
+    @Test
+    fun distinctEndsKeepBothPrefixesAndExpireWithTheSession() {
+        val session = DeltaGll.AllEnds<Int, TerminalInputLabel>(grammar.rsm)
+        val input = InputGraph<Int, TerminalInputLabel>()
+        for (v in 0..5) input.addVertex(v)
+        for (v in listOf(0, 4)) input.addStartVertex(v)
+        fun edge(a: Int, s: String, b: Int) = input.addEdge(a, TerminalInputLabel(Term(s)), b)
+        edge(0, "b", 1)
+        edge(4, "c", 1)
+        edge(1, "q", 1)
+        edge(1, "x", 2)
+        edge(4, "a", 3)
+        val ends = mutableListOf<Int>()
+        val support = mutableSetOf<Arc>()
+        val view = checkNotNull(session.parseUnion(input, { ends.add(it) }) { a, k, b ->
+            support.add(Arc(a, k.toString(), b))
+        })
+        assertEquals(listOf(2, 3), ends.sorted())
+        assertEquals(setOf(Arc(0,"b",1), Arc(4,"c",1), Arc(1,"q",1), Arc(1,"x",2), Arc(4,"a",3)), support)
+        val pairs = mutableListOf<Pair<Int, Int>>()
+        view { a, b -> pairs.add(a to b) }
+        assertEquals(setOf(0 to 2, 4 to 2, 4 to 3), pairs.toSet())
+        assertEquals(3, pairs.size)
+
+        val next = checkNotNull(session.parseUnion(input, {}, { _, _, _ -> }))
+        kotlin.test.assertFailsWith<IllegalStateException> { view { _, _ -> } }
+        edge(1, "x", 0)
+        kotlin.test.assertNull(session.parseUnion(input, { error("unsafe end") }, { _, _, _ -> error("unsafe support") }))
+        kotlin.test.assertFailsWith<IllegalStateException> { next { _, _ -> } }
+        val fallback = mutableSetOf<Pair<Int, Int>>()
+        session.parse(input, { a, b -> fallback.add(a to b) }, { _, _, _ -> })
+        assertTrue(4 to 0 in fallback)
     }
 
     @Test
