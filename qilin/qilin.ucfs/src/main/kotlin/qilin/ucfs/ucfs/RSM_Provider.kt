@@ -11,6 +11,7 @@ import java.util.IdentityHashMap
 object RSM_Provider {
     fun plain(fieldCount: Int): PlainRsm = PlainRsm(fieldCount)
     fun typed(graph: TypedGraph): TypedRsm = TypedRsm(graph)
+    internal fun typedReachability(graph: TypedGraph) = TypedRsm(graph, fieldRoles = true)
     fun design(name: String, graph: TypedGraph): TypedDesign = TypedDesign.of(name, graph)
     fun dyck(callSiteCount: Int): DyckRsm = DyckRsm(callSiteCount)
 
@@ -118,11 +119,14 @@ object RSM_Provider {
      *   BR      -> store_r_f PT FL_f                         (o stored into b'.f, o' ∈ pts(b'), then loads of o'.f)
      *   FL_f    -> FT load_r_f                               (variables loading from o'.f)
      *
+     * In reachability-only PT queries, FT can publish a useful end only at a field base.
+     * BR needs a stored value. At other positions the same tag must take a transfer first.
+     *
      * PT(x) is called once per variable x (GSS node (PT, x)) and returns exactly Spark's pts(x); FP_f(o) is
      * Spark's field node o.f; FT(o) starts only at objects. Gates no longer multiply the states of PT: the tag
      * of the returned object is read from a self-loop `o -tag_t-> o` on every allocation vertex.
      */
-    class TypedRsm internal constructor(tg: TypedGraph) {
+    class TypedRsm internal constructor(tg: TypedGraph, internal val fieldRoles: Boolean = false) {
         private val terms = HashMap<String, TerminalInputLabel>()
         fun label(s: String): TerminalInputLabel = terms.getOrPut(s) { TerminalInputLabel(Term(s)) }
         private fun t(s: String) = label(s).terminal
@@ -170,9 +174,23 @@ object RSM_Provider {
                 if (tg.tagEmptyArray[tag]) continue // Spark never stores to / loads from empty arrays
                 val h = st(ft, final = true)
                 f0.addEdge(t("alloc_r_$tag"), h)
-                h.addEdge(t("assign_r"), h)
-                h.addEdge(br, h)
-                for ((k, p) in tg.gates.withIndex()) if (p.get(tag)) h.addEdge(t("gate_r_$k"), h)
+                // Only H can finish FT or enter BR. The intermediate state keeps the object tag.
+                val step = if (fieldRoles) st(ft) else h
+                h.addEdge(br, step)
+                if (fieldRoles) {
+                    f0.addEdge(t("alloc_r_${tag}_step"), step)
+                    step.addEdge(t("resume"), h)
+                }
+                fun transfer(label: String) {
+                    h.addEdge(t(label), h)
+                    if (fieldRoles) {
+                        step.addEdge(t(label), h)
+                        h.addEdge(t("${label}_step"), step)
+                        step.addEdge(t("${label}_step"), step)
+                    }
+                }
+                transfer("assign_r")
+                for ((k, p) in tg.gates.withIndex()) if (p.get(tag)) transfer("gate_r_$k")
             }
             // BR -> store_r_f PT FL_f
             val b0 = st(br, start = true)

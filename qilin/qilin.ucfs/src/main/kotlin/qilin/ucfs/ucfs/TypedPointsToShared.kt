@@ -8,9 +8,25 @@ import org.ucfs.parser.Gll
 
 /** Shared-v2 typed points-to solver; its RSM is built by [RSM_Provider]. */
 object TypedPointsToShared {
+    // FT can end before a store or a reverse load. BR starts at the value of a store.
+    private fun fieldPositions(tg: TypedGraph): BooleanArray {
+        val full = BooleanArray(tg.vertexCount)
+        for (e in tg.edges) when (e.kind) {
+            TypedGraph.L.LOAD -> full[e.src] = true
+            TypedGraph.L.STORE -> {
+                full[e.src] = true
+                full[e.dst] = true
+            }
+            else -> Unit
+        }
+        return full
+    }
+
     private fun inputGraph(tg: TypedGraph, gr: RSM_Provider.TypedRsm, startVars: Collection<Int>): InputGraph<Int, TerminalInputLabel> {
         val g = InputGraph<Int, TerminalInputLabel>()
         for (v in 0 until tg.vertexCount) g.addVertex(v)
+        val full = if (gr.fieldRoles) fieldPositions(tg) else null
+        val exits = HashMap<Int, Int>()
         for (e in tg.edges) {
             val (fwd, bwd) = when (e.kind) {
                 TypedGraph.L.ASSIGN -> "assign" to "assign_r"
@@ -23,7 +39,21 @@ object TypedPointsToShared {
             // STORE y -> b.f has src = y, dst = b: PT edge b -store_f-> y, FT edge y -store_r_f-> b.
             // LOAD b.f -> x has src = b, dst = x: PT edge x -load_f-> b, FT edge b -load_r_f-> x.
             g.addEdge(e.dst, gr.label(fwd), e.src)
-            g.addEdge(e.src, gr.label(bwd), e.dst)
+            // Only reverse loads return through BR. Do not mix the targets of two different loads.
+            val target = if (e.kind == TypedGraph.L.LOAD && full != null && full[e.dst]) {
+                exits.getOrPut(e.dst) {
+                    val exit = tg.vertexCount + exits.size
+                    g.addVertex(exit)
+                    g.addEdge(exit, gr.label("resume"), e.dst)
+                    exit
+                }
+            } else e.dst
+            val transfer = when (e.kind) {
+                TypedGraph.L.ALLOC, TypedGraph.L.ASSIGN, TypedGraph.L.GATE -> true
+                else -> false
+            }
+            val label = if (transfer && full != null && !full[e.dst]) "${bwd}_step" else bwd
+            g.addEdge(e.src, gr.label(label), target)
         }
         for (v in 0 until tg.tagOf.size) if (tg.tagOf[v] >= 0) g.addEdge(v, gr.label("tag_${tg.tagOf[v]}"), v)
         for (v in startVars) g.addStartVertex(v)
@@ -42,7 +72,7 @@ object TypedPointsToShared {
             }
         }
         val t0 = System.nanoTime()
-        val gr = RSM_Provider.typed(tg)
+        val gr = if (reachOnly) RSM_Provider.typedReachability(tg) else RSM_Provider.typed(tg)
         val input = inputGraph(tg, gr, startVars)
         val t1 = System.nanoTime()
         val roots = Gll.gll(gr.startState, input, reachabilityOnly = reachOnly).parse()

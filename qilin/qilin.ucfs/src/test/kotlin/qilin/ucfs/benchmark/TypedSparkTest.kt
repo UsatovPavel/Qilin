@@ -108,6 +108,10 @@ class TypedSparkTest {
             saved += oldStarts - result.reducedStarts
             val original = TypedPointsToShared.solve(tg, starts, reachOnly = true)
             assertEquals(original.pointsTo, result.pointsTo, mc)
+            val subset = starts.filterIndexed { i, _ -> i % 2 == 0 }
+            val forest = TypedPointsToShared.solve(tg, subset)
+            val reachable = TypedPointsToShared.solve(tg, subset, reduce = true, reachOnly = true)
+            assertEquals(forest.pointsTo, reachable.pointsTo, "$mc on selected starts")
             val spark = sparkSets(pta, pag)
             val root = rootId(pta, pag)
             for (v in starts) assertEquals(spark.getValue(v), result.pointsTo[v].orEmpty() - root, "$mc at $v")
