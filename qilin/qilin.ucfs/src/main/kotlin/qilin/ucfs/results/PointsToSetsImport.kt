@@ -1,6 +1,9 @@
 package qilin.ucfs.results
 
 import qilin.ucfs.graph.ImportedGraph
+import qilin.ucfs.idr.CheckedParRows
+import qilin.pta.tools.Spark
+import qilin.parm.select.InsenSelector
 
 import qilin.core.PTA
 import qilin.core.pag.AllocNode
@@ -20,10 +23,20 @@ object PointsToSetsImport {
         val qpag = pta.pag
         qpag.resetPointsToSet()
         val ctx = pta.emptyContext()
+        // Creation of the first context object still follows the original iteration order.
+        // Repeated lookups are pure only with the standard insensitive selector.
+        val checked = pts as? CheckedParRows
+        val snapshots = if (checked != null && pta.javaClass == Spark::class.java &&
+            pta.ctxSelector().javaClass == InsenSelector::class.java
+        ) PagSnapshots() else null
         for ((v, objs) in pts) {
             val node = pag.nodes[v] as? VarNode ?: continue
             val cvn = pta.parameterize(node, ctx) as ContextVarNode
             val set = cvn.p2Set
+            if (snapshots != null && checked != null && v in checked.unchanged) {
+                snapshots.install(set, objs) { o -> pta.parameterize(pag.nodes[o] as AllocNode, ctx).number }
+                continue
+            }
             for (o in objs) {
                 val alloc = pag.nodes[o] as AllocNode
                 set.add(pta.parameterize(alloc, ctx).number)

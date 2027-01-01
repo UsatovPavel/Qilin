@@ -78,6 +78,8 @@ class ReceiverTypesTest {
         val raw = (0..6).associateWith { all } + (15 to all)
         val filtered = ReceiverTypes.filterNodes(nodes, raw)
         assertEquals(setOf(7, 12, 13), filtered[0])
+        val unchanged = (filtered as CheckedParRows).unchanged
+        assertTrue(0 !in unchanged && 2 !in unchanged && 3 in unchanged)
         assertEquals(filtered[0], filtered[1])
         assertEquals(setOf(9, 10, 12, 13), filtered[2])
         assertEquals(all, filtered[3])

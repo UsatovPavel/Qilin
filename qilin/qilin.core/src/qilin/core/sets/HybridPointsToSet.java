@@ -61,6 +61,20 @@ public final class HybridPointsToSet extends PointsToSetInternal {
         size = 0;
     }
 
+    /** Copy an existing set without sharing its mutable backing storage. */
+    public void copyIntoEmpty(HybridPointsToSet target) {
+        if (!target.isEmpty()) {
+            throw new IllegalArgumentException("Expected an empty target");
+        }
+        if (bits == null) {
+            System.arraycopy(nodeIdxs, 0, target.nodeIdxs, 0, size);
+        } else {
+            target.bits = new BitVector(bits);
+        }
+        target.size = size;
+        target.empty = empty;
+    }
+
     private boolean nativeAddAll(HybridPointsToSet other, PointsToSetInternal exclude) {
         boolean ret = false;
         for (Iterator<Integer> it = other.iterator(); it.hasNext(); ) {

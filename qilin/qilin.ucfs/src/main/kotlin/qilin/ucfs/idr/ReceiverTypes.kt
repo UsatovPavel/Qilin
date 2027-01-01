@@ -19,6 +19,10 @@ import soot.jimple.IdentityStmt
 import soot.jimple.StringConstant
 import soot.jimple.ThisRef
 
+internal class CheckedParRows(capacity: Int) : HashMap<Int, Set<Int>>(capacity) {
+    val unchanged = HashSet<Int>()
+}
+
 /** Client-side interpretation of the final PAR intersection. Never constrain intermediate witnesses. */
 internal object ReceiverTypes {
     fun filter(pag: ImportedGraph, raw: Map<Int, Set<Int>>) = filterNodes(pag.nodes, raw)
@@ -26,7 +30,7 @@ internal object ReceiverTypes {
     fun filterNodes(nodes: List<Node>, raw: Map<Int, Set<Int>>): Map<Int, Set<Int>> {
         val locals = HashMap<SootMethod, Map<Local, Set<SootClass>>>()
         val ancestors = IdentityHashMap<Type, Set<String>?>()
-        val answer = HashMap<Int, Set<Int>>(raw.size)
+        val answer = CheckedParRows(raw.size)
         for ((id, objects) in raw) {
             val node = nodes[id] as? LocalVarNode
             val method = node?.method
@@ -38,6 +42,7 @@ internal object ReceiverTypes {
             }
             if (bounds.isNullOrEmpty() || bounds.any { !resolved(it) }) {
                 answer[id] = objects
+                answer.unchanged.add(id)
                 continue
             }
             val kept = objects.filterTo(HashSet()) { obj ->
@@ -47,6 +52,8 @@ internal object ReceiverTypes {
                 bounds.any { it.name in names }
             }
             if (kept.isNotEmpty()) answer[id] = kept
+            // Filtering only removes objects. The final row is unchanged iff its size is unchanged.
+            if (kept.size == objects.size) answer.unchanged.add(id)
         }
         return answer
     }
