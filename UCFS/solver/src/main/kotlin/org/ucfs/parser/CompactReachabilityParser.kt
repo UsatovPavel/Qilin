@@ -32,7 +32,7 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
         ScheduledPositions<Call<V>, V>()
     } else null
     private val queue = ArrayDeque<Descriptor<V>>()
-    private val results = HashSet<Pair<V, V>>()
+    private val results = ReachableRanges<V>(RsmRange(context.fictiveStartState, context.fictiveFinalState))
     private val terminalTransitions = IdentityHashMap<RsmState, Map<Symbol, RsmEdge>>()
     private val returnLookahead = IdentityHashMap<RsmState, MutableMap<V, Boolean>>()
 
@@ -43,7 +43,7 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
             if (descriptor.state.isFinal) complete(descriptor)
             followEdges(descriptor)
         }
-        return ReachableRanges(results, RsmRange(context.fictiveStartState, context.fictiveFinalState))
+        return results
     }
 
     private fun enqueue(position: V, call: Call<V>, state: RsmState) {
@@ -100,7 +100,7 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
         if (call.start == context.fictiveStartState && descriptor.state == context.fictiveFinalState &&
             call.origin in input.getInputStartVertices()
         ) {
-            results.add(call.origin to end)
+            results.record(call.origin, end)
         }
         if (call.ends.add(end)) {
             for ((caller, returnState) in call.callers) resume(end, caller, returnState)
@@ -155,28 +155,25 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
         }
     }
 
-    private class ReachableRanges<V>(
-        private val pairs: Set<Pair<V, V>>,
-        private val rsmRange: RsmRange
-    ) : AbstractSet<RangeSppfNode<V>>() {
-        override val size: Int get() = pairs.size
+    // Keep only vertices in the answer so it can outlive the parser and its calls.
+    private class ReachableRanges<V>(private val rsmRange: RsmRange) : AbstractSet<RangeSppfNode<V>>() {
+        private val rows = HashMap<V, MutableSet<V>>()
+        override var size: Int = 0
+            private set
 
-        override fun iterator(): Iterator<RangeSppfNode<V>> {
-            val pairsIterator = pairs.iterator()
-            return object : Iterator<RangeSppfNode<V>> {
-                override fun hasNext(): Boolean = pairsIterator.hasNext()
-
-                override fun next(): RangeSppfNode<V> {
-                    val (from, to) = pairsIterator.next()
-                    return LeafSppfNode(InputRange(from, to), rsmRange, Range)
-                }
-            }
+        fun record(from: V, to: V) {
+            if (rows.getOrPut(from) { HashSet() }.add(to)) size++
         }
+
+        override fun iterator(): Iterator<RangeSppfNode<V>> =
+            rows.asSequence().flatMap { (from, ends) ->
+                ends.asSequence().map { to -> LeafSppfNode(InputRange(from, to), rsmRange, Range) }
+            }.iterator()
 
         override fun contains(element: RangeSppfNode<V>): Boolean {
             if (element !is LeafSppfNode || element.type != Range || element.rsmRange != rsmRange) return false
             val range = element.inputRange ?: return false
-            return (range.from to range.to) in pairs
+            return rows[range.from]?.contains(range.to) == true
         }
     }
 }
