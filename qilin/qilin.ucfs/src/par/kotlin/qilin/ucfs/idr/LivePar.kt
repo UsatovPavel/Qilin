@@ -1,0 +1,144 @@
+package qilin.ucfs.idr
+
+import qilin.core.PTA
+import qilin.core.builder.CallGraphBuilder
+import qilin.core.pag.AllocNode
+import qilin.core.pag.ContextVarNode
+import qilin.core.pag.VarNode
+import qilin.core.pag.VirtualCallSite
+import qilin.core.solver.Solver
+import qilin.pta.tools.Spark
+import qilin.ucfs.QilinSession
+import qilin.ucfs.graph.ImportedGraph
+import qilin.ucfs.results.PointsToSetsImport
+import soot.MethodOrMethodContext
+import soot.SootMethod
+import soot.jimple.toolkits.callgraph.CallGraph
+import soot.jimple.toolkits.callgraph.Edge
+import soot.util.queue.ChunkedQueue
+
+/**
+ * Experimental VF driver. The empty-context Qilin front end loads methods and resolves calls.
+ * PAR supplies receiver objects. No Spark propagation or precomputed call graph is used.
+ * This only models ordinary calls. It does not replace Qilin's exception and native models.
+ */
+object LivePar {
+    data class Result(val pta: PTA, val graph: ImportedGraph, val answer: Map<Int, Set<Int>>)
+
+    private class FrontEnd : Spark() {
+        override fun createCallGraphBuilder() = Calls(this)
+
+        // The usual PTA accessors cache their first snapshot. Here the next round
+        // must see edges to already known methods as well as newly loaded bodies.
+        override fun getNakedReachableMethods() = reachableMethods.mapTo(linkedSetOf()) { it.method() }
+        override fun getCallGraph() = (cgb as Calls).snapshot()
+    }
+
+    private class Calls(pta: PTA) : CallGraphBuilder(pta) {
+        var trace: ((String) -> Unit)? = null
+        var round = 0
+        private val sites = linkedMapOf<VirtualCallSite, Int>()
+        private var resolving: Request? = null
+        val edgeCount get() = calledges.size
+
+        override fun recordVirtualCallSite(receiver: VarNode, site: VirtualCallSite): Boolean {
+            if (!super.recordVirtualCallSite(receiver, site)) return false
+            sites[site] = sites.size
+            trace?.invoke("site $round site=${sites.getValue(site)} ${site.unit}")
+            return true
+        }
+
+        override fun handleCallEdge(edge: Edge) {
+            val old = calledges.size
+            super.handleCallEdge(edge)
+            if (calledges.size == old) return
+            val log = trace ?: return
+            val req = resolving
+            val origin = if (req == null) "static/implicit" else
+                "site=${sites.getValue(req.site)} object=${req.heap} receiver=${req.site.recNode()} ctx=${req.site.container().context()}"
+            log("edge $round $origin caller=${edge.src()} target=${edge.tgt()}")
+        }
+
+        fun snapshot() = CallGraph().apply {
+            for (edge in calledges) addEdge(Edge(edge.src(), edge.srcUnit(), edge.tgt(), edge.kind()))
+        }
+
+        fun requests(graph: ImportedGraph, answer: Map<Int, Set<Int>>, seen: MutableSet<Request>): List<Request> {
+            val fresh = ArrayList<Request>()
+            for ((site, number) in sites) {
+                val receiver = site.recNode()
+                val base = (receiver as? ContextVarNode)?.base() ?: receiver
+                val id = graph.idOf(base)
+                val heaps = answer[id].orEmpty()
+                if (heaps.isEmpty()) trace?.invoke("empty $round site=$number id=$id")
+                for (obj in heaps) {
+                    val request = Request(site, graph.nodes[obj] as AllocNode)
+                    if (seen.add(request)) fresh.add(request)
+                }
+            }
+            return fresh
+        }
+
+        fun resolve(request: Request) {
+            resolving = request
+            try {
+                dispatch(pta.parameterize(request.heap, pta.emptyContext()) as AllocNode, request.site)
+            } finally {
+                resolving = null
+            }
+        }
+    }
+
+    // Numeric export IDs can change whenever another method is loaded.
+    private data class Request(val site: VirtualCallSite, val heap: AllocNode)
+
+    fun solve(trace: ((String) -> Unit)? = null): Result {
+        val front = FrontEnd()
+        val loader = Solver(front)
+        val calls = front.cgb as Calls
+        calls.trace = trace
+        val queue = ChunkedQueue<MethodOrMethodContext>()
+        val pending = queue.reader()
+        calls.setRMQueue(queue)
+        calls.initReachableMethods()
+        val seen = HashSet<Request>()
+        while (true) {
+            var bodies = 0
+            while (pending.hasNext()) {
+                val method = pending.next()
+                trace?.invoke("body ${calls.round} ${method.method()}")
+                loader.processStmts(listOf(method).iterator())
+                bodies++
+            }
+            val graph = ImportedGraph.build(front)
+            val export = IdrExport.build(front, graph)
+            // Without a solved Spark PAG, empty base sets are unknown. Retain the
+            // broad transfer for each matching field, including future accesses.
+            val transfers = FieldTransfers.group(export.vertexCount, export.edges, true) { null }
+            val start = System.nanoTime()
+            val raw = PartialCallPar().pointsTo(export, transfers)
+            val answer = ReceiverTypes.filter(graph, raw)
+            val resolved = System.nanoTime()
+            val requests = calls.requests(graph, answer, seen)
+            val priorEdges = calls.edgeCount
+            for (request in requests) calls.resolve(request)
+            val added = calls.edgeCount - priorEdges
+            val end = System.nanoTime()
+            println("ROUND ${calls.round} bodies=$bodies vertices=${export.vertexCount} edges=${export.edges.size} " +
+                "transfers=${transfers.edges.size} receivers=${requests.size} targets=$added " +
+                "solveNs=${resolved - start} dispatchNs=${end - resolved}")
+            // The VF export depends on reachable bodies and site edges. A new
+            // receiver of an existing target needs no extra round on its own.
+            if (added == 0 && !pending.hasNext()) return Result(front, graph, answer)
+            calls.round++
+        }
+    }
+
+    @JvmStatic fun main(args: Array<String>) {
+        QilinSession.setUp(args.toList())
+        val result = solve()
+        PointsToSetsImport.inject(result.pta, result.graph, result.answer)
+        println("EXPERIMENTAL PAR pairs=${result.answer.values.sumOf { it.size.toLong() }} " +
+            "metrics=${PointsToSetsImport.qilinMetrics(result.pta)}")
+    }
+}
