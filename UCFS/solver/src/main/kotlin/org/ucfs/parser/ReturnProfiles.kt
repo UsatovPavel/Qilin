@@ -39,6 +39,7 @@ internal class ReturnProfiles<V> private constructor(
             // Union the states that can read any one of the outgoing labels.
             // Sorting by state ID makes the row independent of edge order and multiplicity.
             val rows = HashMap<V, IntArray>()
+            val unique = HashMap<List<Int>, IntArray>()
             val matches = BitSet()
             for ((position, edges) in graph.edges) {
                 matches.clear()
@@ -54,7 +55,7 @@ internal class ReturnProfiles<V> private constructor(
                         row[i] = matches.nextSetBit(next)
                         next = row[i] + 1
                     }
-                    rows[position] = row
+                    rows[position] = unique.getOrPut(row.asList()) { row }
                 }
             }
             return ReturnProfiles(ids, rows)
