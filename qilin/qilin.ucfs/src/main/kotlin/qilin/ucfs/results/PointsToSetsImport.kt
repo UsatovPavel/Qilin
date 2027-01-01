@@ -51,7 +51,7 @@ object PointsToSetsImport {
     fun qilinMetrics(pta: PTA): Map<String, String> {
         val ev = SimplifiedEvaluator(pta)
         ev.begin()
-        ev.end()
+        ev.endForMetrics(METRICS)
         val report = ev.toString()
         val res = LinkedHashMap<String, String>()
         for (line in report.lines()) for (m in METRICS) if (line.trimStart().startsWith(m)) res[m] = line.substringAfter(m).trim()
