@@ -44,6 +44,8 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
     private val calls = HashMap<RsmState, MutableMap<V, Call<V>>>()
     private val scheduled = HashSet<Descriptor<V>>()
     private var distinctStates = true
+    private val returnIds = IdentityHashMap<RsmState, Int>()
+    private var profiles: ReturnProfiles<V>? = null
     private val finalPositions = if (supportsFinalPositionGrouping(context.fictiveStartState)) {
         ScheduledPositions<Call<V>, V>()
     } else null
@@ -55,6 +57,7 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
     fun parse(): Set<RangeSppfNode<V>> {
         for (start in input.getInputStartVertices()) call(context.fictiveStartState, start)
         if (distinctStates && finalPositions != null && input.javaClass == InputGraph::class.java) {
+            profiles = ReturnProfiles.build(input, returnIds)
             indexGuardedReturns()
         }
         while (queue.isNotEmpty()) {
@@ -100,6 +103,10 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
                 } catch (_: UninitializedPropertyAccessException) {
                     // Leave unused incomplete rules to the original lazy traversal.
                     return false
+                }
+                val after = edge.destinationState
+                if (!after.isFinal && after.nonterminalEdgesStorage.isEmpty() && after.terminalEdgesStorage.isNotEmpty()) {
+                    returnIds.putIfAbsent(after, returnIds.size)
                 }
                 pending.addLast(entry)
                 pending.addLast(edge.destinationState)
@@ -182,6 +189,7 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
         if (state.isFinal || state.nonterminalEdgesStorage.isNotEmpty()) return true
         if (state.terminalEdgesStorage.isEmpty()) return false
 
+        profiles?.allows(state, position)?.let { return it }
         return returnLookahead.getOrPut(state) { HashMap() }.getOrPut(position) {
             input.getEdges(position).any { matchTerminal(state, it.label.terminal) != null } ||
                 context.indexedTerminalEdges?.hasMatch(position, state) == true
