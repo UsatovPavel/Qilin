@@ -1,5 +1,7 @@
 package qilin.ucfs.idr
 
+import java.util.BitSet
+import java.util.IdentityHashMap
 import qilin.core.PTA
 import qilin.core.builder.ArrayCopies
 import qilin.core.builder.CallGraphBuilder
@@ -41,6 +43,7 @@ object LivePar {
         var trace: ((String) -> Unit)? = null
         var round = 0
         private val sites = linkedMapOf<VirtualCallSite, Int>()
+        private val heapIds = IdentityHashMap<AllocNode, Int>()
         private var resolving: Request? = null
         val edgeCount get() = calledges.size
 
@@ -66,17 +69,33 @@ object LivePar {
             for (edge in calledges) addEdge(Edge(edge.src(), edge.srcUnit(), edge.tgt(), edge.kind()))
         }
 
-        fun requests(graph: ImportedGraph, answer: Map<Int, Set<Int>>, seen: MutableSet<Request>): List<Request> {
+        fun requests(
+            graph: ImportedGraph,
+            answer: Map<Int, Set<Int>>,
+            seen: MutableMap<VirtualCallSite, BitSet>,
+        ): List<Request> {
+            // The import can renumber a heap. Translate this snapshot once so
+            // every site can test the same stable bit for that allocation.
+            val ids = IntArray(graph.nodes.size)
+            for ((i, node) in graph.nodes.withIndex()) {
+                if (node is AllocNode) ids[i] = heapIds.getOrPut(node) { heapIds.size }
+            }
             val fresh = ArrayList<Request>()
             for ((site, number) in sites) {
                 val receiver = site.recNode()
                 val base = (receiver as? ContextVarNode)?.base() ?: receiver
                 val id = graph.idOf(base)
                 val heaps = answer[id].orEmpty()
-                if (heaps.isEmpty()) trace?.invoke("empty $round site=$number id=$id")
+                if (heaps.isEmpty()) {
+                    trace?.invoke("empty $round site=$number id=$id")
+                    continue
+                }
+                val processed = seen.getOrPut(site) { BitSet() }
                 for (obj in heaps) {
-                    val request = Request(site, graph.nodes[obj] as AllocNode)
-                    if (seen.add(request)) fresh.add(request)
+                    val bit = ids[obj]
+                    if (processed[bit]) continue
+                    processed.set(bit)
+                    fresh.add(Request(site, graph.nodes[obj] as AllocNode))
                 }
             }
             return fresh
@@ -92,7 +111,6 @@ object LivePar {
         }
     }
 
-    // Numeric export IDs can change whenever another method is loaded.
     private data class Request(val site: VirtualCallSite, val heap: AllocNode)
 
     // A variable defined solely by a single array allocation cannot denote a
@@ -132,7 +150,7 @@ object LivePar {
         val pending = queue.reader()
         calls.setRMQueue(queue)
         calls.initReachableMethods()
-        val seen = HashSet<Request>()
+        val seen = HashMap<VirtualCallSite, BitSet>()
         while (true) {
             var bodies = 0
             while (pending.hasNext()) {
