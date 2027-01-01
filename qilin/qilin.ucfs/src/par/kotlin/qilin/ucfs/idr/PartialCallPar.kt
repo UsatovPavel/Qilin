@@ -19,7 +19,10 @@ class PartialCallPar : ParSolver {
             graph.addEdge(from, labels.getOrPut(label) { TerminalInputLabel(Term(label)) }, to)
         }
 
-        for ((from, to, label) in TransferStar.reduce(transfers.edges)) {
+        val helper = export.vertexCount + transfers.helpers
+        val reduced = TransferStar.reduce(helper, transfers.edges)
+        if (reduced !== transfers.edges) graph.addVertex(helper)
+        for ((from, to, label) in reduced) {
             graph.addEdge(from, labels.getOrPut(label) { TerminalInputLabel(Term(label)) }, to)
         }
 

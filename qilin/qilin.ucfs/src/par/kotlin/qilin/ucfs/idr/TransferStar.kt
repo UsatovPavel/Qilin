@@ -15,7 +15,7 @@ internal object TransferStar {
         val score get() = incoming * outgoing
     }
 
-    fun reduce(edges: List<IdrEdge>): List<IdrEdge> {
+    fun reduce(helper: Int, edges: List<IdrEdge>): List<IdrEdge> {
         if (edges.isEmpty()) return edges
         val products = HashMap<Int, Product>()
         val degrees = HashMap<Int, Degree>()
@@ -48,37 +48,22 @@ internal object TransferStar {
             if (pivot in product.sources) after.addAll(product.targets)
         }
 
-        // Every removed x -> y has x -> pivot -> y. An empty segment is legal
-        // between transfers. Keep partial products and reuse their incident edges.
-        val incoming = LinkedHashSet(before)
-        val outgoing = LinkedHashSet(after)
-        val covered = HashSet<Int>()
-        for ((helper, product) in products) {
-            if (before.containsAll(product.sources) && after.containsAll(product.targets)) {
-                covered.add(helper)
-            } else {
-                if (pivot in product.targets) incoming.removeAll(product.sources.toSet())
-                if (pivot in product.sources) outgoing.removeAll(product.targets.toSet())
-            }
-        }
-        val kept = ArrayList<IdrEdge>()
-        for (edge in edges) {
-            val (x, y, label) = edge
+        // A fresh, private put/take pair covers the rectangle. Every combination
+        // was already possible via two complete transfers through the pivot.
+        val covered = products.filterValues {
+            before.containsAll(it.sources) && after.containsAll(it.targets)
+        }.keys
+        val kept = edges.filterNotTo(ArrayList()) { (x, y, label) ->
             when (label) {
-                "put" -> if (y in covered) continue
-                "take" -> if (x in covered) continue
-                "pass" -> {
-                    if (x in before && y in after) continue
-                    if (y == pivot) incoming.remove(x)
-                    if (x == pivot) outgoing.remove(y)
-                }
+                "put" -> y in covered
+                "take" -> x in covered
+                "pass" -> x in before && y in after
+                else -> false
             }
-            kept.add(edge)
         }
-        if (pivot in incoming) outgoing.remove(pivot)
-        if (kept.size + incoming.size + outgoing.size >= edges.size) return edges
-        for (x in incoming) kept.add(IdrEdge(x, pivot, "pass"))
-        for (y in outgoing) kept.add(IdrEdge(pivot, y, "pass"))
+        if (kept.size + before.size + after.size >= edges.size) return edges
+        for (x in before) kept.add(IdrEdge(x, helper, "put"))
+        for (y in after) kept.add(IdrEdge(helper, y, "take"))
         return kept
     }
 }
