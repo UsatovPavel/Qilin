@@ -9,6 +9,7 @@ import java.util.stream.IntStream
 internal class QueryPaths(
     override val size: Int,
     storage: Lazy<Map<Int, IntArray>>,
+    private val endPresent: ((Int) -> Boolean)? = null,
     private val masks: ((Map<Int, Int>) -> MutableMap<Int, BitSet>)? = null
 ) : AbstractSet<Path<Int>>() {
     private val rows by storage
@@ -16,6 +17,9 @@ internal class QueryPaths(
     private constructor(rows: Map<Int, IntArray>) : this(
         rows.values.sumOf { it.size.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazyOf(rows)
     )
+
+    fun hasEnd(end: Int): Boolean =
+        endPresent?.invoke(end) ?: rows.values.any { it.binarySearch(end) >= 0 }
 
     fun sourceMasks(index: Map<Int, Int>): MutableMap<Int, BitSet> {
         if (masks != null) return masks.invoke(index)

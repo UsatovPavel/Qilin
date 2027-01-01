@@ -174,6 +174,9 @@ private fun runPhases(
 			onPhase?.accept(stableStats("beta", beta.graph, sources, after, beta.paths.size))
 			return finish?.invoke(beta.graph, alpha.paths, beta.paths) ?: alpha.paths.commonPaths(beta.paths)
 		}
+		if (finish != null && stable && lostOnlyFieldLeaf(alpha, beta.graph, sources, middle - after)) {
+			return finish(beta.graph, alpha.paths, beta.paths)
+		}
 		if (finish != null) savedBeta = beta.paths
 		current = beta.graph
 	}

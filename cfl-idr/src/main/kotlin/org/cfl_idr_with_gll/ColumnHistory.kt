@@ -73,10 +73,12 @@ internal class ColumnHistory(limit: Int) {
         }
         // Intermediate phases usually need only size. Expand on first read,
         // visiting ends in ascending ID order so membership can binary-search.
-        return QueryPaths(pairs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazy { rows(copies) }) {
+        return QueryPaths(pairs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), lazy { rows(copies) }, ::hasEnd) {
             columns(copies, it)
         }
     }
+
+    private fun hasEnd(end: Int): Boolean = end in last.indices && last[head(end)] != 0
 
     // Equal prefixes are immutable inside the core. Only suffix endpoints
     // are updated during propagation, starting from private clones.
