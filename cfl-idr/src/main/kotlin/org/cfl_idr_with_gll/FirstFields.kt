@@ -48,7 +48,8 @@ private class Prefixes {
         return helpers.none { it in starts }
     }
 
-    fun propagate(ids: IntArray) {
+    fun propagate(ids: IntArray, parents: ParentSupport? = null) {
+        parents?.addOuterLinks(next)
         val work = ArrayDeque<Int>()
         val queued = HashSet<Int>()
         for ((bit, id) in ids.withIndex()) {
@@ -93,7 +94,12 @@ private class Prefixes {
         return groups.entries.associate { it.value to it.key }
     }
 
-    fun answers(ids: IntArray, targets: Set<Int>, seeds: Map<Int, BitSet>, paths: QueryPaths): QueryPaths {
+    fun answers(
+        ids: IntArray,
+        targets: Set<Int>,
+        seeds: Map<Int, BitSet> = emptyMap(),
+        paths: Iterable<org.cfl_idr_with_gll.models.Path<Int>> = emptyList()
+    ): QueryPaths {
         // Freeze the groups before adding any paths through fields. A path
         // through a field is not a free prefix for another first write.
         for (id in ids) low.remove(id)
@@ -135,4 +141,27 @@ internal fun firstFields(graph: FieldGraph, starts: Set<Int>, targets: Set<Int>)
         }
     }
     return QuerySummary(prefixes.answers(ids, targets, seeds, result.paths), support)
+}
+
+// Only for the first physical beta on a subgraph of the certified input.
+// Every complete block is now an outer step. Never expose a shortcut in
+// the support passed back to alpha, or accept a half-completed transfer.
+internal fun firstParentBeta(
+    graph: FieldGraph, sources: Set<Int>, targets: Set<Int>, upper: FieldBounds
+): QuerySummary? {
+    if (graph.javaClass != InputGraph::class.java) return null
+    val width = sources.size + 2L * upper.bits
+    if (width > MAX_MASK_BITS / graph.vertices.size.coerceAtLeast(1)) return null
+    val prefixes = Prefixes()
+    if (!prefixes.read(graph, sources)) return null
+    val parents = ParentSupport()
+    if (!parents.certify(graph, upper, PROPOSALS)) return null
+    val ids = sources.filter { it in graph.vertices }.toIntArray()
+    prefixes.propagate(ids, parents)
+    val support = witnessGraph(graph) { emit ->
+        prefixes.recordFree(emit)
+        parents.record(prefixes.low.keys, emit)
+    }
+    val paths = prefixes.answers(ids, targets)
+    return QuerySummary(paths, support)
 }

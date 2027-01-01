@@ -114,7 +114,7 @@ private typealias Finish = (QueryGraph, QueryPaths, QueryPaths) -> Set<Path<Int>
 
 internal fun refineInterior(graph: QueryGraph, sources: Set<Int>, finish: Finish): Set<Path<Int>> =
 	runPhases(
-		pruneFieldMiddles(graph, sources), sources, graph.vertices, null,
+		graph, sources, graph.vertices, null,
 		CallBoundary.PARTIAL, defaultParser(graph), finish
 	)
 
@@ -148,7 +148,7 @@ private fun runPhases(
 	val fields = QueryPhase(sources, targets, false, boundary, onPhase)
 	val stable = graph.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL
 	var savedBeta: QueryPaths? = null
-	var current = graph
+	var current = if (finish == null) graph else fields.prepareInterior(graph)
 	while (true) {
 		val before = logicalEdgeCount(current)
 		val alpha = parse(calls, current)
@@ -228,6 +228,13 @@ internal class QueryPhase(
 	private var fieldSession: DeltaGll<Int, TerminalInputLabel>? = null
 	private var previous: BetaBindings? = null
 	private var grouped: QueryPaths? = null
+	private var bounds: FieldBounds? = null
+
+	fun prepareInterior(graph: QueryGraph): QueryGraph {
+		val (input, upper) = prepareFields(graph, sources)
+		bounds = upper
+		return input
+	}
 
 	fun confirm(alpha: QuerySummary, edges: Long): QueryPaths? {
 		grouped?.let {
@@ -242,6 +249,10 @@ internal class QueryPhase(
 	// End membership is enough to detect an empty answer only when no
 	// source can also be the destination of a nontrivial path.
 	fun round(input: QueryGraph): QuerySummary {
+		bounds?.let { upper ->
+			bounds = null
+			firstParentBeta(input, sources, targets, upper)?.let { return it }
+		}
 		if (!alpha || onPhase != null || boundary != CallBoundary.PARTIAL) return parse(input)
 		if (input.javaClass != InputGraph::class.java) return parse(input)
 		if (input.edges.values.any { edges -> edges.any { it.targetVertex in sources } }) return parse(input)
