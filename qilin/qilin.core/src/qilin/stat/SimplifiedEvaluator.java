@@ -50,6 +50,7 @@ import java.util.Iterator;
 import java.util.Set;
 
 public class SimplifiedEvaluator implements IEvaluator {
+    private static final String GLOBAL_ALIAS = "#globalAlias_incstst:";
     protected final PTA pta;
     protected final Exporter exporter;
     protected Stopwatch stopwatch;
@@ -66,6 +67,18 @@ public class SimplifiedEvaluator implements IEvaluator {
 
     @Override
     public void end() {
+        finish(true);
+    }
+
+    /**
+     * Keep the shared scans, but skip the independent alias scan unless the
+     * client requests its metric or the exporter needs a complete report.
+     */
+    public void endForMetrics(Collection<String> requested) {
+        finish(requested.contains(GLOBAL_ALIAS) || exporter.writesStatisticsFile());
+    }
+
+    private void finish(boolean includeAliases) {
         stopwatch.stop();
         exporter.collectMetric("Time (sec):", String.valueOf(((double) stopwatch.elapsed())));
         exporter.collectMetric("#Reachable Method (CI):", String.valueOf(pta.getNakedReachableMethods().size() - 1));
@@ -125,11 +138,13 @@ public class SimplifiedEvaluator implements IEvaluator {
                 }
             }
         }
-        AliasStat aliasStat = new AliasStat(pta);
-        aliasStat.aliasesProcessing();
         exporter.collectMetric("#May Fail Cast (Total):", String.valueOf(totalCastsMayFail));
         exporter.collectMetric("#Virtual Call Site(Polymorphic):", String.valueOf(totalPolyCalls));
-        exporter.collectMetric("#globalAlias_incstst:", String.valueOf(aliasStat.getGlobalAliasesIncludingStSt()));
+        if (includeAliases) {
+            AliasStat aliasStat = new AliasStat(pta);
+            aliasStat.aliasesProcessing();
+            exporter.collectMetric(GLOBAL_ALIAS, String.valueOf(aliasStat.getGlobalAliasesIncludingStSt()));
+        }
         ptsStat();
     }
 
