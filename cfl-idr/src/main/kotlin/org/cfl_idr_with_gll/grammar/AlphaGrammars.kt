@@ -189,9 +189,22 @@ internal fun dyckAlphaGrammarKParity(
 				val partial = states("P")
 				val call = if (boundary == CallBoundary.PARTIAL) site("Call", true) else null
 				val suffix = if (call != null) states("Q") else emptyList()
+				// Only the final D of P or Q may end a segment. A transfer starts
+				// a fresh P0. Share the reads at each put target across callers.
+				val join = if (call != null && labels.transfer) {
+					val reads = Nt().also { initNtReflectively(grammar, it, "J") }
+					reads /= Term("take") * partial[0]
+					reads
+				} else {
+					null
+				}
 				for (mask in partial.indices) {
-					var rule: Regexp = Smap.getValue(mask)
-					var tail: Regexp = Smap.getValue(mask)
+					val end = Smap.getValue(mask)
+					var rule: Regexp = end
+					if (join != null) {
+						rule = end or (end * Term("pass") * partial[0]) or (end * Term("put") * join)
+					}
+					var tail: Regexp = rule
 					for (prefix in partial.indices) {
 						val balanced = Smap.getValue(prefix)
 						val rest = mask xor prefix
@@ -213,7 +226,7 @@ internal fun dyckAlphaGrammarKParity(
 					if (call != null) suffix[mask] /= tail
 					partial[mask] /= rule
 				}
-				S /= labels.startRule(partial[0], S)
+				S /= if (join == null) labels.startRule(partial[0], S) else partial[0]
 			} else {
 				S /= labels.startRule(Smap.getValue(0), S)
 			}

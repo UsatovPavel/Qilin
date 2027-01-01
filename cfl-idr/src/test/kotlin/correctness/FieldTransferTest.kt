@@ -122,4 +122,33 @@ class FieldTransferTest {
 			assertEquals(true, "2 pass 9" in support && "3 pass 9" in support)
 		}
 	}
+
+	@Test
+	fun pendingCallsFinishTheCurrentFieldMaskBeforeTransfer() {
+		checkPath(true, "ob--f", "op--a", "cb--f", "put", "take", "cp--b", "pass")
+		checkPath(true, "ob--f", "op--a", "reset", "cb--f", "pass", "cp--b")
+		checkPath(false, "ob--f", "op--a", "put", "take", "cb--f", "cp--b")
+	}
+
+	@Test
+	fun sharedReadKeepsBothWritesUntilOneDisappears() {
+		val phase = QueryPhase(setOf(0), setOf(6), true, CallBoundary.PARTIAL, null)
+		for (writers in listOf(listOf(1, 2), listOf(2), emptyList())) {
+			val graph = chain("op--a").apply {
+				for (i in 2..6) addVertex(i)
+				addEdge(0, TerminalInputLabel(Term("op--b")), 2)
+				for (i in writers) addEdge(i, TerminalInputLabel(Term("put")), 3)
+				addEdge(1, TerminalInputLabel(Term("put")), 4)
+				addEdge(3, TerminalInputLabel(Term("take")), 5)
+				addEdge(5, TerminalInputLabel(Term("cp--c")), 6)
+			}
+			val result = phase.round(graph)
+			assertEquals(writers.isNotEmpty(), Path(0, 6) in result.paths)
+			val support = result.graph
+			for (i in 1..2) {
+				assertEquals(i in writers, support.getEdges(i).any { it.targetVertex == 3 })
+			}
+			assertEquals(false, support.getEdges(1).any { it.targetVertex == 4 })
+		}
+	}
 }
