@@ -113,7 +113,10 @@ private fun defaultParser(graph: QueryGraph): (QueryPhase, QueryGraph) -> QueryS
 private typealias Finish = (QueryGraph, QueryPaths, QueryPaths) -> Set<Path<Int>>
 
 internal fun refineInterior(graph: QueryGraph, sources: Set<Int>, finish: Finish): Set<Path<Int>> =
-	runPhases(graph, sources, graph.vertices, null, CallBoundary.PARTIAL, defaultParser(graph), finish)
+	runPhases(
+		pruneFieldMiddles(graph, sources), sources, graph.vertices, null,
+		CallBoundary.PARTIAL, defaultParser(graph), finish
+	)
 
 internal fun refineQueries(
 	graph: QueryGraph,
