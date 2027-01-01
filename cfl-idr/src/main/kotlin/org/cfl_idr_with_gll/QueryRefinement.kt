@@ -225,6 +225,7 @@ internal class QueryPhase(
 	private val onPhase: Consumer<QueryPhaseStats>?
 ) {
 	private var parser: QueryParser? = null
+	private var alphabet: Int? = null
 	private var fieldSession: DeltaGll<Int, TerminalInputLabel>? = null
 	private var previous: BetaBindings? = null
 	private var grouped: QueryPaths? = null
@@ -282,29 +283,36 @@ internal class QueryPhase(
 			}
 		}
 		starts.forEach(graph::addStartVertex)
-		val active = parser ?: run {
-			buildParser(calls, fields, partialLabels(graph)).also { parser = it }
-		}
 		val copies = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			NeutralCopies.create(graph, starts, !alpha, targets)
 		} else {
 			null
 		}
-		val parsed = copies?.graph ?: graph
+		val physical = copies?.graph ?: graph
 		val groups = if (input.javaClass == InputGraph::class.java && boundary == CallBoundary.PARTIAL) {
 			equivalentStarts(graph, starts)
 		} else {
 			emptyMap()
 		}
-		for (duplicates in groups.values) parsed.startVertices.removeAll(duplicates)
+		for (duplicates in groups.values) physical.startVertices.removeAll(duplicates)
+		val roles = if (union) ArgumentRoles.create(physical, dense = false) else null
+		val parsed = roles?.graph ?: physical
+		val width = roles?.alphabet
+		if (width != alphabet && (width == null || width > (alphabet ?: 0))) parser = null
+		val active = parser ?: run {
+			alphabet = width
+			val sites = if (width == null) calls else List(width) { it.toString() }
+			buildParser(sites, fields, partialLabels(graph)).also { parser = it }
+		}
 
 		val answers = copies?.answers(targets) ?: QueryAnswers(targets)
 		var view: DeltaGll.PairView<Int>? = null
 		fun visit(emit: (Int, ITerminal, Int) -> Unit) {
+			val restore = roles?.expand(emit) ?: emit
 			if (union && active is PartialParser) {
-				view = active.session.parseUnion(parsed, answers::accept, emit)
+				view = active.session.parseUnion(parsed, answers::accept, restore)
 			}
-			if (view == null) active.parse(parsed, answers::add, emit)
+			if (view == null) active.parse(parsed, answers::add, restore)
 		}
 		val witnesses = witnessGraph(graph) { record ->
 			val emit: (Int, org.ucfs.rsm.symbol.ITerminal, Int) -> Unit = { from, label, to ->
