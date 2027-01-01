@@ -35,8 +35,10 @@ import soot.util.queue.QueueReader;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class AliasStat implements AbstractStat {
@@ -53,6 +55,7 @@ public class AliasStat implements AbstractStat {
     private Pair<Integer, Integer> recordAndComputeIntraAliases(Set<SootMethod> reachableMethods) {
         int intraAlias = 0;
         int intraAlias_incstst = 0;
+        Function<LocalVarNode, PointsToSet> lookup = this::pointsTo;
         for (SootMethod m : reachableMethods) {
             Map<SparkField, Map<Boolean, Set<LocalVarNode>>> localMap = new HashMap<>();
             MethodPAG srcmpag = pta.getPag().getMethodPAG(m);
@@ -87,8 +90,8 @@ public class AliasStat implements AbstractStat {
             for (Map<Boolean, Set<LocalVarNode>> subMap : localMap.values()) {
                 Set<LocalVarNode> storeSet = subMap.getOrDefault(true, Collections.emptySet());
                 Set<LocalVarNode> loadSet = subMap.getOrDefault(false, Collections.emptySet());
-                int stld = checkAlias(storeSet, loadSet, assignMap) + checkAlias(loadSet, storeSet, assignMap);
-                int stst = checkAlias(storeSet, storeSet, assignMap);
+                int stld = checkAlias(storeSet, loadSet, lookup) + checkAlias(loadSet, storeSet, lookup);
+                int stst = checkAlias(storeSet, storeSet, lookup);
                 methodAlias += stld;
                 methodAlias_incstst += stld + stst;
             }
@@ -102,28 +105,33 @@ public class AliasStat implements AbstractStat {
     private Pair<Integer, Integer> computeInterAliases() {
         int globalAlias = 0;
         int globalAlias_incstst = 0;
+        Function<LocalVarNode, PointsToSet> read = this::pointsTo;
         for (Map<Boolean, Set<LocalVarNode>> subMap : globalMap.values()) {
+            // The PTA is stable during these three scans. Drop the unions before the next field.
+            Map<LocalVarNode, PointsToSet> unions = new IdentityHashMap<>();
+            Function<LocalVarNode, PointsToSet> lookup = node -> unions.computeIfAbsent(node, read);
             Set<LocalVarNode> storeSet = subMap.getOrDefault(true, Collections.emptySet());
             Set<LocalVarNode> loadSet = subMap.getOrDefault(false, Collections.emptySet());
-            int stld = checkAlias(storeSet, loadSet, assignMap) + checkAlias(loadSet, storeSet, assignMap);
-            int stst = checkAlias(storeSet, storeSet, assignMap);
+            int stld = checkAlias(storeSet, loadSet, lookup) + checkAlias(loadSet, storeSet, lookup);
+            int stst = checkAlias(storeSet, storeSet, lookup);
             globalAlias += stld;
             globalAlias_incstst += stld + stst;
         }
         return new Pair<>(globalAlias, globalAlias_incstst);
     }
 
-    private int checkAlias(Set<LocalVarNode> set1, Set<LocalVarNode> set2, Map<LocalVarNode, Set<LocalVarNode>> exclMap) {
+    private int checkAlias(Set<LocalVarNode> set1, Set<LocalVarNode> set2,
+                           Function<LocalVarNode, PointsToSet> lookup) {
         int num = 0;
         for (LocalVarNode l1 : set1) {
-            Set<LocalVarNode> exclSet = exclMap.getOrDefault(l1, Collections.emptySet());
+            Set<LocalVarNode> exclSet = assignMap.getOrDefault(l1, Collections.emptySet());
             int l1Hashcode = l1.hashCode();
             for (LocalVarNode l2 : set2) {
                 int l2Hashcode = l2.hashCode();
                 if (l2Hashcode <= l1Hashcode || exclSet.contains(l2)) {
                     continue;
                 }
-                if (checkAlias(l1, l2)) {
+                if (lookup.apply(l1).hasNonEmptyIntersection(lookup.apply(l2))) {
                     num++;
                 }
             }
@@ -131,10 +139,8 @@ public class AliasStat implements AbstractStat {
         return num;
     }
 
-    private boolean checkAlias(LocalVarNode l1, LocalVarNode l2) {
-        PointsToSet pts1 = pta.reachingObjects((Local) l1.getVariable());
-        PointsToSet pts2 = pta.reachingObjects((Local) l2.getVariable());
-        return pts1.hasNonEmptyIntersection(pts2);
+    private PointsToSet pointsTo(LocalVarNode base) {
+        return pta.reachingObjects((Local) base.getVariable());
     }
 
     public static <K, T, V> boolean addToMap(Map<K, Map<T, Set<V>>> m, K key1, T key2, V value) {
