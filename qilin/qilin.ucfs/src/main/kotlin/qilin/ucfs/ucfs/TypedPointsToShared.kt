@@ -32,7 +32,7 @@ object TypedPointsToShared {
 
     fun solve(tg: TypedGraph, startVars: Collection<Int> = tg.base.graph.varIds(), reduce: Boolean = false, reachOnly: Boolean = false): TypedPointsToResult {
         if (reduce) {
-            val (g2, rep) = tg.reduced()
+            val (g2, rep) = if (reachOnly) tg.reducedForReachability() else tg.reduced()
             val result = solve(g2, startVars.map { rep[it] }.distinct(), reduce = false, reachOnly = reachOnly)
             val expanded = HashMap<Int, Set<Int>>()
             for (v in startVars) result.pointsTo[rep[v]]?.let { expanded[v] = it }

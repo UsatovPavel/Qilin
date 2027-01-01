@@ -280,7 +280,31 @@ class TypedGraph private constructor(
         }
         for (v in 0 until n) if (find(v) == v && isVar(v) && inCount[v] == 1 && inPlain[v] >= 0) rep[v] = inPlain[v]
         for (v in 0 until n) find(v)
-        // rewrite edges
+        return rewrite(rep)
+    }
+
+    // On a finished graph, equal incoming equations give the same PT row in the
+    // least fixed point. Only reachability can discard the distinct derivations.
+    internal fun reducedForReachability(): Pair<TypedGraph, IntArray> {
+        val (graph, rep) = reduced()
+        val inputs = arrayOfNulls<MutableSet<TEdge>>(vertexCount)
+        for (edge in graph.edges) {
+            // A store defines the field, not the points-to set of the base.
+            if (edge.kind == L.STORE) continue
+            val row = inputs[edge.dst] ?: HashSet<TEdge>().also { inputs[edge.dst] = it }
+            // Gate IDs intern complete masks. ALLOC keeps the exact object ID.
+            row.add(edge.copy(dst = -1))
+        }
+        val first = HashMap<Set<TEdge>, Int>()
+        val canonical = IntArray(vertexCount) { v ->
+            if (rep[v] != v || isAlloc(v)) v
+            else first.getOrPut(inputs[v].orEmpty()) { v }
+        }
+        for (v in rep.indices) rep[v] = canonical[rep[v]]
+        return graph.rewrite(rep)
+    }
+
+    private fun rewrite(rep: IntArray): Pair<TypedGraph, IntArray> {
         val out = LinkedHashSet<TEdge>()
         for (e in edges) {
             val s = rep[e.src]; val d = rep[e.dst]

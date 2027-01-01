@@ -94,6 +94,28 @@ class TypedSparkTest {
     }
 
     @Test
+    fun reducedReachabilityExpandsAllOriginalVariables() {
+        var saved = 0
+        for (mc in PROGRAMS) {
+            val pta = QilinSession.runSpark(mc)
+            val pag = ImportedGraph.build(pta)
+            val tg = TypedGraph.build(pta, pag)
+            val starts = pag.graph.varIds()
+            val (_, rep) = tg.reduced()
+            val oldStarts = starts.map { rep[it] }.distinct().size
+            val result = TypedPointsToShared.solve(tg, starts, reduce = true, reachOnly = true)
+            assertTrue(result.reducedStarts <= oldStarts)
+            saved += oldStarts - result.reducedStarts
+            val original = TypedPointsToShared.solve(tg, starts, reachOnly = true)
+            assertEquals(original.pointsTo, result.pointsTo, mc)
+            val spark = sparkSets(pta, pag)
+            val root = rootId(pta, pag)
+            for (v in starts) assertEquals(spark.getValue(v), result.pointsTo[v].orEmpty() - root, "$mc at $v")
+        }
+        assertTrue(saved > 0, "expected fewer queries than SCC and single-predecessor reduction")
+    }
+
+    @Test
     fun importReallyReplacesTheSets() {
         // guards against an import that silently keeps Spark's sets: importing nothing must change the metric
         val pta = QilinSession.runSpark(PROGRAMS[0])
