@@ -19,7 +19,7 @@ class PartialCallPar : ParSolver {
             graph.addEdge(from, labels.getOrPut(label) { TerminalInputLabel(Term(label)) }, to)
         }
 
-        for ((from, to, label) in transfers.edges) {
+        for ((from, to, label) in TransferStar.reduce(transfers.edges)) {
             graph.addEdge(from, labels.getOrPut(label) { TerminalInputLabel(Term(label)) }, to)
         }
 
