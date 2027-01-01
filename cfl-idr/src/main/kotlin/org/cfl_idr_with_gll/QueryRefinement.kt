@@ -295,7 +295,7 @@ internal class QueryPhase(
 			emptyMap()
 		}
 		for (duplicates in groups.values) physical.startVertices.removeAll(duplicates)
-		val roles = if (union) ArgumentRoles.create(physical, dense = false) else null
+		val roles = if (union) ArgumentRoles.create(physical, dense = true) else null
 		val parsed = roles?.graph ?: physical
 		val width = roles?.alphabet
 		if (width != alphabet && (width == null || width > (alphabet ?: 0))) parser = null
