@@ -1,6 +1,8 @@
 package qilin.ucfs.idr
 
 import java.io.File
+import qilin.core.pag.GlobalVarNode
+import soot.SootField
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,6 +32,16 @@ class LiveParTest {
         fun site(line: String) = line.substringAfter(" site=").substringBefore(" ")
         assertEquals(1, a.map(::site).intersect(b.map(::site).toSet()).size)
         assertTrue(events.any { it.startsWith("empty 0 ") && b.any { hit -> site(hit) == site(it) } })
-        assertTrue(result.answer.isNotEmpty())
+        fun types(field: String): Set<String> {
+            val position = result.graph.nodes.indices.single {
+                val node = result.graph.nodes[it] as? GlobalVarNode
+                val variable = node?.variable as? SootField
+                variable?.name == field && variable.declaringClass.name == main
+            }
+            return result.answer.getValue(position).mapTo(HashSet()) { result.graph.nodes[it].type.toString() }
+        }
+        assertEquals(setOf(main + "\$A"), types("left"))
+        assertEquals(setOf(main + "\$B"), types("right"))
+        assertEquals(setOf(main + "\$A", main + "\$B"), types("either"))
     }
 }

@@ -1,6 +1,7 @@
 package qilin.ucfs.idr
 
 import qilin.core.PTA
+import qilin.core.builder.ArrayCopies
 import qilin.core.builder.CallGraphBuilder
 import qilin.core.pag.AllocNode
 import qilin.core.pag.ContextVarNode
@@ -9,8 +10,10 @@ import qilin.core.pag.VirtualCallSite
 import qilin.core.solver.Solver
 import qilin.pta.tools.Spark
 import qilin.ucfs.QilinSession
+import qilin.ucfs.graph.EdgeKind
 import qilin.ucfs.graph.ImportedGraph
 import qilin.ucfs.results.PointsToSetsImport
+import soot.ArrayType
 import soot.MethodOrMethodContext
 import soot.SootMethod
 import soot.jimple.toolkits.callgraph.CallGraph
@@ -92,6 +95,34 @@ object LivePar {
     // Numeric export IDs can change whenever another method is loaded.
     private data class Request(val site: VirtualCallSite, val heap: AllocNode)
 
+    // A variable defined solely by a single array allocation cannot denote a
+    // different array in this snapshot. A store uses its base without defining it.
+    // Rebuild on every round, as a new call edge can invalidate this evidence.
+    private fun transfers(graph: ImportedGraph, export: IdrExport): FieldTransfers {
+        val definitions = IntArray(graph.nodes.size) { -1 }
+        for (edge in graph.edges) {
+            if (edge.kind == EdgeKind.STORE) continue
+            val obj = graph.nodes[edge.src] as? AllocNode
+            definitions[edge.dst] = if (definitions[edge.dst] == -1 && edge.kind == EdgeKind.ALLOC &&
+                obj != null && obj.type is ArrayType && !ArrayCopies.isCopy(obj)
+            ) edge.src else -2
+        }
+        // A join is safe to specialize only if every definition copies a
+        // directly allocated array. One unknown input keeps the whole fallback.
+        val joins = HashMap<Int, MutableSet<Int>?>()
+        for (edge in graph.edges) {
+            if (edge.kind == EdgeKind.STORE || definitions[edge.dst] != -2) continue
+            val obj = definitions[edge.src]
+            if (edge.kind != EdgeKind.ASSIGN || obj < 0) joins[edge.dst] = null
+            else if (edge.dst !in joins) joins[edge.dst] = linkedSetOf(obj)
+            else joins[edge.dst]?.add(obj)
+        }
+        return FieldTransfers.group(export.vertexCount, export.edges, true) { base ->
+            val allocation = definitions[base]
+            if (allocation >= 0) setOf(allocation) else joins[base]
+        }
+    }
+
     fun solve(trace: ((String) -> Unit)? = null): Result {
         val front = FrontEnd()
         val loader = Solver(front)
@@ -112,9 +143,7 @@ object LivePar {
             }
             val graph = ImportedGraph.build(front)
             val export = IdrExport.build(front, graph)
-            // Without a solved Spark PAG, empty base sets are unknown. Retain the
-            // broad transfer for each matching field, including future accesses.
-            val transfers = FieldTransfers.group(export.vertexCount, export.edges, true) { null }
+            val transfers = transfers(graph, export)
             val start = System.nanoTime()
             val raw = PartialCallPar().pointsTo(export, transfers)
             val answer = ReceiverTypes.filter(graph, raw)

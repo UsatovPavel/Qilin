@@ -23,6 +23,7 @@ public class LiveCalls {
     }
     static Object answer;
     static Product observed;
+    static Product left, right, either;
     public static void main(String[] args) {
         Maker maker = new Maker();
         Factory source = maker;
@@ -36,6 +37,21 @@ public class LiveCalls {
         answer = maker.recurse(early, true);
         Holder h = new Holder();
         h.item = late;
-        answer = h.item.value();
+        read(h);
+        arrays(early, late, args.length == 0);
+    }
+    static void read(Holder h) { answer = h.item.value(); }
+    static void arrays(Product a, Product b, boolean first) {
+        Product[] x = new Product[1];
+        Product[] y = new Product[1];
+        x[0] = a;
+        y[0] = b;
+        Product[] unknown = first ? x : y;
+        save(x[0], y[0], unknown[0]);
+    }
+    static void save(Product a, Product b, Product choice) {
+        left = a;
+        right = b;
+        either = choice;
     }
 }
