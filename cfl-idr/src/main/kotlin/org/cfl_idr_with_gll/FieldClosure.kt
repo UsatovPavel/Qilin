@@ -7,8 +7,8 @@ import org.ucfs.rsm.symbol.Term
 import java.util.BitSet
 
 private typealias Interior = InputGraph<Int, TerminalInputLabel>
-private const val PROPOSALS = 3
-private const val MAX_MASK_BITS = 1_000_000_000L
+internal const val PROPOSALS = 3
+internal const val MAX_MASK_BITS = 1_000_000_000L
 
 private class Middle {
     val previous = ArrayList<Middle>()
@@ -132,6 +132,12 @@ private class Middles {
         return false
     }
 
+    fun bounds() = FieldBounds(
+        fields.mapValues { (_, sites) -> sites.opens.mapValues { it.value.matches } },
+        fields.mapValues { it.value.closes },
+        exits.size
+    )
+
     private fun keep(u: Int, label: String, v: Int): Boolean = when {
         label.startsWith("ob--") -> !fields.getValue(label.substringAfter("--")).opens.getValue(v).matches.isEmpty
         label.startsWith("cb--") -> accepted[fields.getValue(label.substringAfter("--")).closes.getValue(u)]
@@ -170,8 +176,16 @@ internal fun pruneFieldMiddles(
     sources: Set<Int>,
     levels: Int = PROPOSALS,
     maxBits: Long = MAX_MASK_BITS
-): Interior {
-    if (graph.javaClass != InputGraph::class.java || levels !in 0..PROPOSALS) return graph
+): Interior = prepareFields(graph, sources, levels, maxBits).first
+
+internal fun prepareFields(
+    graph: Interior,
+    sources: Set<Int>,
+    levels: Int = PROPOSALS,
+    maxBits: Long = MAX_MASK_BITS
+): Pair<Interior, FieldBounds?> {
+    if (graph.javaClass != InputGraph::class.java || levels !in 0..PROPOSALS) return graph to null
     val proof = Middles()
-    return if (proof.scan(graph) && proof.certify(levels, maxBits)) proof.restrict(graph, sources) else graph
+    if (!proof.scan(graph) || !proof.certify(levels, maxBits)) return graph to null
+    return proof.restrict(graph, sources) to proof.bounds()
 }
