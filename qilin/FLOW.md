@@ -46,3 +46,9 @@ Stage 1: must VPS agent review with some shell/bash local checks. P0/P1/P2. VPS 
 Stage 2: Codex Cloud for delegating hardware-requirement hypotheses checks.
 
 </details>
+
+## Metrics dashboard
+
+We usually benchmark each optimization on one program. To see the bigger picture, benchmark five DaCapo programs, Farmer and Agapi every day at 00:00 with a total time budget of two hours.
+
+Run the DaCapo programs at different JRE call depths. For each program and depth, report the four metrics from the paper (Call Edges, Fail Casts, Alias Pairs and Avg PTS), peak RSS and JVM wall time.
