@@ -7,6 +7,7 @@ import org.ucfs.input.ILabel
 import org.ucfs.intersection.IIntersectionEngine
 import org.ucfs.intersection.IntersectionEngine
 import org.ucfs.parser.context.Context
+import org.ucfs.parser.recognition.CompactReachabilityParser
 import org.ucfs.rsm.RsmState
 import org.ucfs.sppf.node.*
 

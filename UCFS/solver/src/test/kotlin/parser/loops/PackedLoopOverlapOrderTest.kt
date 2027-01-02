@@ -1,4 +1,4 @@
-package parser
+package parser.loops
 
 import java.util.BitSet
 import kotlin.test.assertEquals

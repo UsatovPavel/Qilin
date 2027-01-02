@@ -1,9 +1,8 @@
-package parser
+package org.ucfs.parser
 
 import org.junit.jupiter.api.Test
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
-import org.ucfs.parser.Gll
 import org.ucfs.rsm.RsmState
 import org.ucfs.rsm.symbol.Nonterminal
 import org.ucfs.rsm.symbol.Term

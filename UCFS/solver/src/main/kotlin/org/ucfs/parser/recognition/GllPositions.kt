@@ -1,4 +1,4 @@
-package org.ucfs.parser
+package org.ucfs.parser.recognition
 
 import java.util.BitSet
 

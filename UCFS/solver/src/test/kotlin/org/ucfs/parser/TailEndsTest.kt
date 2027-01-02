@@ -5,6 +5,7 @@ import org.ucfs.grammar.combinator.Grammar
 import org.ucfs.grammar.combinator.regexp.*
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
+import org.ucfs.parser.recognition.GllPositions
 import org.ucfs.rsm.symbol.Term
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

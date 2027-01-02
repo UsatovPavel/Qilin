@@ -1,4 +1,4 @@
-package org.ucfs.parser
+package org.ucfs.parser.recognition
 
 import org.ucfs.input.ILabel
 import org.ucfs.input.InputGraph
@@ -8,9 +8,6 @@ import org.ucfs.rsm.RsmState
 import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Nonterminal
 import org.ucfs.rsm.symbol.Symbol
-import org.ucfs.sppf.node.InputRange
-import org.ucfs.sppf.node.LeafSppfNode
-import org.ucfs.sppf.node.Range
 import org.ucfs.sppf.node.RangeSppfNode
 import org.ucfs.sppf.node.RsmRange
 import java.util.ArrayDeque
@@ -221,31 +218,6 @@ internal class CompactReachabilityParser<V, L : ILabel>(private val context: Con
             if (callee.callers.add(continuation)) {
                 for (end in callee.ends) resume(end, continuation.caller, continuation.returnState)
             }
-        }
-    }
-
-    private class ReachableRanges<V>(
-        private val pairs: Set<Pair<V, V>>,
-        private val rsmRange: RsmRange
-    ) : AbstractSet<RangeSppfNode<V>>() {
-        override val size: Int get() = pairs.size
-
-        override fun iterator(): Iterator<RangeSppfNode<V>> {
-            val pairsIterator = pairs.iterator()
-            return object : Iterator<RangeSppfNode<V>> {
-                override fun hasNext(): Boolean = pairsIterator.hasNext()
-
-                override fun next(): RangeSppfNode<V> {
-                    val (from, to) = pairsIterator.next()
-                    return LeafSppfNode(InputRange(from, to), rsmRange, Range)
-                }
-            }
-        }
-
-        override fun contains(element: RangeSppfNode<V>): Boolean {
-            if (element !is LeafSppfNode || element.type != Range || element.rsmRange != rsmRange) return false
-            val range = element.inputRange ?: return false
-            return (range.from to range.to) in pairs
         }
     }
 }
