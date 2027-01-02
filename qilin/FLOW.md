@@ -43,3 +43,5 @@ Stage 1: must VPS agent review with some shell/bash local checks. P0/P1/P2. VPS 
 Stage 2: Codex Cloud for delegating hardware-requirement hypotheses checks.
 
 </details>
+
+7+-2 entities in directory for all qilin.ucfs, ucfs, cfl-idr
