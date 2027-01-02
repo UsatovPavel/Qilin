@@ -1,9 +1,9 @@
-package correctness
+package correctness.fields
 
 import org.cfl_idr_with_gll.CallBoundary
 import org.cfl_idr_with_gll.QueryPhase
-import org.cfl_idr_with_gll.firstParentBeta
-import org.cfl_idr_with_gll.prepareFields
+import org.cfl_idr_with_gll.refinement.fields.firstParentBeta
+import org.cfl_idr_with_gll.refinement.fields.prepareFields
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term

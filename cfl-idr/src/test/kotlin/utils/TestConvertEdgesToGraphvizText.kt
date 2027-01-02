@@ -1,5 +1,5 @@
 import org.junit.jupiter.api.Test
-import org.cfl_idr_with_gll.convertEdgesToGraphvizText
+import org.cfl_idr_with_gll.graph.convertEdgesToGraphvizText
 import java.io.File
 import kotlin.test.assertEquals
 

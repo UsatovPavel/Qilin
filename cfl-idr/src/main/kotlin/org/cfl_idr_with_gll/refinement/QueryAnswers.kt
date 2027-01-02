@@ -1,4 +1,4 @@
-package org.cfl_idr_with_gll
+package org.cfl_idr_with_gll.refinement
 
 import org.ucfs.parser.DeltaGll
 

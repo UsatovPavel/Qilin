@@ -1,11 +1,11 @@
-package correctness
+package correctness.queries
 
-import org.cfl_idr_with_gll.QueryPaths
+import org.cfl_idr_with_gll.refinement.QueryPaths
 import org.cfl_idr_with_gll.sourcesByTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
 
 class QueryTransposeTest {
     private fun dense() = QueryPaths.Builder().apply {

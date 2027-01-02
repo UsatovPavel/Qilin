@@ -1,7 +1,8 @@
-package correctness
+package correctness.fields
 
 import org.cfl_idr_with_gll.*
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.refinement.fields.firstFields
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term

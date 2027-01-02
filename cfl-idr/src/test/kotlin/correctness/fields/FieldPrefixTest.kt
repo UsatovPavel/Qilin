@@ -1,10 +1,10 @@
-package correctness
+package correctness.fields
 
 import org.cfl_idr_with_gll.CallBoundary
 import org.cfl_idr_with_gll.QueryPhase
-import org.cfl_idr_with_gll.fieldPrefixes
 import org.cfl_idr_with_gll.getQueryMRWithPartialCalls
 import org.cfl_idr_with_gll.refineQueries
+import org.cfl_idr_with_gll.refinement.fields.fieldPrefixes
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term

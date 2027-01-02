@@ -1,4 +1,4 @@
-package correctness
+package correctness.queries
 
 import org.cfl_idr_with_gll.*
 import org.ucfs.input.CallLoopInputGraph

@@ -1,8 +1,8 @@
-package correctness
+package correctness.queries
 
-import org.cfl_idr_with_gll.ColumnHistory
-import org.cfl_idr_with_gll.QueryPaths
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.refinement.ColumnHistory
+import org.cfl_idr_with_gll.refinement.QueryPaths
 import org.cfl_idr_with_gll.sourcesByTarget
 import kotlin.random.Random
 import kotlin.test.Test

@@ -1,4 +1,4 @@
-package correctness
+package correctness.fields
 
 import org.cfl_idr_with_gll.CallBoundary
 import org.cfl_idr_with_gll.QueryPhase

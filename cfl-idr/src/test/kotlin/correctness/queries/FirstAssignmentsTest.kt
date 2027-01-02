@@ -1,9 +1,9 @@
-package correctness
+package correctness.queries
 
 import org.cfl_idr_with_gll.CallBoundary
-import org.cfl_idr_with_gll.NeutralCopies
 import org.cfl_idr_with_gll.QueryPhase
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.refinement.NeutralCopies
 import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel

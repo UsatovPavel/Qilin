@@ -1,9 +1,13 @@
-package correctness
+package correctness.queries
 
 import org.cfl_idr_with_gll.*
 import org.cfl_idr_with_gll.grammar.*
 import org.cfl_idr_with_gll.graph.parseDyckComponent
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.refinement.NeutralCopies
+import org.cfl_idr_with_gll.refinement.QueryPaths
+import org.cfl_idr_with_gll.refinement.extractNonTrivialPaths
+import org.cfl_idr_with_gll.refinement.extractWitnessGraph
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph

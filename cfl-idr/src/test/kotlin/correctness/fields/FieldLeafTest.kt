@@ -1,12 +1,12 @@
-package correctness
+package correctness.fields
 
 import org.cfl_idr_with_gll.CallBoundary
-import org.cfl_idr_with_gll.ColumnHistory
-import org.cfl_idr_with_gll.QueryPaths
 import org.cfl_idr_with_gll.QueryPhase
 import org.cfl_idr_with_gll.QuerySummary
-import org.cfl_idr_with_gll.lostOnlyFieldLeaf
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.refinement.ColumnHistory
+import org.cfl_idr_with_gll.refinement.QueryPaths
+import org.cfl_idr_with_gll.refinement.fields.lostOnlyFieldLeaf
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term

@@ -1,4 +1,4 @@
-package org.cfl_idr_with_gll
+package org.cfl_idr_with_gll.refinement.fields
 
 import org.cfl_idr_with_gll.grammar.isTransfer
 import org.cfl_idr_with_gll.models.SppfEdge

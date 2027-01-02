@@ -1,5 +1,7 @@
 package org.cfl_idr_with_gll
 
+import org.cfl_idr_with_gll.graph.convertEdgesToGraphvizText
+import org.cfl_idr_with_gll.graph.isGraphvizFormat
 import org.cfl_idr_with_gll.graph.removeValueflowUnreachable
 import org.ucfs.input.DotParser
 import java.io.File

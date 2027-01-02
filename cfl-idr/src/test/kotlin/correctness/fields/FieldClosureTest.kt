@@ -1,8 +1,8 @@
-package correctness
+package correctness.fields
 
 import org.cfl_idr_with_gll.CallBoundary
 import org.cfl_idr_with_gll.QueryPhase
-import org.cfl_idr_with_gll.pruneFieldMiddles
+import org.cfl_idr_with_gll.refinement.fields.pruneFieldMiddles
 import org.ucfs.input.CallLoopInputGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel

@@ -1,6 +1,7 @@
-package org.cfl_idr_with_gll
+package org.cfl_idr_with_gll.refinement
 
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.refineInterior
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term

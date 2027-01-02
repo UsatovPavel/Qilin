@@ -1,6 +1,11 @@
-package org.cfl_idr_with_gll
+package org.cfl_idr_with_gll.refinement.fields
 
+import org.cfl_idr_with_gll.CallBoundary
+import org.cfl_idr_with_gll.QueryPhase
+import org.cfl_idr_with_gll.QuerySummary
 import org.cfl_idr_with_gll.models.SppfEdge
+import org.cfl_idr_with_gll.refinement.QueryPaths
+import org.cfl_idr_with_gll.refinement.witnessGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
 import org.ucfs.rsm.symbol.Term

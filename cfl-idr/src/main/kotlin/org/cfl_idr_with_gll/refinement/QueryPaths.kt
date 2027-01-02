@@ -1,6 +1,7 @@
-package org.cfl_idr_with_gll
+package org.cfl_idr_with_gll.refinement
 
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.transposeRows
 import org.ucfs.parser.DeltaGll
 import java.util.BitSet
 import java.util.stream.IntStream

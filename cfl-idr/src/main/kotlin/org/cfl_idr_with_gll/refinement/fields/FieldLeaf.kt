@@ -1,5 +1,6 @@
-package org.cfl_idr_with_gll
+package org.cfl_idr_with_gll.refinement.fields
 
+import org.cfl_idr_with_gll.QuerySummary
 import org.cfl_idr_with_gll.terminal.DefaultTerminalFormat
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
