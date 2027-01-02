@@ -288,14 +288,9 @@ public class Exporter {
         }
     }
 
-    boolean writesStatisticsFile() {
-        var output = CoreConfig.v().getOutConfig();
-        return output.dumpStats || output.dumpSimpleStats;
-    }
-
     public String report() {
         String tmp = report.toString();
-        if (writesStatisticsFile()) {
+        if (CoreConfig.v().getOutConfig().dumpStats || CoreConfig.v().getOutConfig().dumpSimpleStats) {
             String statistics = "Statistics.txt";
             String finalPath = getFilePath(statistics);
             Util.writeToFile(finalPath, tmp);

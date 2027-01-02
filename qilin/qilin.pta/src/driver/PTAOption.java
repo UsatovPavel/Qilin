@@ -68,8 +68,6 @@ public class PTAOption extends Options {
         addOption(null, "exclude", "packages", "Exclude selected packages. (delimiting symbol: semicolon ';')");
         addOption(null, "jre", "dir",
                 "The directory containing the version of JRE to be used for whole program analysis");
-        addOption(null, "prototypeallocations",
-                "Model direct getClass().newInstance() calls within the loaded application hierarchy");
         addOption("reflog", "reflectionlog", "file",
                 "The reflection log file for the application for resolving reflective call sites");
         addOption("main", "mainclass", "class name",
@@ -184,7 +182,6 @@ public class PTAOption extends Options {
         if (cmd.hasOption("exclude")) {
             PTAConfig.v().getAppConfig().EXCLUDE = parsePackages(cmd.getOptionValue("exclude"));
         }
-        PTAConfig.v().getAppConfig().PROTOTYPE_ALLOCATIONS = cmd.hasOption("prototypeallocations");
         if (cmd.hasOption("reflectionlog")) {
             PTAConfig.v().getAppConfig().REFLECTION_LOG = cmd.getOptionValue("reflectionlog");
         }

@@ -1,7 +1,6 @@
 package qilin.ucfs.idr
 
 import qilin.core.PTA
-import qilin.core.builder.ArrayCopies
 import qilin.util.PTAUtils
 import qilin.ucfs.idr.IdrExport.IdrEdge
 
@@ -26,9 +25,7 @@ class FieldTransfers private constructor(val helpers: Int, val edges: List<IdrEd
                     val objects = pta.reachingObjects(pag.nodes[base]).toCIPointsToSet().toCollection()
                     val ids = objects.filterNot { PTAUtils.isEmptyArray(it) }.mapTo(HashSet()) { pag.idOf(it) }
                     // Null means unknown. A known zero-length array has no elements.
-                    // A modeled copy can be the first known object of a base that
-                    // also receives an unknown reflective result. Keep its old fallback.
-                    cache[base] = if (objects.isEmpty() || -1 in ids || objects.any(ArrayCopies::isCopy)) null else ids
+                    cache[base] = if (objects.isEmpty() || -1 in ids) null else ids
                 }
                 cache[base]
             }

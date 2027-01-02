@@ -110,7 +110,6 @@ public class Solver extends Propagator {
                 }
                 // Step 2: Resolving Indirect Constraints.
                 handleStoreAndLoadOnBase(mSrc);
-                cgb.getArrayCopies().propagate(mSrc, newset);
                 // Step 3: Collecting New Constraints.
                 Collection<VirtualCallSite> sites = cgb.callSitesLookUp(mSrc);
                 for (VirtualCallSite site : sites) {
