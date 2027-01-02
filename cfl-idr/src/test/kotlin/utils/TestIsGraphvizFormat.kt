@@ -1,6 +1,6 @@
 package utils
 
-import org.cfl_idr_with_gll.isGraphvizFormat
+import org.cfl_idr_with_gll.graph.isGraphvizFormat
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.test.assertEquals

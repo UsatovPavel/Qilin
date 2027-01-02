@@ -66,10 +66,6 @@ import soot.jimple.ThisRef;
 import soot.jimple.ThrowStmt;
 import soot.jimple.internal.JNewArrayExpr;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 /**
  * @author Ondrej Lhotak
  */
@@ -112,7 +108,7 @@ public class MethodNodeFactory {
         } else if (v instanceof ThisRef) {
             return caseThis();
         } else if (v instanceof NewMultiArrayExpr nmae) {
-            return caseNewMultiArrayExpr(nmae, null);
+            return caseNewMultiArrayExpr(nmae);
         }
         System.out.println(v + ";;" + v.getClass());
         return null;
@@ -185,7 +181,7 @@ public class MethodNodeFactory {
                     throw new RuntimeException("Type mismatch in assignment (rhs not a RefLikeType) " + as
                             + " in method " + method.getSignature());
                 Node dest = getNode(l);
-                Node src = r instanceof NewMultiArrayExpr array ? caseNewMultiArrayExpr(array, as) : getNode(r);
+                Node src = getNode(r);
                 mpag.addInternalEdge(src, dest);
             }
 
@@ -237,29 +233,14 @@ public class MethodNodeFactory {
                 pag.makeLocalVarNode(ifr.getBase(), ifr.getBase().getType(), method), sf);
     }
 
-    /** The generated allocation expressions also identify the synthetic locals in this PAG. */
-    public record MultiArraySite(AssignStmt statement, List<AllocNode> levels) {}
-    private List<MultiArraySite> multiArrays;
-
-    public List<MultiArraySite> multiArrays() {
-        return multiArrays == null ? List.of() : Collections.unmodifiableList(multiArrays);
-    }
-
-    private VarNode caseNewMultiArrayExpr(NewMultiArrayExpr nmae, AssignStmt statement) {
-        List<AllocNode> levels = new ArrayList<>();
+    private VarNode caseNewMultiArrayExpr(NewMultiArrayExpr nmae) {
         ArrayType type = (ArrayType) nmae.getType();
         int pos = 0;
         AllocNode prevAn = pag.makeAllocNode(new JNewArrayExpr(type, nmae.getSize(pos)), type, method);
         VarNode prevVn = pag.makeLocalVarNode(prevAn.getNewExpr(), prevAn.getType(), method);
         mpag.addInternalEdge(prevAn, prevVn); // new
-        levels.add(prevAn);
         VarNode ret = prevVn;
-        // A multianewarray instruction allocates only dimensions with a size operand.
-        // Detached expressions and methods without an active source body keep the old expansion.
-        boolean fromBody = statement != null && statement.getRightOp() == nmae
-                && method.isConcrete() && method.hasActiveBody() && method.getActiveBody() == mpag.body
-                && mpag.body.getUnits().contains(statement);
-        while (!fromBody || pos + 1 < nmae.getSizeCount()) {
+        while (true) {
             Type t = type.getElementType();
             if (!(t instanceof ArrayType)) {
                 break;
@@ -276,12 +257,7 @@ public class MethodNodeFactory {
             VarNode vn = pag.makeLocalVarNode(an.getNewExpr(), an.getType(), method);
             mpag.addInternalEdge(an, vn); // new
             mpag.addInternalEdge(vn, pag.makeFieldRefNode(prevVn, ArrayElement.v())); // store
-            levels.add(an);
             prevVn = vn;
-        }
-        if (statement != null) {
-            if (multiArrays == null) multiArrays = new ArrayList<>();
-            multiArrays.add(new MultiArraySite(statement, List.copyOf(levels)));
         }
         return ret;
     }

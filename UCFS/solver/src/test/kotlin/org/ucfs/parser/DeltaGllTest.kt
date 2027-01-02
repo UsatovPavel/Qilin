@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test
 import org.ucfs.input.Edge
 import org.ucfs.input.InputGraph
 import org.ucfs.input.TerminalInputLabel
+import org.ucfs.parser.recognition.GllPositions
 import org.ucfs.rsm.RsmState
 import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Nonterminal

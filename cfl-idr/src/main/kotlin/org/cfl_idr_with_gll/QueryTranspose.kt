@@ -1,6 +1,8 @@
 package org.cfl_idr_with_gll
 
 import org.cfl_idr_with_gll.models.Path
+import org.cfl_idr_with_gll.refinement.OuterPaths
+import org.cfl_idr_with_gll.refinement.QueryPaths
 import java.util.Collections
 
 /** Invert a completed answer, omitting unreachable targets. */

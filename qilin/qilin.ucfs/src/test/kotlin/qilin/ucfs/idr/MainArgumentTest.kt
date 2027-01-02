@@ -4,8 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.test.assertNotSame
+import kotlin.test.assertTrue
 import kotlin.test.assertSame
 import qilin.core.PTAScene
 import qilin.ucfs.QilinSession
@@ -23,23 +23,23 @@ class MainArgumentTest {
         CorePagTest.setUp()
         fun argument() = PTAScene.v().fakeMainMethod.activeBody.units
             .filterIsInstance<AssignStmt>().map { it.rightOp }.filterIsInstance<NewArrayExpr>().single()
-        val spark = MultiArrayOrigins(QilinSession.runSpark(CorePagTest.FS1))
+        val spark = assertNotNull(MainArgument.capture(QilinSession.runSpark(CorePagTest.FS1)))
         val first = argument()
-        val oracle = MultiArrayOrigins(QilinSession.runPattern("s-2c"))
+        val oracle = assertNotNull(MainArgument.capture(QilinSession.runPattern("s-2c")))
         val second = argument()
         assertNotSame(first, second)
-        assertFalse(second in oracle.match(spark))
-        assertSame(first, oracle.matchAllocations(spark)[second])
-        assertSame(second, spark.matchAllocations(oracle)[first])
+        assertSame(first, spark.expression)
+        assertSame(second, oracle.expression)
+        assertTrue(oracle.sameOrigin(spark))
     }
 
     @Test
     fun rejectOtherEntriesAndChangedSyntheticArguments() {
         CorePagTest.setUp()
-        val first = MultiArrayOrigins(QilinSession.runSpark(CorePagTest.FS1))
+        val first = assertNotNull(MainArgument.capture(QilinSession.runSpark(CorePagTest.FS1)))
         val pta = QilinSession.runSpark("qilin.microben.core.array.MultiArraySimple")
-        val second = MultiArrayOrigins(pta)
-        assertTrue(first.matchAllocations(second).isEmpty())
+        val second = assertNotNull(MainArgument.capture(pta))
+        assertFalse(first.sameOrigin(second))
         val units = PTAScene.v().fakeMainMethod.activeBody.units
         val call = units.last.clone() as soot.Unit
         units.add(call)

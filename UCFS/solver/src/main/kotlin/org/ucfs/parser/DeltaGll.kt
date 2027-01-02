@@ -6,6 +6,8 @@ import org.ucfs.input.ILabel
 import org.ucfs.input.ITerminalIndexedInputGraph
 import org.ucfs.input.InputGraph
 import org.ucfs.intersection.IndexedTerminalEdges
+import org.ucfs.parser.recognition.GllPositions
+import org.ucfs.parser.recognition.tailRules
 import org.ucfs.rsm.RsmState
 import org.ucfs.rsm.symbol.ITerminal
 import org.ucfs.rsm.symbol.Nonterminal

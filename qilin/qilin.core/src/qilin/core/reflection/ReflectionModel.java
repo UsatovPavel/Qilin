@@ -18,7 +18,6 @@
 
 package qilin.core.reflection;
 
-import qilin.CoreConfig;
 import qilin.core.PTAScene;
 import qilin.util.DataFactory;
 import qilin.util.PTAUtils;
@@ -84,9 +83,6 @@ public abstract class ReflectionModel {
             if (s.containsInvokeExpr()) {
                 newUnits.put(u, transform(body, s));
             }
-        }
-        if (CoreConfig.v().getAppConfig().PROTOTYPE_ALLOCATIONS) {
-            PrototypeAllocations.augment(body, newUnits, sigClassNewInstance);
         }
         for (Unit unit : newUnits.keySet()) {
             units.insertAfter(newUnits.get(unit), unit);

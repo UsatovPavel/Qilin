@@ -8,7 +8,7 @@ import qilin.ucfs.idr.FieldTransfers
 import qilin.ucfs.idr.IdrExport
 import qilin.ucfs.idr.IdrRun
 import qilin.ucfs.idr.ParSolver
-import qilin.ucfs.idr.MultiArrayOrigins
+import qilin.ucfs.idr.MainArgument
 import qilin.ucfs.idr.ReceiverTypes
 import java.util.ServiceLoader
 import qilin.ucfs.ucfs.RSM_Provider
@@ -136,8 +136,8 @@ fun main(args: Array<String>) {
     val sparkMetrics = if (metrics) phase("sparkMetrics") { PointsToSetsImport.qilinMetrics(pta) } else emptyMap()
     // Spark's sets are read once, before anything is imported into Qilin's PAG: every later comparison uses this snapshot
     // (reading reachingObjects after an import would compare a result with itself)
-    // Injection clears the PAG context map, so snapshot synthetic levels before importing any results.
-    val sparkArrayOrigins = if (csOracle) MultiArrayOrigins(pta) else null
+    // FakeMain is regenerated when Qilin resets the scene for the oracle.
+    val sparkArgument = if (csOracle) MainArgument.capture(pta) else null
     val sparkSnap: Map<Int, Set<Int>> = if (checkSpark || csOracle) SparkCompare.sparkSets(pta, pag) else emptyMap()
     for ((k, v) in sparkMetrics) stats["spark " + k.trimEnd(':')] = v
 
@@ -210,7 +210,6 @@ fun main(args: Array<String>) {
     fun csClassify(pats: String, sets: Map<String, Map<Int, Set<Int>>>, withMetrics: Boolean = metrics, vars: Collection<Int> = g.varIds()) {
         val spark = sparkSnap
         val root = SparkCompare.rootId(pta, pag)
-        val sparkArrays = checkNotNull(sparkArrayOrigins)
         val byNew = HashMap<Any, Int>()
         for (o in g.allocIds()) (pag.nodes[o] as? qilin.core.pag.AllocNode)?.newExpr?.let { byNew[it] = o }
         val metricsBefore = LinkedHashMap<String, Map<String, String>>()
@@ -223,24 +222,21 @@ fun main(args: Array<String>) {
             writer?.appendLine("pattern\tside\tkind\tid\tdescription")
             for (pat in pats.split(",").filter { it.isNotBlank() }) {
                 val pta2 = phase("csOracle_$pat") { QilinSession.runPattern(pat) }
-                val oracleArrays = MultiArrayOrigins(pta2)
-                val locals = sparkArrays.match(oracleArrays)
-                val allocations = oracleArrays.matchAllocations(sparkArrays)
+                val oracleArgument = MainArgument.capture(pta2)
+                val argumentId = if (sparkArgument != null && oracleArgument != null && oracleArgument.sameOrigin(sparkArgument)) {
+                    byNew[sparkArgument.expression]
+                } else null
                 val seen = if (writer != null) HashSet<qilin.core.pag.ValNode>() else null
                 fun issue(side: String, kind: String, id: Int?, node: Any) {
                     val text = node.toString().replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
                     writer?.appendLine("$pat\t$side\t$kind\t${id ?: "-"}\t$text")
-                }
-                if (writer != null) {
-                    for (site in sparkArrays.unmatched(locals)) issue("spark", "level", null, site)
-                    for (site in oracleArrays.unmatched(allocations)) issue("oracle", "level", null, site)
                 }
                 val cs = HashMap<Int, Set<Int>>()
                 val unknown = HashSet<Int>()
                 var unmappedVars = 0; var unmappedObjs = 0
                 for (v in g.varIds()) {
                     val n = pag.nodes[v] as? qilin.core.pag.VarNode ?: continue
-                    val n2 = pta2.pag.findValNode(locals[n.variable] ?: n.variable)
+                    val n2 = pta2.pag.findValNode(n.variable)
                     if (n2 == null) {
                         unmappedVars++
                         unknown.add(v)
@@ -250,7 +246,7 @@ fun main(args: Array<String>) {
                     seen?.add(n2)
                     val objs = HashSet<Int>()
                     for (a in pta2.reachingObjects(n2).toCIPointsToSet().toCollection()) {
-                        val o = byNew[allocations[a.newExpr] ?: a.newExpr]
+                        val o = if (a.newExpr === oracleArgument?.expression) argumentId else byNew[a.newExpr]
                         if (o == null) {
                             unmappedObjs++
                             unknown.add(v)

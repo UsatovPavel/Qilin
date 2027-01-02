@@ -1,11 +1,11 @@
 package correctness
 
-import org.cfl_idr_with_gll.models.Path
-import org.cfl_idr_with_gll.convertEdgesToGraphvizText
 import org.cfl_idr_with_gll.getMROverApprox
 import org.cfl_idr_with_gll.getOnDemandMR
 import org.cfl_idr_with_gll.getUnderApprox
+import org.cfl_idr_with_gll.graph.convertEdgesToGraphvizText
 import org.cfl_idr_with_gll.graph.removeValueflowUnreachable
+import org.cfl_idr_with_gll.models.Path
 import org.junit.jupiter.api.Test
 import org.ucfs.input.DotParser
 import org.ucfs.input.InputGraph
